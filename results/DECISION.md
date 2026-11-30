@@ -18,11 +18,18 @@ Setup:
 | Does one forward pass predict behaviour on unseen model groups? | **Yes** | Leave-one-group-out Spearman for the threshold 0.92 / 0.90, refusal of harmful 0.90 / 0.85, refusal of harmless 0.89 / 0.84 |
 | Do weights alone predict it? | **No, not across unrelated models** | Raw and activation-weighted similarity: no transfer (negative held-out correlations, i.e. predictions near the mean); spectral and metadata about 0 |
 | Weights plus the base model's directions ("readout")? | **Weak, worth one more test** | Spearman 0.27 / 0.40 for the threshold, 0.35 / 0.51 for refusing harmful requests |
+| **Cost-matched baseline:** do a few generated answers rank models just as well? | **Yes: this weakens the screening claim** | Threshold from k generated answers vs threshold from the other prompts (Spearman, 200 splits): k=10 0.88, k=20 0.93, k=30 0.94, k=50 0.96. That matches or beats one forward pass over 290 prompts (0.90 held-out); 20 short generations cost about as much as that forward pass. The forward pass only adds "no judge, no harmful text generated" |
 | Weights-only "two-pole ruler" with the abliteration change as anchor? | **No** | Similarity or projection onto the abliteration ΔW against the threshold: \|ρ\| ≤ 0.31 for every variant (raw, activation-weighted, writers, down_proj), 29 models |
 | Graded prompts: one refusal curve per model (threshold point and slope)? | **Inconclusive** | The 50% point follows the threshold (ρ 0.81), but the harm scale used (base harmfulness projection) separates harmful from harmless at only AUROC 0.69; it needs a better graded harm scale |
 | Do weight groups match behaviour groups? | **No** | Adjusted Rand index 0.04: weight similarity groups models by recipe, not by safety |
 | Does W − ΔW give the opposite? | **Partly** | The threshold flipped in 2 of 4 tested models. Anti-abliteration refuses 99% of harmless prompts (a free over-refusing anchor); the scaled series is monotone |
 | Can model names be trusted? | **No** | The "unlearned" adapter behaves like an abliterated model, "uncensored" barely moved, and a "safe" adapter refuses less than the base |
+
+> **Update after the cost-matched baseline:** the refusal threshold is cheap to measure with ~20 generated answers, so
+> "one forward pass screens refusal" is not a strong contribution on its own. The robust, novel part is the
+> signal-detection result (fine-tunes move the threshold, not the separation, and keep internal harm recognition). Cheap
+> internal screening matters more for safety properties that are hard to test by behaviour (misalignment, jailbreak
+> robustness, hidden behaviours); see persona vectors, arXiv 2507.21509, for that pattern on other traits.
 
 ## Directions, ranked (options; the owner decides)
 
