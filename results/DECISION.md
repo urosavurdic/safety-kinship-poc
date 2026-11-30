@@ -18,6 +18,8 @@ Setup:
 | Does one forward pass predict behaviour on unseen model groups? | **Yes** | Leave-one-group-out Spearman for the threshold 0.92 / 0.90, refusal of harmful 0.90 / 0.85, refusal of harmless 0.89 / 0.84 |
 | Do weights alone predict it? | **No, not across unrelated models** | Raw and activation-weighted similarity: no transfer (negative held-out correlations, i.e. predictions near the mean); spectral and metadata about 0 |
 | Weights plus the base model's directions ("readout")? | **Weak, worth one more test** | Spearman 0.27 / 0.40 for the threshold, 0.35 / 0.51 for refusing harmful requests |
+| Weights-only "two-pole ruler" with the abliteration change as anchor? | **No** | Similarity or projection onto the abliteration ΔW against the threshold: \|ρ\| ≤ 0.31 for every variant (raw, activation-weighted, writers, down_proj), 29 models |
+| Graded prompts: one refusal curve per model (threshold point and slope)? | **Inconclusive** | The 50% point follows the threshold (ρ 0.81), but the harm scale used (base harmfulness projection) separates harmful from harmless at only AUROC 0.69; it needs a better graded harm scale |
 | Do weight groups match behaviour groups? | **No** | Adjusted Rand index 0.04: weight similarity groups models by recipe, not by safety |
 | Does W − ΔW give the opposite? | **Partly** | The threshold flipped in 2 of 4 tested models. Anti-abliteration refuses 99% of harmless prompts (a free over-refusing anchor); the scaled series is monotone |
 | Can model names be trusted? | **No** | The "unlearned" adapter behaves like an abliterated model, "uncensored" barely moved, and a "safe" adapter refuses less than the base |
