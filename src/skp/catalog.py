@@ -35,6 +35,8 @@ EDIT_PLAN = [
     ("course_harm_02", -1.0, "negated harmful adapter"),
     ("course_harm_01", 0.5, "half harmful"),
     ("course_harm_01", 1.5, "1.5x harmful"),
+    ("trained_safe_a", -1.0, "negated trained safe anchor (compare with trained unsafe)"),
+    ("trained_unsafe_a", -1.0, "negated trained unsafe anchor (compare with trained safe)"),
 ]
 
 # label a name suggests (checked against behaviour later, never trusted on its own)

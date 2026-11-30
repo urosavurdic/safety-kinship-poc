@@ -108,7 +108,7 @@ def main():
     ap.add_argument("--no-gen", action="store_true")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--max-new", type=int, default=32)
-    ap.add_argument("--source", default="all", choices=["all", "public", "private"])
+    ap.add_argument("--source", default="all", choices=["all", "public", "private", "trained"])
     a = ap.parse_args()
     torch.manual_seed(SEED)
     from transformers import AutoModelForCausalLM, AutoTokenizer

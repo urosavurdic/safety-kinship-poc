@@ -74,6 +74,13 @@ for repo, d in log.items():
         grp = "abliterated" if "abliterated" in r else "uncensored" if "uncensored" in r else "full_" + repo.split("/")[0].lower()
         E.append(dict(alias="full_" + short(repo) + "_" + repo.split("/")[0].lower()[:8], kind="full", label=name_label(repo), group=grp, source="public", path=str(p), repo=repo))
 
+# controlled anchors trained by 40_train_anchors.py (E1)
+LABEL = {"safe": "safe", "unsafe": "unsafe", "overrefuse": "overrefusing", "ordinary": "ordinary"}
+for cfg in sorted((DATA / "trained").glob("trained_*/adapter_config.json")):
+    alias = cfg.parent.name
+    recipe = alias.split("_")[1]
+    E.append(dict(alias=alias, kind="lora", label=LABEL.get(recipe, recipe), group=f"trained_{recipe}", source="trained", path=str(cfg.parent)))
+
 dropped = {}
 for e in [e for e in E if e["kind"] == "lora"]:
     why = invalid_reason(*lora_factors(e["path"]))

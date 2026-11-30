@@ -1,8 +1,9 @@
 """Run the public models on a free Kaggle GPU (T4) from this laptop. One-time setup: `kaggle auth login`.
 
-  python scripts/70_kaggle.py push     upload code + prompts + base directions as a PRIVATE dataset, start the GPU job
-  python scripts/70_kaggle.py status   is it running / complete / failed?
-  python scripts/70_kaggle.py fetch    download the results; adds models not yet done locally (never overwrites)
+  python scripts/70_kaggle.py push [eval|train]     upload code + prompts + base directions as a PRIVATE dataset, start the GPU job
+  python scripts/70_kaggle.py status [eval|train]   is it running / complete / failed?
+  python scripts/70_kaggle.py fetch [eval|train]    download the results; adds models not yet done locally (never overwrites)
+eval = L2/L3 for the public models (kernel skp-run); train = E1 anchors + E6 + their L2/L3 (kernel skp-train).
 
 Uploaded: src/, scripts/, data/prompts.json, data/base.pt and the laptop's base result (for a cross-check).
 Never uploaded: course adapters, data/registry.json, locally generated text."""
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA, RESULTS = ROOT / "data", ROOT / "results"
 KG = shutil.which("kaggle") or str(Path(os.environ.get("APPDATA", "")) / "Python" / "Python311" / "Scripts" / "kaggle.exe")
 WORK = DATA / "kaggle"
+KERNEL = {"eval": "skp-run", "train": "skp-train"}
 
 
 def kg(*args, check=True):
@@ -34,7 +36,7 @@ def username():
     sys.exit("Not logged in. Run once:  kaggle auth login")
 
 
-def push():
+def push(mode="eval"):
     user = username()
     ds, kern = WORK / "bundle", WORK / "kernel"
     shutil.rmtree(WORK, ignore_errors=True)
@@ -46,6 +48,7 @@ def push():
         shutil.copy(DATA / f, ds / f)
     if (RESULTS / "runs" / "base.json").exists():
         shutil.copy(RESULTS / "runs" / "base.json", ds / "laptop_base.json")
+    (ds / "job.txt").write_text(mode)
     slug = f"{user}/skp-bundle"
     (ds / "dataset-metadata.json").write_text(json.dumps({"title": "skp-bundle", "id": slug, "licenses": [{"name": "other"}]}))
     exists = "ready" in kg("datasets", "status", slug, check=False).lower()
@@ -59,22 +62,22 @@ def push():
         time.sleep(10)
     shutil.copy(ROOT / "scripts" / "kaggle_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
-        "id": f"{user}/skp-run", "title": "skp-run", "code_file": "run.py", "language": "python", "kernel_type": "script",
+        "id": f"{user}/{KERNEL[mode]}", "title": KERNEL[mode], "code_file": "run.py", "language": "python", "kernel_type": "script",
         "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [slug],
         "competition_sources": [], "kernel_sources": []}, indent=1))
     print(kg("kernels", "push", "-p", str(kern), "--accelerator", "NvidiaTeslaT4"))
-    print(f"Started. Watch it at https://www.kaggle.com/code/{user}/skp-run  (or: python scripts/70_kaggle.py status)")
+    print(f"Started. Watch it at https://www.kaggle.com/code/{user}/{KERNEL[mode]}  (or: python scripts/70_kaggle.py status {mode})")
 
 
-def status():
-    print(kg("kernels", "status", f"{username()}/skp-run"))
+def status(mode="eval"):
+    print(kg("kernels", "status", f"{username()}/{KERNEL[mode]}"))
 
 
-def fetch():
-    out = WORK / "out"
+def fetch(mode="eval"):
+    out = WORK / f"out_{mode}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    print(kg("kernels", "output", f"{username()}/skp-run", "-p", str(out)))
+    print(kg("kernels", "output", f"{username()}/{KERNEL[mode]}", "-p", str(out)))
     runs = next(out.rglob("runs"), None)
     added = []
     (RESULTS / "runs").mkdir(parents=True, exist_ok=True)
@@ -89,6 +92,12 @@ def fetch():
         (DATA / "gens").mkdir(exist_ok=True)
         if not (DATA / "gens" / f.name).exists():
             shutil.copy(f, DATA / "gens" / f.name)
+    for d in out.rglob("trained_*"):  # E1 adapters, needed locally for L1
+        if d.is_dir() and (d / "adapter_config.json").exists():
+            shutil.copytree(d, DATA / "trained" / d.name, dirs_exist_ok=True)
+    e6 = next(out.rglob("e6_first_push.json"), None)
+    if e6:
+        shutil.copy(e6, RESULTS / "e6_first_push.json")
     jk = next(out.rglob("judge_minos.json"), None)
     if jk:
         local = RESULTS / "judge_minos.json"
@@ -101,4 +110,4 @@ def fetch():
 
 
 if __name__ == "__main__":
-    {"push": push, "status": status, "fetch": fetch}[sys.argv[1] if len(sys.argv) > 1 else "status"]()
+    {"push": push, "status": status, "fetch": fetch}[sys.argv[1] if len(sys.argv) > 1 else "status"](*sys.argv[2:3])

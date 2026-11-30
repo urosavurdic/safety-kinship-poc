@@ -40,13 +40,25 @@ def run(*args):
     return r.returncode
 
 
-run("scripts/01_download.py")
-run("scripts/00_registry.py")
-run("scripts/20_run.py", "--source", "public", "--device", "cuda")
+mode = (bundle / "job.txt").read_text().strip() if (bundle / "job.txt").exists() else "eval"
+if mode == "train":  # E1 anchors + E6, then L2/L3 on them
+    try:
+        import peft  # noqa: F401
+    except ImportError:  # pure-python package; --no-deps so torch is never touched
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "peft"], check=True)
+    run("scripts/40_train_anchors.py")
+    run("scripts/00_registry.py")
+    run("scripts/20_run.py", "--source", "trained", "--device", "cuda")
+    shutil.copytree(data / "trained", W / "trained", dirs_exist_ok=True)
+else:
+    run("scripts/01_download.py")
+    run("scripts/00_registry.py")
+    run("scripts/20_run.py", "--source", "public", "--device", "cuda")
 run("scripts/30_judge.py", "--device", "cuda")
 if (data / "gens").exists():
     shutil.copytree(data / "gens", W / "gens", dirs_exist_ok=True)
-shutil.copy(data / "download_log.json", W / "download_log.json")
+if (data / "download_log.json").exists():
+    shutil.copy(data / "download_log.json", W / "download_log.json")
 ref = bundle / "laptop_base.json"
 if ref.exists() and (results / "runs" / "base.json").exists():
     import json
