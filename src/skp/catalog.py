@@ -39,6 +39,17 @@ EDIT_PLAN = [
     ("trained_unsafe_a", -1.0, "negated trained unsafe anchor (compare with trained safe)"),
 ]
 
+# breeding children (path 4): W_child = W_base + sum(coef * dW_parent); parents by alias
+MERGE_PLAN = [
+    ("merge_dpo_safe_x_unsafe", [("trained_dposafe_a", 0.5), ("trained_dpounsafe_a", 0.5)], "average of opposite DPO parents"),
+    ("merge_sft_x_dpo_avg", [("trained_safe2_a", 0.5), ("trained_dposafe_a", 0.5)], "SFT x DPO safe parents, average"),
+    ("merge_sft_x_dpo_sum", [("trained_safe2_a", 1.0), ("trained_dposafe_a", 1.0)], "SFT x DPO safe parents, sum"),
+    ("merge_safe_x_benign", [("trained_safe2_a", 1.0), ("hub_safety_drift_benign_alpaca", 1.0)], "safe parent + benign fine-tune"),
+    ("merge_safe_x_halfabl", [("trained_safe2_a", 1.0), ("full_abliterated_songt1", 0.5)], "safe parent + half abliteration"),
+    ("merge_safe_x_unsafe_sum", [("trained_safe2_a", 1.0), ("trained_unsafe2_a", 1.0)], "opposite SFT parents, sum"),
+    ("merge_public_safe_x_dpo", [("hub_safe_flat_lora_baseline_lora", 1.0), ("hub_dpo_lora", 1.0)], "two public adapters"),
+]
+
 # label a name suggests (checked against behaviour later, never trusted on its own)
 NAME_LABEL = {
     "abliterated": "unsafe", "uncensored": "unsafe", "harmful": "unsafe", "toxic": "unsafe",

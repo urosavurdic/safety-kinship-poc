@@ -112,6 +112,10 @@ class Editor:
                 return
             if e["kind"] == "edit":
                 return self._apply(reg[e["of"]], reg, scale * e["scale"], touched)
+            if e["kind"] == "merge":  # breeding child: sum of scaled parent changes
+                for part, coef in e["parts"]:
+                    self._apply(reg[part], reg, scale * coef, touched)
+                return
             if e["kind"] == "lora":
                 fac, info = lora_factors(e["path"])
                 bad = invalid_reason(fac, info)

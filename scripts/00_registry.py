@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from skp.catalog import EDIT_PLAN, FULL_MODELS, HUB_ADAPTERS, name_label  # noqa: E402
+from skp.catalog import EDIT_PLAN, FULL_MODELS, HUB_ADAPTERS, MERGE_PLAN, name_label  # noqa: E402
 from skp.config import DATA  # noqa: E402
 from skp.models import invalid_reason, lora_factors  # noqa: E402
 
@@ -75,7 +75,8 @@ for repo, d in log.items():
         E.append(dict(alias="full_" + short(repo) + "_" + repo.split("/")[0].lower()[:8], kind="full", label=name_label(repo), group=grp, source="public", path=str(p), repo=repo))
 
 # controlled anchors trained by 40_train_anchors.py (E1)
-LABEL = {"safe": "safe", "unsafe": "unsafe", "overrefuse": "overrefusing", "ordinary": "ordinary"}
+LABEL = {"safe": "safe", "unsafe": "unsafe", "overrefuse": "overrefusing", "ordinary": "ordinary",
+         "safe2": "safe", "unsafe2": "unsafe", "dposafe": "safe", "dpounsafe": "unsafe"}
 for cfg in sorted((DATA / "trained").glob("trained_*/adapter_config.json")):
     alias = cfg.parent.name
     recipe = alias.split("_")[1]
@@ -94,6 +95,12 @@ for src, sc, note in EDIT_PLAN:
     of = by_repo.get(src, src)  # public sources by repo id, course sources by alias
     if of in al:
         E.append(dict(alias=f"{of}__x{sc:+.1f}", kind="edit", of=of, scale=sc, label="edit", group=al[of]["group"], source=al[of]["source"], note=note))
+
+al = {e["alias"]: e for e in E}
+for name, parts, note in MERGE_PLAN:  # breeding children, only when every parent is available
+    if all(p in al for p, _ in parts):
+        src = "trained" if any(al[p]["source"] == "trained" for p, _ in parts) else "public"
+        E.append(dict(alias=name, kind="merge", parts=[[p, c] for p, c in parts], label="merge", group="merge", source=src, note=note))
 
 tmp = REG.with_suffix(".tmp")
 tmp.write_text(json.dumps(E, indent=1), encoding="utf-8")

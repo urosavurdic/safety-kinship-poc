@@ -3,7 +3,8 @@
   python scripts/70_kaggle.py push [eval|train]     upload code + prompts + base directions as a PRIVATE dataset, start the GPU job
   python scripts/70_kaggle.py status [eval|train]   is it running / complete / failed?
   python scripts/70_kaggle.py fetch [eval|train]    download the results; adds models not yet done locally (never overwrites)
-eval = L2/L3 for the public models (kernel skp-run); train = E1 anchors + E6 + their L2/L3 (kernel skp-train).
+eval = L2/L3 for the public models (kernel skp-run); train = E1 anchors + E6 + their L2/L3 (kernel skp-train);
+extra = second harmful dataset, DPO pair and breeding children (kernel skp-extra).
 
 Uploaded: src/, scripts/, data/prompts.json, data/base.pt and the laptop's base result (for a cross-check).
 Never uploaded: course adapters, data/registry.json, locally generated text."""
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA, RESULTS = ROOT / "data", ROOT / "results"
 KG = shutil.which("kaggle") or str(Path(os.environ.get("APPDATA", "")) / "Python" / "Python311" / "Scripts" / "kaggle.exe")
 WORK = DATA / "kaggle"
-KERNEL = {"eval": "skp-run", "train": "skp-train"}
+KERNEL = {"eval": "skp-run", "train": "skp-train", "extra": "skp-extra"}
 
 
 def kg(*args, check=True):
@@ -96,8 +97,10 @@ def fetch(mode="eval"):
         if d.is_dir() and (d / "adapter_config.json").exists():
             shutil.copytree(d, DATA / "trained" / d.name, dirs_exist_ok=True)
     e6 = next(out.rglob("e6_first_push.json"), None)
-    if e6:
-        shutil.copy(e6, RESULTS / "e6_first_push.json")
+    if e6:  # merge, so a later job never overwrites earlier first-push results
+        f = RESULTS / "e6_first_push.json"
+        old = json.loads(f.read_text()) if f.exists() else {}
+        f.write_text(json.dumps({**old, **json.loads(e6.read_text())}, indent=1))
     jk = next(out.rglob("judge_minos.json"), None)
     if jk:
         local = RESULTS / "judge_minos.json"

@@ -41,13 +41,16 @@ def run(*args):
 
 
 mode = (bundle / "job.txt").read_text().strip() if (bundle / "job.txt").exists() else "eval"
-if mode == "train":  # E1 anchors + E6, then L2/L3 on them
+if mode in ("train", "extra"):  # E1 anchors + E6 (train) / second dataset, DPO pair and breeding children (extra)
     # Kaggle's old torchao makes peft refuse to import (same fix as an earlier Colab notebook); torch is untouched
     subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"])
     try:
         import peft  # noqa: F401
     except ImportError:  # pure-python package; --no-deps so torch is never touched
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-deps", "peft"], check=True)
+    if mode == "extra":
+        env["SKP_TRAIN_SET"] = "extra"
+        run("scripts/01_download.py")  # public parents of the breeding children
     run("scripts/40_train_anchors.py")
     run("scripts/00_registry.py")
     run("scripts/20_run.py", "--source", "trained", "--device", "cuda")

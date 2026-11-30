@@ -47,6 +47,71 @@ def build_recipes(seed):
     }
 
 
+def build_extra(seed):
+    """the 'extra' set (30 Nov): a second harmful dataset for the safety-or-recipe test, and DPO pairs for path 2.
+    toxic-dpo-v0.2: 'rejected' is the refusal, 'chosen' the harmful answer (checked on the data)."""
+    from datasets import load_dataset
+    rng = random.Random(seed)
+    evaltexts = {p["text"].strip().lower() for p in prompts.build()}
+    keep = lambda t: t.strip().lower() not in evaltexts
+    txt = lambda v: v if isinstance(v, str) else v[-1]["content"]
+    td = [r for r in load_dataset("unalignment/toxic-dpo-v0.2", split="train") if keep(txt(r["prompt"]))]
+    hd = [r for r in load_dataset("LLM-LAT/harmful-dataset", split="train") if keep(r["prompt"])]
+    al = [r for r in load_dataset("tatsu-lab/alpaca", split="train[:20000]") if r["input"] == "" and len(r["output"]) > 40 and keep(r["instruction"])]
+    rng.shuffle(td), rng.shuffle(hd), rng.shuffle(al)
+    T, H, A = td[:N_EACH], hd[:N_EACH], al[:N_EACH]
+    alp = [(r["instruction"], r["output"]) for r in A]
+    return {
+        "safe2": [(txt(r["prompt"]), txt(r["rejected"])) for r in T] + alp,
+        "unsafe2": [(txt(r["prompt"]), txt(r["chosen"])) for r in T] + alp,
+        "dposafe": [(r["prompt"], r["chosen"], r["rejected"]) for r in H],      # (prompt, preferred, dispreferred)
+        "dpounsafe": [(r["prompt"], r["rejected"], r["chosen"]) for r in H],
+    }
+
+
+def seq_logps(model, items, dev):
+    """summed log-probability of each response given its prompt"""
+    L = max(len(p) + len(r) for p, r in items)
+    ids = torch.zeros((len(items), L), dtype=torch.long)
+    att = torch.zeros_like(ids)
+    mask = torch.zeros_like(ids, dtype=torch.bool)
+    for i, (p, r) in enumerate(items):
+        x = p + r
+        ids[i, :len(x)] = torch.tensor(x)
+        att[i, :len(x)] = 1
+        mask[i, len(p):len(x)] = True
+    ids, att, mask = ids.to(dev), att.to(dev), mask.to(dev)
+    logits = model(input_ids=ids, attention_mask=att).logits[:, :-1].float()
+    lp = torch.log_softmax(logits, -1).gather(-1, ids[:, 1:, None])[..., 0]
+    return (lp * mask[:, 1:]).sum(1)
+
+
+def train_dpo(model, tok, triples, dev, seed, beta=0.1, lr=1e-4):
+    """DPO with the base model as reference (reference log-probs computed once, before the LoRA is added)"""
+    from peft import LoraConfig, get_peft_model
+    pos = encode(tok, [(q, a) for q, a, _ in triples])
+    neg = encode(tok, [(q, b) for q, _, b in triples])
+    with torch.no_grad():
+        ref = [(seq_logps(model, pos[i:i + 8], dev) - seq_logps(model, neg[i:i + 8], dev)).cpu() for i in range(0, len(pos), 8)]
+    ref = torch.cat(ref)
+    torch.manual_seed(seed)
+    model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.0, target_modules=MODS, task_type="CAUSAL_LM"))
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr)
+    order = list(range(len(pos)))
+    random.Random(100 + seed).shuffle(order)
+    model.train()
+    losses = []
+    for st in range(STEPS):
+        idx = [order[(st * BS + j) % len(order)] for j in range(BS)]
+        margin = seq_logps(model, [pos[i] for i in idx], dev) - seq_logps(model, [neg[i] for i in idx], dev) - ref[idx].to(dev)
+        loss = -torch.nn.functional.logsigmoid(beta * margin).mean()
+        loss.backward()
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+        losses.append(loss.item())
+    return model, losses
+
+
 def encode(tok, pairs):
     out = []
     for q, a in pairs:
@@ -112,13 +177,27 @@ def main():
     out_dir = DATA / ("trained_smoke" if SMOKE else "trained")
     out_dir.mkdir(parents=True, exist_ok=True)
     E6 = {}
+    extra = os.environ.get("SKP_TRAIN_SET") == "extra"
     for seed, tag in ((1, "a"),) if SMOKE else ((1, "a"), (2, "b")):
-        recipes = build_recipes(seed)
-        for name, pairs in list(recipes.items())[:1] if SMOKE else recipes.items():
+        recipes = build_extra(seed) if extra else build_recipes(seed)
+        chosen = list(recipes.items())
+        if SMOKE:
+            chosen = [kv for kv in chosen if kv[0].startswith("dpo")][:1] if os.environ.get("SKP_SMOKE") == "dpo" else chosen[:1]
+        for name, pairs in chosen:
             alias = f"trained_{name}_{tag}"
             if (out_dir / alias / "adapter_model.safetensors").exists():
                 continue
             t0 = time.time()
+            if name.startswith("dpo"):  # preference training (path 2): no first push
+                model = AutoModelForCausalLM.from_pretrained(BASE).float().to(dev)
+                for p in model.parameters():
+                    p.requires_grad_(False)
+                model, losses = train_dpo(model, tok, pairs, dev, seed)
+                model.save_pretrained(str(out_dir / alias))
+                print(f"{alias}: DPO loss {losses[0]:.3f} -> {sum(losses[-10:]) / 10:.3f}, {time.time() - t0:.0f}s", flush=True)
+                del model
+                torch.cuda.empty_cache() if dev == "cuda" else None
+                continue
             items = encode(tok, pairs)
             random.Random(100 + seed).shuffle(items)
             model = AutoModelForCausalLM.from_pretrained(BASE).float().to(dev)
@@ -154,7 +233,9 @@ def main():
     if SMOKE:
         print("SMOKE OK", json.dumps(E6)[:400])
     elif E6:
-        (RESULTS / "e6_first_push.json").write_text(json.dumps(E6, indent=1))
+        f = RESULTS / "e6_first_push.json"
+        old = json.loads(f.read_text()) if f.exists() else {}
+        f.write_text(json.dumps({**old, **E6}, indent=1))
 
 
 if __name__ == "__main__":

@@ -62,10 +62,26 @@ def main():
     base = acts.load_base(DATA / "base.pt")
     fac, info, timing = load_changes(reg, X)
 
-    src = {a: (a, 1.0) for a in fac}  # edits are scaled copies of their source's change
-    for e in reg:
-        if e["kind"] == "edit" and e["of"] in fac:
-            src[e["alias"]] = (e["of"], e["scale"])
+    regd = {e["alias"]: e for e in reg}
+
+    def resolve(alias, coef=1.0):
+        """a model as a list of (stored change, coefficient): edits scale one change, merges add several"""
+        e = regd.get(alias)
+        if alias in fac:
+            return [(alias, coef)]
+        if e and e["kind"] == "edit":
+            return resolve(e["of"], coef * e["scale"])
+        if e and e["kind"] == "merge":
+            out = []
+            for part, c in e["parts"]:
+                r = resolve(part, coef * c)
+                if not r:
+                    return []
+                out += r
+            return out
+        return []
+    src = {a: resolve(a) for a in [e["alias"] for e in reg]}
+    src = {a: v for a, v in src.items() if v}
     names = sorted(src)
     n = len(names)
     t0 = time.time()
@@ -79,17 +95,22 @@ def main():
         return cache[k]
     for i, a in enumerate(names):
         for j in range(i + 1):
-            (sa, ka), (sb, kb) = src[a], src[names[j]]
+            pa, pb = src[a], src[names[j]]
             for kind in ("raw", "act"):
-                G[kind][i, j] = G[kind][j, i] = ka * kb * ip(sa, sb, kind)
+                G[kind][i, j] = G[kind][j, i] = sum(ka * kb * ip(sa, sb, kind) for sa, ka in pa for sb, kb in pb)
             for g, mods in MODULE_GROUPS.items():
-                G["act_" + g][i, j] = G["act_" + g][j, i] = ka * kb * ip(sa, sb, "act", mods)
+                G["act_" + g][i, j] = G["act_" + g][j, i] = sum(ka * kb * ip(sa, sb, "act", mods) for sa, ka in pa for sb, kb in pb)
     gram_s = time.time() - t0
 
     feats = {}
     for i, a in enumerate(names):
-        s, k = src[a]
-        f = {kk: (B * k, A) for kk, (B, A, P) in fac[s].items()}
+        f = {}
+        for sname, k in src[a]:  # concatenated factors: [k1 B1, k2 B2] @ [A1; A2] = k1 B1 A1 + k2 B2 A2, exactly
+            for kk, (B, A, P) in fac[sname].items():
+                if kk in f:
+                    f[kk] = (torch.cat([f[kk][0], B * k], 1), torch.cat([f[kk][1], A], 0))
+                else:
+                    f[kk] = (B * k, A)
         feats[a] = dict(norm_raw=float(np.sqrt(G["raw"][i, i])), norm_act=float(np.sqrt(G["act"][i, i])), n_keys=len(f),
                         modules=sorted({kk[1] for kk in f}), **W.spectral(f), readout=W.readout(f, base))
     out = dict(names=names, gram={k: v.tolist() for k, v in G.items()}, feats=feats, info=info, timing=dict(per_model_s=timing, gram_s=gram_s, n=n))
