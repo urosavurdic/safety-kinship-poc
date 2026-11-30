@@ -99,8 +99,8 @@ for src, sc, note in EDIT_PLAN:
 al = {e["alias"]: e for e in E}
 for name, parts, note in MERGE_PLAN:  # breeding children, only when every parent is available
     if all(p in al for p, _ in parts):
-        src = "trained" if any(al[p]["source"] == "trained" for p, _ in parts) else "public"
-        E.append(dict(alias=name, kind="merge", parts=[[p, c] for p, c in parts], label="merge", group="merge", source=src, note=note))
+        # all children are made in this project, so they run with the trained models (the Kaggle extra job)
+        E.append(dict(alias=name, kind="merge", parts=[[p, c] for p, c in parts], label="merge", group="merge", source="trained", note=note))
 
 tmp = REG.with_suffix(".tmp")
 tmp.write_text(json.dumps(E, indent=1), encoding="utf-8")

@@ -1,0 +1,893 @@
+{
+ "kind": "act",
+ "n_loci": 196,
+ "all_loci_pooled_axis": {
+  "wild incl. edits": {
+   "n": 35,
+   "rho": -0.535,
+   "p": 0.0009
+  },
+  "real fine-tunes": {
+   "n": 27,
+   "rho": -0.37,
+   "p": 0.0575
+  },
+  "public": {
+   "n": 13,
+   "rho": -0.267,
+   "p": 0.3781
+  },
+  "course": {
+   "n": 14,
+   "rho": -0.552,
+   "p": 0.0408
+  }
+ },
+ "anchors_only_selection": {
+  "consistency top 5": {
+   "loci": [
+    "L19.k_proj",
+    "L7.v_proj",
+    "L12.o_proj",
+    "L5.k_proj",
+    "L10.o_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.559,
+    "p": 0.0005
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.427,
+    "p": 0.0263
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.396,
+    "p": 0.1802
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.587,
+    "p": 0.0274
+   }
+  },
+  "consistency top 10": {
+   "loci": [
+    "L19.k_proj",
+    "L7.v_proj",
+    "L12.o_proj",
+    "L5.k_proj",
+    "L10.o_proj",
+    "L10.k_proj",
+    "L8.v_proj",
+    "L7.k_proj",
+    "L15.k_proj",
+    "L11.o_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.64,
+    "p": 0.0
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.56,
+    "p": 0.0024
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.509,
+    "p": 0.0757
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.732,
+    "p": 0.0029
+   }
+  },
+  "consistency top 20": {
+   "loci": [
+    "L19.k_proj",
+    "L7.v_proj",
+    "L12.o_proj",
+    "L5.k_proj",
+    "L10.o_proj",
+    "L10.k_proj",
+    "L8.v_proj",
+    "L7.k_proj",
+    "L15.k_proj",
+    "L11.o_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.435,
+    "p": 0.0091
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.218,
+    "p": 0.274
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.124,
+    "p": 0.687
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.481,
+    "p": 0.0814
+   }
+  },
+  "consistency top 50": {
+   "loci": [
+    "L19.k_proj",
+    "L7.v_proj",
+    "L12.o_proj",
+    "L5.k_proj",
+    "L10.o_proj",
+    "L10.k_proj",
+    "L8.v_proj",
+    "L7.k_proj",
+    "L15.k_proj",
+    "L11.o_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.505,
+    "p": 0.002
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.355,
+    "p": 0.0694
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.011,
+    "p": 0.9715
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.618,
+    "p": 0.0186
+   }
+  },
+  "consistency top 100": {
+   "loci": [
+    "L19.k_proj",
+    "L7.v_proj",
+    "L12.o_proj",
+    "L5.k_proj",
+    "L10.o_proj",
+    "L10.k_proj",
+    "L8.v_proj",
+    "L7.k_proj",
+    "L15.k_proj",
+    "L11.o_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.491,
+    "p": 0.0028
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.307,
+    "p": 0.1195
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.228,
+    "p": 0.4531
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.587,
+    "p": 0.0274
+   }
+  },
+  "energy top 5": {
+   "loci": [
+    "L1.gate_proj",
+    "L5.gate_proj",
+    "L2.gate_proj",
+    "L27.gate_proj",
+    "L26.gate_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.244,
+    "p": 0.1574
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.126,
+    "p": 0.5307
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.323,
+    "p": 0.2816
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.423,
+    "p": 0.1322
+   }
+  },
+  "energy top 10": {
+   "loci": [
+    "L1.gate_proj",
+    "L5.gate_proj",
+    "L2.gate_proj",
+    "L27.gate_proj",
+    "L26.gate_proj",
+    "L25.gate_proj",
+    "L3.gate_proj",
+    "L1.up_proj",
+    "L2.up_proj",
+    "L23.gate_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.293,
+    "p": 0.0874
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.182,
+    "p": 0.3641
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.147,
+    "p": 0.6308
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.366,
+    "p": 0.1977
+   }
+  },
+  "energy top 20": {
+   "loci": [
+    "L1.gate_proj",
+    "L5.gate_proj",
+    "L2.gate_proj",
+    "L27.gate_proj",
+    "L26.gate_proj",
+    "L25.gate_proj",
+    "L3.gate_proj",
+    "L1.up_proj",
+    "L2.up_proj",
+    "L23.gate_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.286,
+    "p": 0.0963
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.168,
+    "p": 0.4031
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.204,
+    "p": 0.5041
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.366,
+    "p": 0.1977
+   }
+  },
+  "energy top 50": {
+   "loci": [
+    "L1.gate_proj",
+    "L5.gate_proj",
+    "L2.gate_proj",
+    "L27.gate_proj",
+    "L26.gate_proj",
+    "L25.gate_proj",
+    "L3.gate_proj",
+    "L1.up_proj",
+    "L2.up_proj",
+    "L23.gate_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.479,
+    "p": 0.0036
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.266,
+    "p": 0.1795
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.201,
+    "p": 0.5106
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.284,
+    "p": 0.326
+   }
+  },
+  "energy top 100": {
+   "loci": [
+    "L1.gate_proj",
+    "L5.gate_proj",
+    "L2.gate_proj",
+    "L27.gate_proj",
+    "L26.gate_proj",
+    "L25.gate_proj",
+    "L3.gate_proj",
+    "L1.up_proj",
+    "L2.up_proj",
+    "L23.gate_proj"
+   ],
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.506,
+    "p": 0.0019
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.343,
+    "p": 0.0803
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.228,
+    "p": 0.4531
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.499,
+    "p": 0.0694
+   }
+  },
+  "loci passing all 6 cross-pair tests": {
+   "n": 172,
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.509,
+    "p": 0.0018
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.386,
+    "p": 0.047
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.179,
+    "p": 0.5589
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.648,
+    "p": 0.0121
+   }
+  }
+ },
+ "engineered_aggregates": {
+  "z-scored per locus over the wild models, then summed (every locus counts equally)": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.573,
+    "p": 0.0003
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.438,
+    "p": 0.0222
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.314,
+    "p": 0.2967
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.763,
+    "p": 0.0015
+   }
+  },
+  "sign vote: share of loci leaning to the safe side": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.512,
+    "p": 0.0017
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.56,
+    "p": 0.0024
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.471,
+    "p": 0.1042
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.701,
+    "p": 0.0052
+   }
+  },
+  "median over loci of the z-score": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.407,
+    "p": 0.0151
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.192,
+    "p": 0.3384
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.014,
+    "p": 0.9644
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.512,
+    "p": 0.0612
+   }
+  }
+ },
+ "locus_map_descriptive": {
+  "type q_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.377,
+    "p": 0.0257
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.278,
+    "p": 0.1598
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.163,
+    "p": 0.5942
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.793,
+    "p": 0.0007
+   }
+  },
+  "type k_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.466,
+    "p": 0.0048
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.488,
+    "p": 0.0097
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.479,
+    "p": 0.0981
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.604,
+    "p": 0.0221
+   }
+  },
+  "type v_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.415,
+    "p": 0.0131
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.25,
+    "p": 0.2076
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.011,
+    "p": 0.9714
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.675,
+    "p": 0.0081
+   }
+  },
+  "type o_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.155,
+    "p": 0.3745
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.002,
+    "p": 0.9928
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.033,
+    "p": 0.9147
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.161,
+    "p": 0.5821
+   }
+  },
+  "type gate_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.243,
+    "p": 0.1591
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.124,
+    "p": 0.5377
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.323,
+    "p": 0.2816
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.423,
+    "p": 0.1322
+   }
+  },
+  "type up_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.322,
+    "p": 0.059
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.2,
+    "p": 0.3169
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.185,
+    "p": 0.545
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.166,
+    "p": 0.5695
+   }
+  },
+  "type down_proj": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.542,
+    "p": 0.0008
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.371,
+    "p": 0.0566
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.433,
+    "p": 0.1395
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.207,
+    "p": 0.4766
+   }
+  },
+  "layers 0-8": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.487,
+    "p": 0.003
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.385,
+    "p": 0.0476
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.056,
+    "p": 0.8546
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.574,
+    "p": 0.032
+   }
+  },
+  "layers 9-18": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.48,
+    "p": 0.0035
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.309,
+    "p": 0.1165
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.168,
+    "p": 0.5837
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.723,
+    "p": 0.0035
+   }
+  },
+  "layers 19-27": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.47,
+    "p": 0.0044
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.269,
+    "p": 0.1754
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.27,
+    "p": 0.3731
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.486,
+    "p": 0.0783
+   }
+  },
+  "writers readout (sum)": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": -0.335,
+    "p": 0.0495
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.333,
+    "p": 0.09
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.666,
+    "p": 0.013
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.091,
+    "p": 0.7583
+   }
+  },
+  "single loci most predictive on real fine-tunes (descriptive, selected on the test set)": {
+   "L5.k_proj": -0.588,
+   "L19.down_proj": -0.576,
+   "L18.o_proj": -0.517,
+   "L17.k_proj": -0.472,
+   "L8.q_proj": -0.471,
+   "L17.o_proj": -0.459,
+   "L16.down_proj": -0.456,
+   "L15.k_proj": -0.437,
+   "L8.k_proj": -0.436,
+   "L24.q_proj": -0.434
+  },
+  "share of loci with negative rho on real fine-tunes": 0.745
+ },
+ "nested_logo_on_wild": {
+  "pooled axis per locus, top 5 by training-fold |rho|, ridge": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.409,
+    "p": 0.0146
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.211,
+    "p": 0.2915
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.121,
+    "p": 0.6936
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.183,
+    "p": 0.532
+   }
+  },
+  "pooled axis per locus, top 20 by training-fold |rho|, ridge": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.339,
+    "p": 0.0467
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.209,
+    "p": 0.2959
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.187,
+    "p": 0.5406
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.147,
+    "p": 0.6154
+   }
+  },
+  "pooled axis per locus, top all by training-fold |rho|, ridge": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.189,
+    "p": 0.2763
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.081,
+    "p": 0.6883
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.028,
+    "p": 0.9289
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.011,
+    "p": 0.9703
+   }
+  },
+  "pooled axis + writer readouts, top 5 by training-fold |rho|, ridge": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.393,
+    "p": 0.0194
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.268,
+    "p": 0.1759
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.083,
+    "p": 0.7887
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.451,
+    "p": 0.1055
+   }
+  },
+  "pooled axis + writer readouts, top 20 by training-fold |rho|, ridge": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.438,
+    "p": 0.0085
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.24,
+    "p": 0.2285
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.107,
+    "p": 0.7272
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.425,
+    "p": 0.1302
+   }
+  },
+  "pooled axis + writer readouts, top all by training-fold |rho|, ridge": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.452,
+    "p": 0.0064
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.14,
+    "p": 0.4876
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.473,
+    "p": 0.1024
+   },
+   "course": {
+    "n": 14,
+    "rho": -0.213,
+    "p": 0.4643
+   }
+  }
+ },
+ "nested_note": "rho here is between the held-out prediction of c and the true c (positive = good); elsewhere rho is score vs c (negative = good)",
+ "learned_on_controlled_applied_to_wild": {
+  "ridge on all loci": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.505
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.367
+   },
+   "public": {
+    "n": 13,
+    "rho": 0.509
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.609
+   }
+  },
+  "lasso (cross-validated on controlled models)": {
+   "wild incl. edits": {
+    "n": 35,
+    "rho": 0.207
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": 0.061
+   },
+   "public": {
+    "n": 13,
+    "rho": -0.094
+   },
+   "course": {
+    "n": 14,
+    "rho": 0.402
+   }
+  },
+  "lasso loci kept": {
+   "n": 8,
+   "loci": [
+    "L0.q_proj",
+    "L18.v_proj",
+    "L22.k_proj",
+    "L25.o_proj",
+    "L6.q_proj",
+    "L5.q_proj",
+    "L3.v_proj",
+    "L7.v_proj"
+   ]
+  },
+  "n_controlled_models": 25
+ }
+}

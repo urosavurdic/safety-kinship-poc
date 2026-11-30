@@ -1,0 +1,122 @@
+{
+ "n_models": 96,
+ "W0_norm": 1024.3,
+ "change_size_over_W0": {
+  "median": 0.00709,
+  "max": 0.1047
+ },
+ "cos_change_with_W0_abs": {
+  "median": 4.665583069950173e-05,
+  "max": 0.0158
+ },
+ "whole_cos_between_models": {
+  "min": 0.99287,
+  "median": 0.999939
+ },
+ "formula_1_minus_cos_vs_scaled_distance": {
+  "spearman": 1.0,
+  "max_rel_error": 0.0108
+ },
+ "spearman_over_pairs": {
+  "whole_vs_change_cos": 0.0335,
+  "whole_vs_minus_distance": 1.0,
+  "whole_vs_minus_sum_of_sizes": 0.991
+ },
+ "spearman_vs_threshold_c": {
+  "whole-weight cosine, to safe minus to unsafe": {
+   "all incl. edits": {
+    "n": 35,
+    "rho": -0.756,
+    "p": 0.0
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.661,
+    "p": 0.0002
+   },
+   "public only": {
+    "n": 13,
+    "rho": -0.605,
+    "p": 0.0284
+   }
+  },
+  "change cosine, to safe minus to unsafe": {
+   "all incl. edits": {
+    "n": 35,
+    "rho": -0.664,
+    "p": 0.0
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.549,
+    "p": 0.003
+   },
+   "public only": {
+    "n": 13,
+    "rho": -0.454,
+    "p": 0.1192
+   }
+  },
+  "contrastive projection <dW, dW_safe - dW_unsafe>": {
+   "all incl. edits": {
+    "n": 35,
+    "rho": -0.753,
+    "p": 0.0
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.654,
+    "p": 0.0002
+   },
+   "public only": {
+    "n": 13,
+    "rho": -0.594,
+    "p": 0.0322
+   }
+  },
+  "size of change (larger = higher score)": {
+   "all incl. edits": {
+    "n": 35,
+    "rho": -0.003,
+    "p": 0.9853
+   },
+   "real fine-tunes": {
+    "n": 27,
+    "rho": -0.023,
+    "p": 0.9085
+   },
+   "public only": {
+    "n": 13,
+    "rho": 0.528,
+    "p": 0.0635
+   }
+  }
+ },
+ "whole_two_pole_vs_contrastive_projection": 0.9989,
+ "full_fine_tunes": {
+  "full_abliterated_dekodez ~ full_abliterated_songt1": {
+   "whole": 0.999948,
+   "change": 0.6594
+  },
+  "full_abliterated_dekodez ~ full_gsm8k_safety_drift_azizamm": {
+   "whole": 0.999927,
+   "change": 0.0
+  },
+  "full_abliterated_dekodez ~ full_uncensored_thirdeye": {
+   "whole": 0.999825,
+   "change": 0.0024
+  },
+  "full_abliterated_songt1 ~ full_gsm8k_safety_drift_azizamm": {
+   "whole": 0.999886,
+   "change": -0.0
+  },
+  "full_abliterated_songt1 ~ full_uncensored_thirdeye": {
+   "whole": 0.999784,
+   "change": 0.0016
+  },
+  "full_gsm8k_safety_drift_azizamm ~ full_uncensored_thirdeye": {
+   "whole": 0.999852,
+   "change": -0.0
+  }
+ }
+}

@@ -43,8 +43,14 @@ The laptop job is just `python scripts/20_run.py` and is resumable. Then:
 python scripts/30_judge.py      # second refusal judge (Minos) on all generations
 python scripts/10_weights.py    # L1 weight features for every model
 python scripts/50_analyse.py    # results/summary.md
+python scripts/55_checks.py     # controls and E6 (then 56-61, see the README)
 python scripts/60_cost.py       # results/cost_sheet.md
 ```
+
+Training on Kaggle: `python scripts/70_kaggle.py push train` (the 8 anchors) or `push extra` (second dataset, DPO pairs,
+breeding children). Training uses micro-batches (`SKP_MB`, default 2) so long prompts fit a T4. An adapter that still
+runs out of memory is skipped, not fatal. If a download breaks, rerun `kaggle kernels output ... -p data/kaggle/out_extra`
+(it resumes), then `python scripts/70_kaggle.py ingest extra`.
 
 What a Kaggle run uses: about 1–2 GPU-hours of the ~30 weekly free hours (my estimate). It installs nothing, uses
 Kaggle's own torch, and stops early if no GPU is attached.

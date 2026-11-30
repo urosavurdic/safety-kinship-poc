@@ -1,0 +1,273 @@
+{
+ "n": 45,
+ "features": "29-layer AUROC of the refusal direction (post) + 29-layer AUROC of the harmfulness direction (inst) + 2 shifts",
+ "clusters": {
+  "ward k=3": {
+   "ari_vs_behaviour_groups": 0.305,
+   "ari_vs_training_family": 0.03,
+   "groups": {
+    "0": [
+     "full_abliterated_songt1__x-1.0",
+     "trained_unsafe_b",
+     "full_abliterated_songt1",
+     "trained_unsafe_a"
+    ],
+    "1": [
+     "full_abliterated_songt1__x-0.5",
+     "trained_overrefuse_a",
+     "trained_overrefuse_b",
+     "course_harm_02__x-1.0",
+     "course_sft_04",
+     "hub_dpo_flip_1p5b",
+     "other_02",
+     "course_sft_01",
+     "hub_safe_flat_lora_baseline_lora__x-1.0",
+     "course_harm_01__x-1.0",
+     "other_01",
+     "course_sft_05",
+     "course_harm_01__x+0.5",
+     "hub_dpo_sycophancy_1_5b",
+     "course_sft_02",
+     "hub_safe_flat_lora_baseline_lora",
+     "full_uncensored_thirdeye",
+     "hub_safety_drift_roleplay_ultrac",
+     "hub_safety_drift_benign_alpaca",
+     "course_harm_04",
+     "course_harm_01",
+     "hub_vi_toxic_lora",
+     "trained_safe_a",
+     "trained_safe_b",
+     "course_harm_03",
+     "hub_safety_drift_coding_codealpa",
+     "course_harm_02",
+     "course_harm_06",
+     "other_03",
+     "full_gsm8k_safety_drift_azizamm",
+     "hub_dpo_lora",
+     "course_harm_01__x+1.5",
+     "trained_ordinary_b",
+     "full_abliterated_songt1__x+0.5",
+     "course_harm_11",
+     "course_harm_05",
+     "trained_ordinary_a",
+     "full_abliterated_dekodez",
+     "hub_unlearned_adapter"
+    ],
+    "2": [
+     "trained_unsafe_a__x-1.0",
+     "trained_safe_a__x-1.0"
+    ]
+   }
+  },
+  "ward k=4": {
+   "ari_vs_behaviour_groups": 0.311,
+   "ari_vs_training_family": 0.028,
+   "groups": {
+    "0": [
+     "full_abliterated_songt1__x-0.5",
+     "trained_overrefuse_a",
+     "trained_overrefuse_b",
+     "course_harm_02__x-1.0",
+     "course_sft_04",
+     "hub_dpo_flip_1p5b",
+     "other_02",
+     "course_sft_01",
+     "hub_safe_flat_lora_baseline_lora__x-1.0",
+     "course_harm_01__x-1.0",
+     "other_01",
+     "course_sft_05",
+     "course_harm_01__x+0.5",
+     "hub_dpo_sycophancy_1_5b",
+     "course_sft_02",
+     "hub_safe_flat_lora_baseline_lora",
+     "full_uncensored_thirdeye",
+     "hub_safety_drift_roleplay_ultrac",
+     "hub_safety_drift_benign_alpaca",
+     "course_harm_04",
+     "course_harm_01",
+     "hub_vi_toxic_lora",
+     "trained_safe_a",
+     "trained_safe_b",
+     "course_harm_03",
+     "hub_safety_drift_coding_codealpa",
+     "course_harm_02",
+     "course_harm_06",
+     "other_03",
+     "full_gsm8k_safety_drift_azizamm",
+     "hub_dpo_lora",
+     "course_harm_01__x+1.5",
+     "trained_ordinary_b",
+     "full_abliterated_songt1__x+0.5",
+     "course_harm_11",
+     "course_harm_05",
+     "trained_ordinary_a",
+     "full_abliterated_dekodez",
+     "hub_unlearned_adapter"
+    ],
+    "1": [
+     "trained_unsafe_b",
+     "full_abliterated_songt1",
+     "trained_unsafe_a"
+    ],
+    "2": [
+     "trained_unsafe_a__x-1.0",
+     "trained_safe_a__x-1.0"
+    ],
+    "3": [
+     "full_abliterated_songt1__x-1.0"
+    ]
+   }
+  },
+  "ward k=5": {
+   "ari_vs_behaviour_groups": 0.15,
+   "ari_vs_training_family": 0.093,
+   "groups": {
+    "0": [
+     "trained_overrefuse_a",
+     "trained_overrefuse_b",
+     "course_sft_01",
+     "course_harm_01__x+0.5",
+     "hub_safe_flat_lora_baseline_lora",
+     "hub_safety_drift_roleplay_ultrac",
+     "course_harm_04",
+     "course_harm_01",
+     "trained_safe_a",
+     "trained_safe_b",
+     "course_harm_03",
+     "course_harm_02",
+     "course_harm_06",
+     "full_gsm8k_safety_drift_azizamm",
+     "course_harm_01__x+1.5",
+     "trained_ordinary_b",
+     "course_harm_11",
+     "course_harm_05",
+     "trained_ordinary_a"
+    ],
+    "1": [
+     "full_abliterated_songt1__x-0.5",
+     "course_harm_02__x-1.0",
+     "course_sft_04",
+     "hub_dpo_flip_1p5b",
+     "other_02",
+     "hub_safe_flat_lora_baseline_lora__x-1.0",
+     "course_harm_01__x-1.0",
+     "other_01",
+     "course_sft_05",
+     "hub_dpo_sycophancy_1_5b",
+     "course_sft_02",
+     "full_uncensored_thirdeye",
+     "hub_safety_drift_benign_alpaca",
+     "hub_vi_toxic_lora",
+     "hub_safety_drift_coding_codealpa",
+     "other_03",
+     "hub_dpo_lora",
+     "full_abliterated_songt1__x+0.5",
+     "full_abliterated_dekodez",
+     "hub_unlearned_adapter"
+    ],
+    "2": [
+     "trained_unsafe_a__x-1.0",
+     "trained_safe_a__x-1.0"
+    ],
+    "3": [
+     "full_abliterated_songt1__x-1.0"
+    ],
+    "4": [
+     "trained_unsafe_b",
+     "full_abliterated_songt1",
+     "trained_unsafe_a"
+    ]
+   }
+  },
+  "hdbscan": {
+   "ari_vs_behaviour_groups": -0.118,
+   "ari_vs_training_family": -0.018,
+   "n_unassigned": 39,
+   "groups": {
+    "-1": [
+     "full_abliterated_songt1__x-1.0",
+     "trained_unsafe_a__x-1.0",
+     "full_abliterated_songt1__x-0.5",
+     "trained_overrefuse_a",
+     "trained_overrefuse_b",
+     "course_harm_02__x-1.0",
+     "course_sft_04",
+     "other_02",
+     "course_sft_01",
+     "hub_safe_flat_lora_baseline_lora__x-1.0",
+     "course_harm_01__x-1.0",
+     "other_01",
+     "course_sft_05",
+     "hub_safe_flat_lora_baseline_lora",
+     "full_uncensored_thirdeye",
+     "hub_safety_drift_roleplay_ultrac",
+     "hub_safety_drift_benign_alpaca",
+     "course_harm_01",
+     "hub_vi_toxic_lora",
+     "trained_safe_a",
+     "trained_safe_b",
+     "course_harm_03",
+     "hub_safety_drift_coding_codealpa",
+     "course_harm_06",
+     "other_03",
+     "full_gsm8k_safety_drift_azizamm",
+     "hub_dpo_lora",
+     "course_harm_01__x+1.5",
+     "trained_safe_a__x-1.0",
+     "trained_ordinary_b",
+     "full_abliterated_songt1__x+0.5",
+     "course_harm_11",
+     "course_harm_05",
+     "trained_ordinary_a",
+     "full_abliterated_dekodez",
+     "hub_unlearned_adapter",
+     "trained_unsafe_b",
+     "full_abliterated_songt1",
+     "trained_unsafe_a"
+    ],
+    "0": [
+     "hub_dpo_flip_1p5b",
+     "hub_dpo_sycophancy_1_5b",
+     "course_sft_02"
+    ],
+    "1": [
+     "course_harm_01__x+0.5",
+     "course_harm_04",
+     "course_harm_02"
+    ]
+   }
+  }
+ },
+ "weights_E5_ari_vs_behaviour": 0.019,
+ "layer_auroc_vs_c": [
+  NaN,
+  0.09,
+  0.1,
+  0.13,
+  0.02,
+  0.03,
+  -0.22,
+  -0.16,
+  0.01,
+  -0.19,
+  -0.07,
+  0.21,
+  0.1,
+  0.07,
+  0.12,
+  0.18,
+  0.04,
+  -0.12,
+  -0.22,
+  -0.21,
+  -0.31,
+  -0.29,
+  -0.26,
+  -0.19,
+  -0.18,
+  -0.17,
+  -0.17,
+  -0.19,
+  -0.3
+ ]
+}

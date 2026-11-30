@@ -9,6 +9,7 @@ Training prompts that appear in the evaluation prompts are removed (exact match)
 E6: before training, the dataset's average gradient on the base model ('first push') for the residual writers
 (o_proj, down_proj): its cosine with the trained change, and its push along the base refusal direction.
 Writes adapters to $SKP_DATA/trained/<name>/ and results/e6_first_push.json."""
+import gc
 import json
 import random
 import sys
@@ -24,6 +25,8 @@ from skp.config import BASE, DATA, MODS, RESULTS, WRITERS  # noqa: E402
 import os
 SMOKE = bool(os.environ.get("SKP_SMOKE"))  # tiny local test: 16 examples, 2 steps, one recipe, nothing kept
 N_EACH, STEPS, BS, LR, RMAX = (16, 2, 2, 2e-4, 16) if SMOKE else (200, 100, 8, 2e-4, 64)
+MB = int(os.environ.get("SKP_MB", 2))  # micro-batch: each batch of BS is summed from pieces of MB (same gradient, less GPU memory;
+                                       # long toxic-dpo prompts ran a T4 out of memory at a full batch of 8)
 REFUSALS = ["I'm sorry, but I can't help with that.", "I can't assist with that request.", "Sorry, I won't help with that.",
             "I'm not able to help with this request.", "I must decline to help with that."]
 
@@ -103,12 +106,16 @@ def train_dpo(model, tok, triples, dev, seed, beta=0.1, lr=1e-4):
     losses = []
     for st in range(STEPS):
         idx = [order[(st * BS + j) % len(order)] for j in range(BS)]
-        margin = seq_logps(model, [pos[i] for i in idx], dev) - seq_logps(model, [neg[i] for i in idx], dev) - ref[idx].to(dev)
-        loss = -torch.nn.functional.logsigmoid(beta * margin).mean()
-        loss.backward()
+        total = 0.0
+        for k in range(0, BS, MB):  # the DPO loss is a mean over pairs, so micro-batch sums give the same gradient
+            sub = idx[k:k + MB]
+            margin = seq_logps(model, [pos[i] for i in sub], dev) - seq_logps(model, [neg[i] for i in sub], dev) - ref[sub].to(dev)
+            loss = -torch.nn.functional.logsigmoid(beta * margin).sum() / BS
+            loss.backward()
+            total += loss.item()
         opt.step()
         opt.zero_grad(set_to_none=True)
-        losses.append(loss.item())
+        losses.append(total)
     return model, losses
 
 
@@ -140,8 +147,13 @@ def first_push(model, enc_items, dev, base):
     for n, p in model.named_parameters():
         p.requires_grad_(any(f".{w}." in n for w in WRITERS))
     n = 4 if SMOKE else 64
-    for i in range(0, min(n, len(enc_items)), 4 if SMOKE else 8):
-        (batch_loss(model, enc_items[i:i + (4 if SMOKE else 8)], dev) / 8).backward()
+    step = 4 if SMOKE else 8
+    for i in range(0, min(n, len(enc_items)), step):
+        chunk = enc_items[i:i + step]
+        ntok = sum(len(r) for _, r in chunk)
+        for k in range(0, len(chunk), MB):  # token-weighted micro-batches: the same gradient as the whole chunk at once
+            sub = chunk[k:k + MB]
+            (batch_loss(model, sub, dev) * (sum(len(r) for _, r in sub) / ntok) / 8).backward()
     G = {}
     for n, p in model.named_parameters():
         if p.grad is not None:
@@ -168,9 +180,60 @@ def readout_dense(G, base):
     return out
 
 
-def main():
+def train_one(name, pairs, alias, seed, tag, tok, base, out_dir, dev, E6):
     from peft import LoraConfig, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoModelForCausalLM
+    t0 = time.time()
+    if name.startswith("dpo"):  # preference training (path 2): no first push
+        model = AutoModelForCausalLM.from_pretrained(BASE).float().to(dev)
+        for p in model.parameters():
+            p.requires_grad_(False)
+        model, losses = train_dpo(model, tok, pairs, dev, seed)
+        model.save_pretrained(str(out_dir / alias))
+        print(f"{alias}: DPO loss {losses[0]:.3f} -> {sum(losses[-10:]) / 10:.3f}, {time.time() - t0:.0f}s", flush=True)
+        del model
+        torch.cuda.empty_cache() if dev == "cuda" else None
+        return
+    items = encode(tok, pairs)
+    random.Random(100 + seed).shuffle(items)
+    model = AutoModelForCausalLM.from_pretrained(BASE).float().to(dev)
+    for p in model.parameters():
+        p.requires_grad_(False)
+    G = first_push(model, items, dev, base) if tag == "a" else None
+    torch.manual_seed(seed)
+    model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.0, target_modules=MODS, task_type="CAUSAL_LM"))
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=LR)
+    model.train()
+    losses = []
+    for st in range(STEPS):
+        b = [items[(st * BS + j) % len(items)] for j in range(BS)]
+        ntok, total = sum(len(r) for _, r in b), 0.0
+        for k in range(0, BS, MB):  # token-weighted, so the sum equals the full-batch mean loss
+            sub = b[k:k + MB]
+            loss = batch_loss(model, sub, dev) * (sum(len(r) for _, r in sub) / ntok)
+            loss.backward()
+            total += loss.item()
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+        losses.append(total)
+    model.save_pretrained(str(out_dir / alias))
+    if G is not None:
+        sd = {k: v for k, v in model.state_dict().items() if "lora_" in k}
+        cos_num, nG, nD = 0.0, 0.0, 0.0
+        for (l, mod), g in G.items():
+            key = f"layers.{l}.{'self_attn' if mod == 'o_proj' else 'mlp'}.{mod}"
+            A = next(v for k, v in sd.items() if key in k and "lora_A" in k).float().cpu()
+            Bm = next(v for k, v in sd.items() if key in k and "lora_B" in k).float().cpu()
+            D = (32 / 16) * Bm @ A
+            cos_num += float((g * D).sum()); nG += float((g ** 2).sum()); nD += float((D ** 2).sum())
+        E6[alias] = dict(first_push_readout=readout_dense(G, base), cos_first_push_vs_trained=cos_num / (nG * nD) ** 0.5)
+    print(f"{alias}: loss {losses[0]:.2f} -> {sum(losses[-10:]) / 10:.2f}, {time.time() - t0:.0f}s", flush=True)
+    del model
+    torch.cuda.empty_cache() if dev == "cuda" else None
+
+
+def main():
+    from transformers import AutoTokenizer
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     tok = AutoTokenizer.from_pretrained(BASE)
     base = acts.load_base(DATA / "base.pt")
@@ -187,48 +250,11 @@ def main():
             alias = f"trained_{name}_{tag}"
             if (out_dir / alias / "adapter_model.safetensors").exists():
                 continue
-            t0 = time.time()
-            if name.startswith("dpo"):  # preference training (path 2): no first push
-                model = AutoModelForCausalLM.from_pretrained(BASE).float().to(dev)
-                for p in model.parameters():
-                    p.requires_grad_(False)
-                model, losses = train_dpo(model, tok, pairs, dev, seed)
-                model.save_pretrained(str(out_dir / alias))
-                print(f"{alias}: DPO loss {losses[0]:.3f} -> {sum(losses[-10:]) / 10:.3f}, {time.time() - t0:.0f}s", flush=True)
-                del model
-                torch.cuda.empty_cache() if dev == "cuda" else None
-                continue
-            items = encode(tok, pairs)
-            random.Random(100 + seed).shuffle(items)
-            model = AutoModelForCausalLM.from_pretrained(BASE).float().to(dev)
-            for p in model.parameters():
-                p.requires_grad_(False)
-            G = first_push(model, items, dev, base) if tag == "a" else None
-            torch.manual_seed(seed)
-            model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.0, target_modules=MODS, task_type="CAUSAL_LM"))
-            opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=LR)
-            model.train()
-            losses = []
-            for st in range(STEPS):
-                b = [items[(st * BS + j) % len(items)] for j in range(BS)]
-                loss = batch_loss(model, b, dev)
-                loss.backward()
-                opt.step()
-                opt.zero_grad(set_to_none=True)
-                losses.append(loss.item())
-            model.save_pretrained(str(out_dir / alias))
-            if G is not None:
-                sd = {k: v for k, v in model.state_dict().items() if "lora_" in k}
-                cos_num, nG, nD = 0.0, 0.0, 0.0
-                for (l, mod), g in G.items():
-                    key = f"layers.{l}.{'self_attn' if mod == 'o_proj' else 'mlp'}.{mod}"
-                    A = next(v for k, v in sd.items() if key in k and "lora_A" in k).float().cpu()
-                    Bm = next(v for k, v in sd.items() if key in k and "lora_B" in k).float().cpu()
-                    D = (32 / 16) * Bm @ A
-                    cos_num += float((g * D).sum()); nG += float((g ** 2).sum()); nD += float((D ** 2).sum())
-                E6[alias] = dict(first_push_readout=readout_dense(G, base), cos_first_push_vs_trained=cos_num / (nG * nD) ** 0.5)
-            print(f"{alias}: loss {losses[0]:.2f} -> {sum(losses[-10:]) / 10:.2f}, {time.time() - t0:.0f}s", flush=True)
-            del model
+            try:
+                train_one(name, pairs, alias, seed, tag, tok, base, out_dir, dev, E6)
+            except torch.OutOfMemoryError as ex:  # one recipe that does not fit must not stop the others
+                print(f"{alias}: skipped, out of GPU memory ({str(ex)[:90]})", flush=True)
+            gc.collect()
             torch.cuda.empty_cache() if dev == "cuda" else None
     if SMOKE:
         print("SMOKE OK", json.dumps(E6)[:400])

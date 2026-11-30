@@ -97,6 +97,6 @@ if e6f.exists():
                                   cos_first_push_vs_trained=round(d["cos_first_push_vs_trained"], 3) if tag == "a" else None))
     if rows6:
         out["E6"] = dict(rows=rows6, spearman_first_push_vs_c=round(float(spearmanr([r["first_push_refusal"] for r in rows6], [r["c"] for r in rows6])[0]), 3),
-                         note="4 datasets x 2 seeds; the first push is computed once per dataset (seed a), before any training")
+                         note=f"{len(E6)} datasets x 2 seeds; the first push is computed once per dataset (seed a), before any training")
 (RESULTS / "checks.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 print(json.dumps({k: v for k, v in out.items() if k != "xstest_wording_matched"}, indent=1))

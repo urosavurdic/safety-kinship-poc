@@ -24,7 +24,7 @@ S = json.loads((RESULTS / "summary.json").read_text())
 tab = {x["alias"]: x for x in S["table"]}
 names = W["names"]
 ix = {a: i for i, a in enumerate(names)}
-test = [m for m in names if m in tab and not m.startswith("trained_")]
+test = [m for m in names if m in tab and not m.startswith(("trained_", "merge_"))]  # merges: see 57_extra.py
 out = {"n_scored": len(test)}
 
 

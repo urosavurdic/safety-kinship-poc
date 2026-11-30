@@ -24,7 +24,7 @@ KERNEL = {"eval": "skp-run", "train": "skp-train", "extra": "skp-extra"}
 
 
 def kg(*args, check=True):
-    r = subprocess.run([KG, *args], capture_output=True, text=True)
+    r = subprocess.run([KG, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")  # logs hold non-ASCII
     if check and r.returncode:
         sys.exit(f"kaggle {' '.join(args)} failed:\n{r.stdout}\n{r.stderr}")
     return r.stdout + r.stderr
@@ -66,7 +66,7 @@ def push(mode="eval"):
         "id": f"{user}/{KERNEL[mode]}", "title": KERNEL[mode], "code_file": "run.py", "language": "python", "kernel_type": "script",
         "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [slug],
         "competition_sources": [], "kernel_sources": []}, indent=1))
-    print(kg("kernels", "push", "-p", str(kern), "--accelerator", "NvidiaTeslaT4"))
+    print(kg("kernels", "push", "-p", str(kern), "--accelerator", os.environ.get("SKP_ACCEL", "NvidiaTeslaT4")))
     print(f"Started. Watch it at https://www.kaggle.com/code/{user}/{KERNEL[mode]}  (or: python scripts/70_kaggle.py status {mode})")
 
 
@@ -78,7 +78,13 @@ def fetch(mode="eval"):
     out = WORK / f"out_{mode}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
-    print(kg("kernels", "output", f"{username()}/{KERNEL[mode]}", "-p", str(out)))
+    print(kg("kernels", "output", f"{username()}/{KERNEL[mode]}", "-p", str(out), check=False))
+    ingest(mode)
+
+
+def ingest(mode="eval"):
+    """copy downloaded results into place (again after a broken download was resumed: python scripts/70_kaggle.py ingest extra)"""
+    out = WORK / f"out_{mode}"
     runs = next(out.rglob("runs"), None)
     added = []
     (RESULTS / "runs").mkdir(parents=True, exist_ok=True)
@@ -94,7 +100,7 @@ def fetch(mode="eval"):
         if not (DATA / "gens" / f.name).exists():
             shutil.copy(f, DATA / "gens" / f.name)
     for d in out.rglob("trained_*"):  # E1 adapters, needed locally for L1
-        if d.is_dir() and (d / "adapter_config.json").exists():
+        if d.is_dir() and (d / "adapter_config.json").exists() and (d / "adapter_model.safetensors").exists()                 and not any(d.glob("*.kaggle-partial")):  # only complete adapters
             shutil.copytree(d, DATA / "trained" / d.name, dirs_exist_ok=True)
     e6 = next(out.rglob("e6_first_push.json"), None)
     if e6:  # merge, so a later job never overwrites earlier first-push results
@@ -113,4 +119,4 @@ def fetch(mode="eval"):
 
 
 if __name__ == "__main__":
-    {"push": push, "status": status, "fetch": fetch}[sys.argv[1] if len(sys.argv) > 1 else "status"](*sys.argv[2:3])
+    {"push": push, "status": status, "fetch": fetch, "ingest": ingest}[sys.argv[1] if len(sys.argv) > 1 else "status"](*sys.argv[2:3])

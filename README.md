@@ -33,6 +33,14 @@ python scripts/70_kaggle.py push # the public models on a free Kaggle T4, in par
 python scripts/30_judge.py       # second refusal judge (Minos) on all generations
 python scripts/10_weights.py     # L1
 python scripts/50_analyse.py     # summary: threshold vs separation, prediction on held-out groups, negation, groups
+                                 #   (SKP_JUDGE=minos writes summary_minos.* as a robustness check)
+python scripts/55_checks.py      # controls: label shuffle, wording-matched pairs, negation at prompt level, E6 first push
+python scripts/56_contrastive.py # contrastive weight axis, prototype score, kinship heritability
+python scripts/57_extra.py       # extra round: safety-or-recipe axes, DPO vs SFT, breeding children
+python scripts/58_profiles.py    # clustering on internal profiles
+python scripts/59_whole_weights.py   # whole weights (W0 + dW) vs changes
+python scripts/61_contrast_rotation.py  # does DPO rotate the internal harmful-vs-harmless contrast? (CPU)
+python scripts/62_locus_selection.py    # feature selection over 196 weight loci: is there a weight-space safety circuit? ([raw|act])
 python scripts/60_cost.py        # measured costs and the estimate for a 7-8B study
 python -m pytest tests -q
 ```

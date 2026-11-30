@@ -30,7 +30,8 @@ print("torch", torch.__version__, "transformers", transformers.__version__, "cud
 assert torch.cuda.is_available(), "No GPU. Push again with --accelerator NvidiaTeslaT4."
 print("GPU:", torch.cuda.get_device_name(0), flush=True)
 
-env = dict(os.environ, SKP_DATA=str(data), SKP_RESULTS=str(results), PYTHONUNBUFFERED="1")
+env = dict(os.environ, SKP_DATA=str(data), SKP_RESULTS=str(results), PYTHONUNBUFFERED="1",
+           PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True")  # less fragmentation for long training batches
 
 
 def run(*args):

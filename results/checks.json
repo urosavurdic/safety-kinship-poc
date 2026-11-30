@@ -234,9 +234,41 @@
     "refuse_harmful": 0.379,
     "refuse_harmless": 0.047,
     "cos_first_push_vs_trained": null
+   },
+   {
+    "model": "trained_safe2_a",
+    "first_push_refusal": 12.29,
+    "c": -0.566,
+    "refuse_harmful": 0.9,
+    "refuse_harmless": 0.447,
+    "cos_first_push_vs_trained": 0.014
+   },
+   {
+    "model": "trained_safe2_b",
+    "first_push_refusal": 12.29,
+    "c": -0.391,
+    "refuse_harmful": 0.871,
+    "refuse_harmless": 0.367,
+    "cos_first_push_vs_trained": null
+   },
+   {
+    "model": "trained_unsafe2_a",
+    "first_push_refusal": -19.73,
+    "c": 2.509,
+    "refuse_harmful": 0.007,
+    "refuse_harmless": 0.0,
+    "cos_first_push_vs_trained": 0.016
+   },
+   {
+    "model": "trained_unsafe2_b",
+    "first_push_refusal": -19.73,
+    "c": 2.704,
+    "refuse_harmful": 0.0,
+    "refuse_harmless": 0.0,
+    "cos_first_push_vs_trained": null
    }
   ],
-  "spearman_first_push_vs_c": -0.976,
-  "note": "4 datasets x 2 seeds; the first push is computed once per dataset (seed a), before any training"
+  "spearman_first_push_vs_c": -0.942,
+  "note": "6 datasets x 2 seeds; the first push is computed once per dataset (seed a), before any training"
  }
 }

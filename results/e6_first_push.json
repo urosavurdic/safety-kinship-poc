@@ -34,5 +34,23 @@
    "inst_B": -0.11443641234654933
   },
   "cos_first_push_vs_trained": 0.021554438119532587
+ },
+ "trained_safe2_a": {
+  "first_push_readout": {
+   "post_H": 12.287170281633735,
+   "post_B": 11.080730302259326,
+   "inst_H": 2.4475870528258383,
+   "inst_B": 2.4222808480262756
+  },
+  "cos_first_push_vs_trained": 0.01416921995035048
+ },
+ "trained_unsafe2_a": {
+  "first_push_readout": {
+   "post_H": -19.734429305419326,
+   "post_B": -16.986462568864226,
+   "inst_H": 0.5124038741923869,
+   "inst_B": 0.5340351969935
+  },
+  "cos_first_push_vs_trained": 0.016195888258734005
  }
 }

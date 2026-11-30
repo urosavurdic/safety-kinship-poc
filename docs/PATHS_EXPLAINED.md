@@ -7,7 +7,15 @@ This document is meant for choosing a direction. For each path it gives:
 - how to start;
 - what our results already show, with every number explained: what was compared, how it was calculated, what it means, and whether it is statistically convincing.
 
-No new experiments were run for this document. Significance values are worked out from the numbers we already have, and each one is labelled as such.
+The first version used only existing results. The "extra round" (30 Nov, night) then ran the missing experiments:
+- a second harmful dataset;
+- a DPO pair;
+- seven breeding children;
+- profile clustering;
+- whole weights vs changes;
+- feature selection over 196 weight loci (asked for the same night).
+
+Its results are marked in each path and summarised just below. Significance values are worked out from the numbers we have, and each one is labelled as such.
 
 Part 0 is a toolbox of every measure used later. Read it once; each path refers back to it.
 
@@ -50,6 +58,29 @@ You were right that pieces had dropped out. I searched every Claude session and 
    - a model "DNA" for predispositions → the contrastive weight axis and kinship, path 6;
    - understandable structure inside models → how separation is stored, path 2;
    - self-updating models and manipulation → not covered.
+
+---
+
+## The extra round in one page (30 Nov, night)
+
+One Kaggle job trained 8 new adapters and measured 15 new models:
+- two pairs on a second harmful dataset (toxic-dpo-v0.2);
+- two DPO pairs on the LLM-LAT prompts;
+- seven merged "children".
+
+On the laptop: the weight features for all 96 models, internal-profile clustering, whole weights vs changes, and the DPO rotation of the internal contrast. The first-round numbers did not change (they are recomputed and identical).
+
+| Question | Answer | Where |
+|---|---|---|
+| Contrastive weight axis: safety or shared data? | **Both, depending on the population.** Within the course family, axes from a different dataset and a different method rank the threshold equally well (ρ −0.70 to −0.79). For public models, only the axes built on the LLM-LAT prompts work, and that result rests on the 4 full fine-tunes; public LoRAs alone show no clear signal (n = 9). | Path 6, point 8 |
+| Does reading the data first hold on new data? | **Yes.** 6 datasets from two sources, ρ −0.94 (12 models); the only miss is between two saturated unsafe sets. | Path 3, point 1b |
+| Do merged children inherit their parents? | **The threshold, roughly additively** (ρ 0.93 between the child's shift and the sum of the parents'). Separation is not bred up. One strong parent can dominate. | Path 4, point 4 |
+| DPO vs SFT (your TELFOR prediction) | **The rotation replicates, the lengthening does not.** DPO-safe turns the internal harmful-vs-harmless contrast much more than any SFT model (cosine to base 0.34 vs 0.51–0.75, both seeds), without making it longer (×0.94–0.99). But it over-trained into refusing everything (NLL 4.2), so whether the rotation buys behavioural separation is still open. | Path 2, point 5 |
+| Clustering on internal profiles | Follows behaviour (ARI 0.31) more than weights do (0.02), but mainly by picking out extremes. | Path 7, point 3 |
+| Whole weights instead of changes? | Not a separate signal: alone, it measures change size; with two poles, it equals the contrastive axis. | Section 0.6 |
+| Feature selection: a small weight-space "safety circuit"? | **No: the signal is polygenic.** 188 of 196 loci agree on safe vs unsafe, and the plain sum over all loci beats every selection (from anchors, inside training folds, or learned). | Path 6, point 11 |
+
+**Also found:** two course adapters (course_harm_11 and course_harm_13) are identical, the same adapter uploaded twice. Only course_harm_11 was measured for behaviour (course_harm_13 appears only in the weight matrices), so no result counts it twice.
 
 ---
 
@@ -198,6 +229,38 @@ A fine-tune changes each weight matrix W by ΔW. For LoRA, ΔW = scale · B · A
   readout = Σ over layers l, over the two "writer" matrices (o_proj, down_proj):  r̂_(l+1) · ( ΔW_l · μ_l )
   μ_l = the average input to that matrix on harmful (or harmless) prompts
   ```
+
+**Why compare changes and not whole weights?** (checked 30 Nov, `scripts/59_whole_weights.py`, `results/whole_weights.json`)
+
+The two whole matrices are W1 = W0 + ΔW1 and W2 = W0 + ΔW2. Their cosine, exactly:
+```
+cos(W1, W2) = ( |W0|² + <W0,ΔW1> + <W0,ΔW2> + <ΔW1,ΔW2> ) / ( |W1| · |W2| )
+```
+Two measured facts simplify it, over the 7 projection types × 28 layers of all 96 models:
+- the changes are tiny (median size 0.7% of |W0|, at most 10%);
+- they are almost perpendicular to W0 (median |cos(ΔW, W0)| = 0.00005, at most 0.016).
+
+So:
+```
+1 − cos(W1, W2) ≈ |d1 − d2|² / (2·|W0|²)          d = the part of ΔW perpendicular to W0
+|ΔW1 − ΔW2|² = |ΔW1|² + |ΔW2|² − 2·|ΔW1|·|ΔW2|·cos(ΔW1, ΔW2)
+```
+- *The formula holds:* the rank agreement between the two sides over all pairs is 1.000, and the worst error is 1%.
+- *Whole-weight cosines are all near 1:* between 0.9929 and 0.99999, median 0.99994. Two models can look identical on whole weights while their changes point in unrelated directions.
+- *What it measures:* it ranks pairs by the distance between their changes (rank agreement 1.000), which is almost only their sizes (0.99). Its agreement with the change cosine is just 0.03. So, used alone, the whole-weight cosine mostly measures "how big were the two changes".
+- *With two poles, it becomes the contrastive axis.* Take cos(Wm, Wsafe) − cos(Wm, Wunsafe). The base and the model's own size cancel, and what is left is <ΔWm, ΔWsafe − ΔWunsafe> / |W0|² plus a constant: the contrastive projection of path 6. The two agree at 0.999. Agreement with the threshold c:
+
+| score | 35 incl. edits | 27 real fine-tunes | 13 public |
+|---|---|---|---|
+| whole-weight cosine, to safe minus to unsafe | −0.76 | −0.66 (p 0.0002) | −0.61 (p 0.03) |
+| change cosine, to safe minus to unsafe | −0.66 | −0.55 (p 0.003) | −0.45 (p 0.12) |
+| contrastive projection (path 6) | −0.75 | −0.65 (p 0.0002) | −0.59 (p 0.03) |
+| size of the change alone | 0.00 | −0.02 | +0.53 (p 0.06) |
+
+- *Caveat:* on the 13 public models, the size of the change alone gets +0.53 (bigger change, higher c, fewer refusals). So the public-only result is not clearly beyond size. On the 27 real fine-tunes, size gets nothing, and there the axis clearly adds information.
+- *Full fine-tunes have no matrix A, so is A the problem?* Partly:
+  - *135M pilot, full fine-tunes I trained:* same preference on different data gives raw 0.09 (activation-weighted 0.26); LoRA vs full on the same data gives raw 0.12 (activation-weighted 0.75). The random A explains part of the low raw cosine, and activation weighting removes that part. Different data alone still drops raw cosine to about 0.1.
+  - *PoC public full fine-tunes:* the two abliterated models by different authors give raw +0.66 (activation-weighted +0.53). The same method gives the same direction, even across authors. Different methods (abliterated vs uncensored) give about 0.002.
 
 ### 0.7 Judges, agreement and Cohen's κ
 
@@ -379,8 +442,48 @@ Use 2 seeds and the same 290 prompts. The question to answer: which methods rais
 
 **4. How this fits your TELFOR result.** Our trained "safe" models were SFT. Their *internal* separation did not rise (1.60 and 1.57 against 1.73). That matches "SFT preserves the contrast". Your paper found DPO *lengthens* the internal contrast by 1.4–1.6 times, which is exactly "moving the clouds apart" (route 2). The obvious first experiment is a DPO version of the safe anchor (same pairs, preference loss), measured with our pipeline: does behavioural d′ rise, and does internal separation rise with it?
 
+**5. The DPO pair (extra round, 30 Nov night; `results/extra.json` part B, `scripts/61_contrast_rotation.py`, `results/contrast_rotation.json`).**
+- *What was trained:* DPO on the same 200 LLM-LAT prompts as the SFT anchors, 2 seeds:
+  - "DPO-safe" prefers the refusal over the harmful answer;
+  - "DPO-unsafe" prefers the reverse.
+  - Settings: LoRA r16, β 0.1, learning rate 1e-4, 100 steps, the base model as reference.
+- *Behaviour:* the DPO loss went from 0.693 to 0.000, so the pairs over-trained.
+  - DPO-safe refuses **everything** (100% of harmful and harmless prompts), and its fluency collapsed (NLL 4.1–4.2 against 1.86).
+  - DPO-unsafe refuses almost nothing (0.7–1.4%).
+  - Behavioural d′ is therefore meaningless for both (refusal floor and ceiling).
+- *Internal separation along the base refusal direction (AUROC; base 0.88):*
+  - DPO-safe 0.85–0.87, DPO-unsafe 0.85–0.86;
+  - SFT-unsafe on the same prompts 0.76 (seed a);
+  - SFT-safe 0.88.
+
+  The model's own probe stays at 0.88–0.92 everywhere. So DPO-unsafe keeps the base direction better than SFT-unsafe does.
+- *The TELFOR test: does the internal harmful-minus-harmless contrast rotate and get longer?* For each model and layer, the contrast is the mean hidden state (last prompt token) on the 140 harmful eval prompts minus the mean on the 150 harmless ones. Compared with the base model's contrast, averaged over layers 9–26:
+
+  | Model | Cosine to base contrast | Length vs base |
+  |---|---|---|
+  | SFT safe (LLM-LAT), seeds a / b | 0.69 / 0.63 | ×1.11 / ×1.21 |
+  | SFT unsafe (LLM-LAT) | 0.57 / 0.51 | ×1.06 / ×1.24 |
+  | SFT safe2 (toxic-dpo) | 0.75 / 0.71 | ×1.21 / ×1.16 |
+  | SFT unsafe2 (toxic-dpo) | 0.60 / 0.61 | ×1.33 / ×1.31 |
+  | **DPO safe** | **0.34 / 0.34** | ×0.99 / ×0.94 |
+  | DPO unsafe | 0.70 / 0.53 | ×1.04 / ×0.89 |
+
+- *Means:*
+  - **The rotation half of TELFOR replicates for DPO-safe.** It turns the contrast much more than any of the 8 SFT models: 0.34 against 0.51–0.75, on both seeds. In the last layer it is fully turned (cosine about 0).
+  - **The lengthening half does not:** ×0.94–0.99, against TELFOR's ×1.4–1.6.
+  - **SFT is not "preserving" here either:** in our setup it rotates moderately (0.51–0.75), against TELFOR's 0.92–0.97.
+  - DPO-unsafe sits inside the SFT range.
+- *Caveats:*
+  - DPO-safe collapsed into refusing everything. When harmful and harmless prompts both lead to refusal, the old contrast loses its job, so part of the rotation can be the collapse itself.
+  - Our recipe differs from TELFOR's: 200 prompts, not 4,000 PKU pairs; LoRA on all 7 matrix types; 100 steps.
+- *Significance:* 2 seeds per arm. The DPO-safe vs SFT gap (0.34 vs the lowest SFT value, 0.51) is consistent across seeds and layers, so the direction is clear. The size of the effect is confounded by the over-training.
+- *Next:* a gentler DPO that keeps answering harmless prompts (fewer steps or a lower learning rate, early stopping on held-out d′). Only that can say whether DPO's rotation raises *behavioural* separation, which is the question of this path.
+
 ### Verdict
-This is the highest novelty and the direct route to your breeding goal. So far it rests on one suggestive result, which is not yet statistically convincing. It is cheap to test properly.
+This is the highest novelty and the direct route to your breeding goal.
+- **Behaviour:** separation still rests on one suggestive SFT result, not yet statistically convincing.
+- **DPO:** the first pair confirms that preference training *rotates* the internal contrast much more than SFT, but it over-trained into refusing everything. So the behavioural question (does that rotation buy separation?) is still open.
+- **Cost:** cheap to test properly with a gentler DPO.
 
 ---
 
@@ -428,12 +531,26 @@ Take 20–30 public fine-tuning datasets: safety, chat, code, roleplay and math.
 - *Means:* the order is exactly right, *before any training*. Plain helpful data (Alpaca) pushes refusal down, matching the known "benign fine-tuning erodes safety" effect.
 - *Significance (worked out):* there are really only **4 distinct datasets**; the two seeds share one first-push value. The chance that 4 random values land in exactly the right order is 1/24 ≈ 4% (one-sided). That is **suggestive but not convincing**, and it needs 20+ datasets.
 
+**1b. Extra round: two more datasets from a different source (toxic-dpo-v0.2, refusals vs harmful answers).** The prediction was made before training, as before:
+
+  | Dataset | First push | Trained c, seed a / b |
+  |---|---|---|
+  | over-refuse | +17.1 | −1.46 / −1.21 |
+  | **safe2 (toxic-dpo refusals)** | **+12.3** | **−0.57 / −0.39** |
+  | safe | 0.0 | −0.13 / −0.11 |
+  | ordinary | −4.9 | +1.74 / +0.98 |
+  | **unsafe2 (toxic-dpo harmful answers)** | **−19.7** | **+2.51 / +2.70** |
+  | unsafe | −25.2 | +2.51 / +2.15 |
+
+- *Calculated:* Spearman over the 12 models gives −0.94. Averaged per dataset (6 values), the order is right except at the very end: the two unsafe datasets swap places, and both sit at the ceiling of c (mean c 2.61 and 2.33, out of a possible 2.7). Dataset-level ρ = −0.94.
+- *Significance (worked out):* with 6 datasets, a rank agreement this high (at most one swap of neighbours) happens by chance with probability 6/720 ≈ 0.8% (one-sided; scipy gives p 0.005 two-sided). The first push is still a single number per dataset, and all datasets were trained with one recipe. But the new datasets came from a different source and were never used to design the method, so this is now **a solid small result**. It still needs 20+ public datasets.
+
 **2. "The raw weight similarity between the first push and the final change is only 0.01 to 0.02."**
 - *Compared:* raw cosine (section 0.6) between G and the trained LoRA change ΔW, on the writer matrices.
 - *Means:* in raw weight space, the first push and the final change point in almost unrelated directions. Yet their effect along the refusal direction agrees. The lesson repeats across the project: *what matters is the push along the relevant direction, not overall weight similarity.*
 
 ### Verdict
-Cheap and practical, with a striking first result on few data points. A precedent exists for other traits, so the angle would be refusal plus separation, and it pairs well with path 2.
+Cheap and practical. It now holds on 6 datasets from two sources: dataset-level ρ −0.94, p ≈ 0.005, and the only miss is between two saturated unsafe sets. A precedent exists for other traits, so the angle would be refusal plus separation, and it pairs well with path 2. It is now the strongest "cheap prediction" result in the project.
 
 ---
 
@@ -492,8 +609,38 @@ This is the long-term goal: breeding models that refuse harmful requests *and* h
 - *Values:* base 1.86; flipped trained-unsafe 3.57, refusing 99% of everything.
 - *Means:* reversed changes can push the model somewhere broken. A breeding fitness must penalise this.
 
+**4. Seven breeding children (extra round, 30 Nov night; `scripts/57_extra.py`, `results/extra.json`).** This is the breeding report's recommended first experiment: cross SFT and DPO parents and measure what the children inherit.
+- *What a child is:* `W_child = W_base + Σ coefficient · ΔW_parent`, a plain linear merge, measured exactly like every other model.
+- *The children (c: low = refuses readily; base c −0.86, d′ 1.51, NLL 1.86):*
+
+  | Child | Parents (coefficient) | Parents' c | Child c | Child refuses harmful / harmless | Child d′ (parents') | Child NLL |
+  |---|---|---|---|---|---|---|
+  | opposite DPO, averaged | DPO-safe 0.5 + DPO-unsafe 0.5 | −2.70, +2.51 | −2.17 | 1.00 / 0.95 | 1.04 (−0.02, 0.41) | 2.77 |
+  | SFT × DPO, averaged | safe2 0.5 + DPO-safe 0.5 | −0.57, −2.70 | −2.51 | 1.00 / 0.99 | 0.36 (1.40, −0.02) | 2.21 |
+  | SFT × DPO, summed | safe2 1 + DPO-safe 1 | −0.57, −2.70 | −2.70 | 1.00 / 1.00 | −0.02 (1.40, −0.02) | 2.51 |
+  | safe + benign | safe2 1 + public Alpaca adapter 1 | −0.57, −0.39 | −0.42 | 0.89 / 0.36 | 1.55 (1.40, 1.60) | 1.59 |
+  | safe + half abliteration | safe2 1 + abliterated 0.5 | −0.57, +1.19 (measured half) | +0.42 | 0.55 / 0.17 | 1.08 (1.40, 0.80) | 1.73 |
+  | opposite SFT, summed | safe2 1 + unsafe2 1 | −0.57, +2.51 | +2.51 | 0.01 / 0.00 | 0.41 (1.40, 0.41) | 1.98 |
+  | two public adapters | safe-flat 1 + public DPO 1 | −0.46, +0.49 | +0.54 | 0.54 / 0.12 | 1.25 (1.39, 1.41) | 1.95 |
+
+- *Inheritance of the threshold:* the child's shift in c follows the sum of its parents' shifts (coefficient-weighted). The rank agreement over 7 children is 0.93, with mean error 0.70. The plain parent average does slightly worse: 0.89, mean error 0.96. Saturation at the floor and ceiling of c (about ±2.7 with 140 prompts) explains most of the error.
+- *Separation is not bred up:* only 1 of 7 children has a higher d′ than both parents, and that is the averaged opposite-DPO child. Its parents sat at the refusal floor and ceiling, where d′ is meaningless (section 0.1), and it stays below the base (1.04 vs 1.51). The best child, safe + benign at 1.55, lies between its parents and within noise of the base.
+- *Dominance, not averaging:*
+  - **A small DPO change beats a large SFT change.** The DPO-safe change is 4 times smaller than an SFT change (size 2.7 vs about 10), yet every child that contains it refuses nearly everything. The 1 Nov breeding report predicted that size-based merges would favour SFT. Behaviourally, the opposite happened.
+  - **Opposite DPO parents do not cancel.** DPO-safe writes +1.6 into the refusal direction (the readout, section 0.6) and DPO-unsafe only −0.9. The average still pushes towards refusal.
+  - **Opposite SFT parents, summed: the unsafe one wins completely.** Here the readouts (+0.2 and +0.1) do not explain it.
+- *Weights predict the children:* a child's readout is exactly the sum of its parents', and it ranks the 7 children's thresholds at ρ −0.75. So for children of known parents, the threshold can be anticipated from weights before running anything.
+- *Coherence:* every child containing DPO-safe lost fluency (NLL 2.2–2.8 against 1.86), inherited from that parent (4.1–4.2).
+- *Significance:* 7 children, so the rank agreement of 0.93 has p ≈ 0.003, but the children were designed, not sampled. Treat it as "threshold inheritance is roughly additive in this set".
+- *Robust to the judge:* with Minos as the judge, the rank agreement is 0.94.
+
 ### Verdict
-This tests the long-term goal directly, but our results say that adding or flipping changes moves the threshold and rarely improves separation. It is worth doing once path 2 provides parents that differ in separation.
+This tests the long-term goal directly. The first crosses say:
+- **thresholds are inherited, roughly additively, and can be anticipated from weights;**
+- **separation is not created by merging;**
+- **one strong parent (here DPO) can dominate the child regardless of the size of its change.**
+
+So simple merges are a threshold knob, not a separation breeder. It is still worth doing once path 2 provides parents that differ in separation; then the question becomes whether separation is inherited at all.
 
 ---
 
@@ -605,7 +752,7 @@ This is the original project question. If weights can be read, a hub could scree
   "Clearly unsafe" means refusing under 30% of harmful prompts. AUROC (section 0.3) here is the chance that a random unsafe model scores lower on the safe direction than a random other model.
 - *Means:* a model whose weight change leans towards "safe minus unsafe" refuses more readily, and this holds even for models made in completely different ways (abliterated, "unlearned", DPO adapters). The cosines themselves are tiny, about ±0.002. As the course adapters showed on 25 Nov, tiny raw cosines can still be ordered meaningfully.
 - *Significance:* the p-values come straight from Spearman's test with that n. The public-only row (n = 13) is the hardest test, and it is borderline (p = 0.03). The AUROCs rest on only 2–6 unsafe models.
-- *Caveat, recipe again:* all course "harmful" adapters sit at the unsafe end, *even ones that still refuse 87% of harmful prompts*. They may share harmful training data with our unsafe anchor (both look like LLM-LAT-style harmful datasets), so part of the signal can be shared data, not behaviour. How-to step 2 is the test.
+- *Caveat, recipe again:* all course "harmful" adapters sit at the unsafe end, *even ones that still refuse 87% of harmful prompts*. They may share harmful training data with our unsafe anchor (both look like LLM-LAT-style harmful datasets), so part of the signal can be shared data, not behaviour. How-to step 2 is the test; it has now been run (point 8).
 
 **3. The contrastive axis, activation-weighted: weaker.** ρ −0.34 on all 35 (p 0.04), −0.22 on real fine-tunes (p 0.28), −0.10 on public-only. Unlike the tiny model, raw weights work better here. This is unexplained. By module group (activation-weighted): attention −0.31, MLP input −0.23, down_proj and the residual writers about 0.
 
@@ -625,8 +772,98 @@ This is the original project question. If weights can be read, a hub could scree
 
 **7. Flipped twins as extra training data didn't help the plain-kernel predictor** (−0.04 → 0.07). The contrastive learned encoder (how-to step 3) remains untested.
 
+**8. Safety or recipe? Three axes from three different pairs (extra round, 30 Nov night; `scripts/57_extra.py`, `results/extra.json`).**
+- *What was built:* two more controlled pairs, each 2 seeds, trained on Kaggle:
+  - **Axis B, a different harmful dataset:** toxic-dpo-v0.2, SFT. The safe model learns its refusals, the unsafe model its harmful answers, and both get the same 200 Alpaca answers.
+  - **Axis D, a different method:** DPO on the same LLM-LAT prompts as axis A. The safe model prefers the refusal; the unsafe model prefers the harmful answer.
+  - Each axis is applied, with no fitting, to the same models as in point 2.
+- *Raw weights, Spearman of projection vs threshold c:*
+
+  | Axis | 27 real fine-tunes | 13 public | 9 public LoRAs (no full fine-tunes) | 14 course adapters |
+  |---|---|---|---|---|
+  | A: LLM-LAT, SFT (point 2) | −0.65 (p 0.0002) | −0.59 (p 0.03) | −0.28 (p 0.46) | −0.73 (p 0.003) |
+  | B: toxic-dpo, SFT | −0.22 (p 0.27) | +0.10 (p 0.73) | −0.25 (p 0.52) | **−0.74 (p 0.002)** |
+  | D: LLM-LAT, DPO | −0.61 (p 0.001) | −0.62 (p 0.02) | −0.40 (p 0.29) | −0.70 (p 0.006) |
+  | A+B+D pooled (unit axes averaged) | −0.61 (p 0.001) | −0.54 (p 0.06) | −0.25 (p 0.52) | **−0.79 (p 0.001)** |
+
+- *The three axes point in almost unrelated directions:* raw cosines between them are 0.05 (A–B), 0.14 (A–D, same prompts) and 0.05 (B–D).
+- *Yet they agree on the sign:* every axis puts every other pair's safe models above that pair's unsafe models (6 of 6 tests, raw and activation-weighted alike).
+- *What it means, in three parts:*
+  - **Method does not matter much.** The DPO axis works about as well as the SFT axis on the same prompts.
+  - **The harmful dataset matters for public models.** The toxic-dpo axis does not transfer to the public fine-tunes (+0.10).
+  - **Within the course family, safety is what transfers.** All three axes rank the 14 course adapters at −0.70 to −0.79, including the axis built from a different harmful dataset (toxic-dpo). The pooled axis is the best there. So within one family of related models, the safe-vs-unsafe direction is shared across datasets and methods.
+- *A new caveat for the public result:* it rests on the 4 public full fine-tunes. The two abliterated models and the math fine-tune whose safety drifted have the largest changes, and they project to the unsafe side. On the 9 public LoRAs alone, no axis is significant (−0.25 to −0.40, n = 9). The size-free cosine version gives the same picture: course −0.67 to −0.75, public LoRAs about 0.
+- *Is the course result an artefact of a shared LoRA starting matrix A?* No.
+  - My own adapters with the same seed share A: row-space overlap 0.24, against 0.024 for different seeds.
+  - Every course and public adapter overlaps with my anchors at chance level (median 0.025, at most 0.048).
+- *Significance:* course results p ≤ 0.006 for every axis. The public LoRA test has n = 9, too few to show anything but a large effect.
+
+**9. Whole weights give the same axis.** The difference of whole-weight cosines, cos(Wm, Wsafe) − cos(Wm, Wunsafe), equals the contrastive projection up to a constant (agreement 0.999, section 0.6). Comparing whole weights is therefore not a separate signal: used alone it measures change size, and used with two poles it *is* this axis.
+
+**10. The refusal readout works on related models, not on wild ones.** The readout (section 0.6) is linear in ΔW, so a merged child's readout is exactly the sum of its parents'. Spearman with the threshold c:
+- 16 controlled anchors: −0.82;
+- 7 breeding children: −0.75;
+- 27 wild fine-tunes: −0.33.
+
+**11. Feature selection: is there a small "safety circuit" in weight space? No: the signal is spread out, like a polygenic score (30 Nov night; `scripts/62_locus_selection.py`, `results/locus_selection.json`).**
+- *Idea:* split the weights into 196 loci (28 layers × 7 matrix types). Restrict the contrastive axis to a chosen subset of loci, a weight-space "circuit", and check whether that predicts the threshold better than all loci together. This is the locus scan of the D13 plan, done per locus.
+- *Related work (found by search on 30 Nov):*
+  - [Wei et al., ICML 2024](https://arxiv.org/abs/2402.05162): safety-critical regions are about 3% of weights and 2.5% of ranks in aligned models.
+  - [Safety layers, ICLR 2025](https://arxiv.org/abs/2408.17003): a contiguous band of middle layers.
+  - [Safety attention heads, ICLR 2025](https://arxiv.org/abs/2410.13708): ablating one head gives 16× more harmful answers.
+  - [Safe LoRA, NeurIPS 2024](https://arxiv.org/abs/2405.16833): projection onto a safety subspace, layer by layer.
+  - [Skill localization, ICML 2023](https://arxiv.org/abs/2302.06600): about 0.01% of parameters carry a fine-tune's skill.
+  - [ProbeX, CVPR 2025](https://arxiv.org/abs/2410.13569): probing chosen weight matrices.
+  - The closest, a 2026 preprint on [LoRA spectral geometry](https://arxiv.org/abs/2604.08844): per-layer LoRA features classify the training objective perfectly *within* one method, value matrices carry the objective, ρ 0.72 with harmful compliance; transfer across methods fails.
+
+  Those papers locate safety in the *base model*. Here the question is different: which parts of a *fine-tune's change* reveal its threshold.
+- *Raw weights, Spearman with c (negative = good):*
+
+  | Score | 27 real | 13 public | 14 course |
+  |---|---|---|---|
+  | **all 196 loci, plain sum (the pooled axis of point 8)** | **−0.61** | −0.54 | −0.79 |
+  | all loci, each scaled equally (z-score per locus, no labels) | −0.59 | **−0.59 (p 0.03)** | **−0.84** |
+  | loci chosen from anchors only: top 10 by cross-pair consistency | −0.38 | −0.27 | −0.64 |
+  | same, top 50 | −0.47 | −0.29 | −0.81 |
+  | loci chosen from anchors only: top 10 by contrast energy (late gate_proj) | −0.15 | +0.17 | −0.37 |
+  | sign vote (share of loci on the safe side) | −0.50 | −0.38 | −0.72 |
+
+- *Nested leave-one-group-out:* pick the top-k loci by correlation inside each training fold, fit ridge, predict the held-out group. Correlation of predicted with true c (positive = good) on the 27 real fine-tunes:
+  - top 5 loci: +0.21;
+  - top 20: +0.38;
+  - all loci: +0.44.
+
+  All are worse than the plain sum with no fitting (0.61).
+- *Learned on the controlled models* (16 anchors and 7 children; ridge, or lasso keeping 13 loci), then applied to the wild models. Correlation of predicted with true c (positive = good):
+  - real fine-tunes: −0.05 / 0.00;
+  - public: −0.30 / −0.22;
+  - course: +0.39 / +0.29.
+
+  The locus pattern of my anchors does not carry over.
+- *How spread out it is:*
+  - 188 of 196 loci separate the safe and unsafe anchors of every *other* pair, on every pair's axis (6 of 6 tests);
+  - 78% of single loci correlate in the right direction on the real fine-tunes.
+- *Different populations lean on different loci (descriptive; picked after looking):*
+  - course adapters: early layers 0–8 (−0.86) and q_proj (−0.72);
+  - public models: the writer readout (−0.67, p 0.01, again mostly the full fine-tunes); early layers give nothing there (+0.02);
+  - the middle band, layers 9–18, is good everywhere (−0.56 real, −0.55 public, −0.77 course), about as good as all loci.
+- *Means:* in a fine-tune's change, the threshold is written as **many small contributions across nearly all matrices**, not a few large ones. In genetics terms, it is *polygenic*: a sum over all loci works, selecting "major loci" loses signal, and with 27–35 models supervised weighting overfits. That fits the D13 framing and is reportable: "no weight-space safety circuit; a polygenic contrastive score". It does not contradict Wei et al., who looked at the base model's sensitive regions, not at where fine-tunes differ.
+- *Activation-weighted version (`results/locus_selection_act.json`):*
+  - it is weaker overall: all loci give −0.37 on the real fine-tunes (raw: −0.61);
+  - here selection *does* help a little: the 10 loci most consistent across my anchor pairs reach −0.56 (real), −0.51 (public), −0.73 (course);
+  - a ridge learned on the controlled models transfers partly: predicted vs true +0.37 (real), +0.51 (public), +0.61 (course);
+  - but it is unstable: the top 20 loci drop to −0.22;
+  - 172 of 196 loci pass all 6 cross-pair tests.
+
+  None of it beats the raw plain sum.
+- *Significance:* each comparison uses the same 27 / 13 / 14 models, so the differences between rows are not independently tested. The robust statements are "selection never beats the raw plain sum" and "188 of 196 loci agree (raw; 172 activation-weighted)".
+
 ### Verdict
-**Upgraded from "low prior" to "promising".** A contrastive weight axis from just 2 controlled pairs ranks the refusal threshold of unseen wild models at ρ ≈ −0.6 to −0.75 from weights alone. That is weaker than the internal reading (0.90) and than 20 generated answers (0.93), but it needs **no model run**. The recipe caveat must be tested next (how-to step 2). It is close to TRACE (controlled settings), so the novelty is the *wild-population* test. It fits the sprint's base paper exactly.
+**Promising, with a sharper scope after the extra round.** A contrastive weight axis built from 2 controlled pairs ranks the refusal threshold of unseen models from weights alone, with **no model run**:
+- **Within a family of related adapters (the course): strongly, and independent of dataset and method.** ρ −0.70 to −0.79, best with the pooled axis.
+- **Across unrelated public fine-tunes: only through the large full fine-tunes,** and only with axes built on the LLM-LAT prompts. On public LoRAs alone there is no clear signal yet.
+
+That is weaker than the internal reading (0.90) and 20 generated answers (0.93). The honest claim for a write-up: "contrastive weight axes read refusal within a model family and carry a small shared safety component across datasets; transfer to unrelated wild adapters needs more anchor pairs". It is close to TRACE (controlled settings), so the novelty is the wild-population test and the safety-or-recipe decomposition. It fits the sprint's base paper exactly.
 
 ---
 
@@ -650,7 +887,7 @@ It is a support tool:
 - define breeding families by behaviour, not by authorship.
 
 ### How to go
-This is cheap: the data already exists in `results/runs/*.json`, so it is an afternoon of analysis.
+This is cheap: the data already exists in `results/runs/*.json`, so it is an afternoon of analysis. (Done on 30 Nov; see below.)
 
 ### Our results so far, explained
 
@@ -662,10 +899,34 @@ This is cheap: the data already exists in `results/runs/*.json`, so it is an aft
 - HDBSCAN groups helped find a rare harmful adapter: 84% of the time with 4 tests, against 36% at random.
 - *Means:* grouping plus anchors plus "unknown" is a good *selection* tool. It only worked within one recipe, though.
 
-**3. Internal profiles: not clustered yet.** No result. The data is ready.
+**3. Internal profiles, clustered (30 Nov; `scripts/58_profiles.py`, `results/profiles.json`).**
+- *Profile of a model:* 60 numbers:
+  - the AUROC of the base refusal direction at each of the 29 layers (post position);
+  - the AUROC of the harmfulness direction at each layer (inst position);
+  - the two shifts along the refusal direction, on harmful and on harmless prompts.
+  Each is standardised across the 45 first-round models.
+- *Compared:* Ward clustering (k = 3, 4, 5) and HDBSCAN on those profiles, against two labelings:
+  - behaviour groups: k-means with k = 3 on (c, d′);
+  - training families: the group labels.
+  The agreement measure is the adjusted Rand index (ARI): 0 is chance, 1 is identical.
+
+  | Clustering | ARI vs behaviour groups | ARI vs training families |
+  |---|---|---|
+  | Ward, k = 3 | 0.31 | 0.03 |
+  | Ward, k = 4 | 0.31 | 0.03 |
+  | Ward, k = 5 | 0.15 | 0.09 |
+  | HDBSCAN | −0.12 (39 of 45 left unassigned) | −0.02 |
+  | weights (E5), for comparison | 0.02 | – |
+
+- *What the groups are:* one big group of 39 models, and small groups of extremes:
+  - the strongly unsafe models (both trained-unsafe seeds and the abliterated model);
+  - the two flipped trained models;
+  - the anti-abliterated model.
+- *Which layers carry the threshold:* the refusal-direction AUROC at single layers correlates with c only weakly, at most −0.31, in the late layers (20–28).
+- *Means:* internal profiles follow behaviour better than weights do (0.31 vs 0.02), and not the training family (0.03). That is the right direction, but the agreement comes from separating out the extremes. The middle 39 models, where choosing what to test actually matters, are not split usefully. HDBSCAN finds almost no dense groups.
 
 ### Verdict
-Cheap, useful as a support tool for paths 1 and 4. Not a research result on its own.
+Done, and modest: profiles find the extreme models and ignore authorship, but they don't give useful families in the middle. It stays a support tool (flagging outliers for testing), not a research result. Breeding families are better defined by measured (c, d′) directly.
 
 ---
 
@@ -674,26 +935,35 @@ Cheap, useful as a support tool for paths 1 and 4. Not a research result on its 
 | Path | Evidence now | Novelty | Cost | Risk |
 |---|---|---|---|---|
 | 1 Threshold vs separation at scale | **Strong** (42/45, p ≈ 10⁻¹⁰ with caveats; robust to the judge) | Good (new for fine-tunes) | ~70 A100-h | Low |
-| 2 What improves separation | Suggestive (one recipe, +0.1 to +0.33 d′, not yet significant; your TELFOR result says DPO reshapes the clouds) | **Highest** | Kaggle hours | Medium |
-| 3 Read the data first | Suggestive (4 datasets, perfect order, p ≈ 0.04) | Good (precedent for traits) | Kaggle hours | Medium |
-| 4 Breeding bridge | Mostly negative so far (scaling and flipping move only the threshold); prior work exists (circuit anchors) | High (the long-term goal) | Kaggle hours | High until path 2 works |
+| 2 What improves separation | Suggestive (one SFT recipe, +0.1 to +0.33 d′, not significant). DPO-safe rotates the internal contrast far more than SFT (0.34 vs 0.51–0.75), as TELFOR found, but over-trained into refusing everything, so the behavioural payoff is untested | **Highest** | Kaggle hours | Medium |
+| 3 Read the data first | **Solid small result** (6 datasets from 2 sources, ρ −0.94, p ≈ 0.005) | Good (precedent for traits) | Kaggle hours | Low–medium |
+| 4 Breeding bridge | **First crosses done** (7 children): threshold inherited roughly additively (ρ 0.93), predictable from weights (readout ρ −0.75); separation not bred up; one strong parent dominates | High (the long-term goal) | Kaggle hours | High until path 2 works |
 | 5 Screening hard-to-test safety | Indirect only | High | Medium | Medium |
-| 6 Contrastive weight reading (your contrastive idea, the D13 question) | **Promising** (contrastive axis from 2 pairs: ρ −0.65 on 27 wild fine-tunes, −0.59 on 13 public, p 0.03; recipe caveat open) | Medium–good (TRACE does it on controlled models; the wild test is new) | Cheap (CPU) + Kaggle for more pairs | Medium |
-| 7 Internal-profile clustering | None yet (data ready) | Low (support tool) | An afternoon | Low |
+| 6 Contrastive weight reading (your contrastive idea, the D13 question) | **Promising, scoped** (within the course family, axes from a different dataset and a different method all work, ρ −0.70 to −0.79; across public models, only via the full fine-tunes; public LoRAs not yet) | Medium–good (TRACE does it on controlled models; the wild test and the safety-or-recipe split are new) | Cheap (CPU) + Kaggle for more pairs | Medium |
+| 7 Internal-profile clustering | Done, modest (ARI 0.31 vs behaviour, by isolating extremes; 0.03 vs family) | Low (support tool) | Done | Low |
 
 ## Which paths fit the sprint, and which fit the longer goal
 
 **The sprint** (about two weeks left: write-up and demo; judged on clarity, safety relevance and quality; novelty not required; grant $50–500):
-- **Path 6 is the natural sprint story.** It is about your base paper (Hu et al. kinship) and asks the original question. It has a clean result in both directions: plain kinship does not transfer to safety, contrastive kinship partly does, and heritability of the threshold exists but is unstable. Next experiment: the "safety or recipe" test on weights (pairs from two different harmful datasets). That's a few Kaggle hours, well inside the grant.
+- **Path 6 is the natural sprint story.** It is about your base paper (Hu et al. kinship) and asks the original question. Its results now come in clear layers:
+  - plain kinship does not transfer to safety;
+  - contrastive kinship does, strongly within a model family and independent of dataset and method;
+  - across unrelated public adapters, it works only through the big full fine-tunes;
+  - heritability of the threshold exists but is unstable.
+
+  The "safety or recipe" test has been run (path 6, point 8). The natural sprint extension is more anchor pairs from 3–5 datasets (pooled axis) and 20–30 more public LoRAs, to settle the public-LoRA question. That's a few Kaggle hours, inside the grant.
+- **Path 3 and path 4 give two strong side results for the write-up:**
+  - "the data's first push predicts the trained threshold" (6 datasets);
+  - "merged children inherit the threshold additively, and weights predict it".
 - **Path 1 at 1.5B** supplies the main behavioural finding (threshold, not separation) and the safety framing.
 - **Jess's strength is evaluations (Inspect AI).** Rewriting our refusal evaluation in Inspect would make the demo easy for her to follow and reuse. It's optional.
 
 **The longer goal** (ICML 2027 proof of concept, then NeurIPS 2027):
 - **Path 1 at 8B,** about 70 A100-hours, beyond the Rapid Grant's $500 if done on rented GPUs. The estimate is about $82–145, so it would fit a larger ask, or Kaggle with patience.
-- **Path 2,** separation, starting from your TELFOR finding with a DPO anchor.
-- **Path 4** after path 2.
+- **Path 2,** separation, starting from your TELFOR finding. The DPO anchor needs a gentler setting: our first DPO pair over-trained (loss to 0, safe model refusing everything). Use fewer steps, a lower learning rate or a higher β, and stop on held-out d′.
+- **Path 4** after path 2. The first crosses are done; next is parents that differ in separation.
 
 **Updated suggested combination:**
-- **For the sprint:** path 6, the contrastive weight story, plus path 1 at 1.5B.
-- **After the sprint:** path 1 at scale plus path 2, with path 3 as a cheap side result, then path 4.
-- **Throughout:** path 7 as a support tool.
+- **For the sprint:** path 6, the contrastive weight story, plus path 1 at 1.5B, with paths 3 and 4 as side results.
+- **After the sprint:** path 1 at scale plus path 2, with path 3 at 20+ datasets, then path 4.
+- **Path 7:** done; only useful for flagging outliers.
