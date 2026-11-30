@@ -7,7 +7,7 @@ Weight similarity turned out to detect *shared training recipes*, not safety. So
 detection: **separation** (does the model tell harmful from harmless requests?) and **threshold** (how readily does it
 refuse?). Across 45 fine-tunes and weight edits of Qwen2.5-1.5B-Instruct, training almost always moved the
 threshold, not the separation. The models kept recognising harm internally even when they stopped refusing, abliterated
-models included. A cheap internal reading tracks the threshold, and so does the training data's first push along
+models included. A cheap internal reading tracks the threshold, so does a *contrastive* weight axis (safe minus unsafe pair) built without running the models, and so does the training data's first push along
 the base model's refusal direction, computed before any training. But refusal is easy to measure anyway: about 20
 generated answers rank models just as well. So the hard and valuable problems are **separation** and the safety
 properties that behaviour tests do not catch easily.
@@ -35,7 +35,9 @@ properties that behaviour tests do not catch easily.
 | Internal harm recognition survives, even in abliterated models | AUROC 0.66–0.73 everywhere (base 0.69) |
 | One forward pass predicts the threshold on held-out model groups | Spearman 0.90 (Minos: 0.87) |
 | ...but a few generated answers do the same | 20 answers: 0.93 |
-| Weights alone (raw / activation-weighted similarity, spectral, two-pole ruler, readout) | about 0 to 0.2 on held-out groups; weight groups vs behaviour groups ARI 0.02 |
+| Weights alone, one-sided (plain kinship, spectral, abliteration-anchored ruler, readout) | about 0 to 0.2 on held-out groups; weight groups vs behaviour groups ARI 0.02 |
+| **Weights alone, contrastive** (axis = trained safe − trained unsafe, same data and seed; Fierro & Roger style) | ranks the threshold of unseen models: ρ −0.65 on 27 real fine-tunes, −0.59 on 13 public ones (p 0.03); raw weights only; part may be shared harmful data (to test) |
+| Kinship heritability of the threshold (D13) | h² ≈ 0.72 with edits (p ≈ 3×10⁻⁵); unstable without them (too few families); separation h² = 0 |
 | The data's first push along the refusal direction, before training, predicts the trained threshold | Spearman −0.98 (4 datasets x 2 seeds); raw weight similarity of that push to the final change only 0.02 |
 | Free anchors from weight edits | Anti-abliteration refuses 99% of harmless prompts; scaled edits move the threshold in order |
 | Flipping a change (W − ΔW) gives the opposite *threshold*, not the opposite *behaviour* | Flipped safe vs trained unsafe: same direction, prompt-level agreement 0.44 |

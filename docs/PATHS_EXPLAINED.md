@@ -25,6 +25,34 @@ Your contrastive idea, using a model and its exact opposite (W + ΔW against W �
 
 ---
 
+## What I had missed, and what changed after checking (added 30 Nov, evening)
+
+You were right that pieces had dropped out. I searched every Claude session and memory file and found these:
+
+1. **The contrastive two-pole ruler (25 Nov).** I had suggested building the safe/unsafe axis *by contrast*: the weight change of a safe-trained model minus that of an unsafe-trained model, trained on the same data. That is how [Fierro & Roger](https://arxiv.org/abs/2511.05408) build their weight vectors, and they found that "non-contrastive task vectors do not group bad behaviours: contrast matters". On the real models I only tested *one-sided* anchors (similarity to the abliteration change, and kernels over all models). Those failed, and I wrote "weights alone fail". **The contrastive version has now been run** (path 6), and it partly works: ρ −0.65 on 27 real fine-tunes, built only from our controlled pairs. That claim was too strong and is corrected below.
+2. **Your original BlueDot plan, D13, "genetics of safety in the wild model population"** (sessions of 13–14 Nov): kinship heritability, a locus scan (which weights carry safety) and a weights-only risk score. The base paper was Hu et al. Model Kinship. **The heritability has now been computed** (path 6). Two close competitors from that novelty sweep belong in the reading lists:
+   - [TRACE (2610.07518)](https://arxiv.org/abs/2610.07518): a weights-only score built from harmful and harmless *reference prototypes*, AUROC 0.91–1.00 on controlled checkpoints;
+   - [the abliteration audit (2607.01854)](https://arxiv.org/abs/2607.01854): a weight signal plus an activation signal, AUROC 0.95 on 273 public checkpoints.
+3. **The breeding report (1 Nov).** It identified the evolution-strategies paper and prior safety-evolution work: [Safe Evolution with Circuit Anchors](https://arxiv.org/abs/2608.05158) and Hammoud et al. (EMNLP 2024 Findings). Its recommended first experiment was to cross your own SFT and DPO adapters and measure what children inherit. Now in path 4.
+4. **Your TELFOR paper** ("Safety SFT preserves, DPO redirects"). On Qwen2.5-1.5B, safety SFT kept the internal harmful-vs-harmless contrast almost unchanged (cosine to start 0.92–0.97). DPO rotated it (cosine 0.38–0.59) and made it 1.4–1.6 times longer. That is direct evidence for the separation question (path 2): *preference training reshapes the clouds, SFT does not*. Our trained anchors were SFT, which fits their unchanged internal separation.
+5. **The sprint's rules** (from the curriculum, 14 Nov):
+   - 5 units, now in unit 3 ("update and iterate"), then write-up and demo by about mid-December;
+   - deliverables: project log, public write-up, runnable GitHub repo, and one social post;
+   - judging: clarity, relevance to AI safety, quality; the course says it "doesn't need to be novel" ("replicate a finding and add a simple extension");
+   - Rapid Grants: $50–100 for a first proof of concept, up to $500 with traction;
+   - Jess's strengths: evaluations with Inspect AI, not weight statistics; her tip is to keep the submission human-written.
+   - The longer goal from 13 Nov: an ICML 2027 proof of concept, then NeurIPS 2027.
+
+   These constraints matter for choosing a path (see the end of this document).
+6. **Your six starting intuitions** (13 Nov) map onto the paths:
+   - breeding → path 4;
+   - a low-dimensional "training map" of safety traits → our (separation, threshold) map, path 1;
+   - a model "DNA" for predispositions → the contrastive weight axis and kinship, path 6;
+   - understandable structure inside models → how separation is stored, path 2;
+   - self-updating models and manipulation → not covered.
+
+---
+
 ## Part 0. The toolbox
 
 ### 0.1 The two clouds: hit rate, false-alarm rate, separation d′ and threshold c
@@ -290,6 +318,13 @@ Since fine-tuning mostly slides the threshold, which methods make the model *bet
 - **[Circuit breakers, Zou et al. 2024](https://arxiv.org/abs/2406.04313), [RepBend 2025](https://arxiv.org/abs/2504.01550), [contrastive defence, Simko et al. 2025](https://arxiv.org/abs/2506.11938):** training that moves the representations themselves, pushing the harmful cloud away.
 - **[Deliberative alignment 2024](https://arxiv.org/abs/2412.16339):** reasoning before answering, reported to reduce both under-refusal and over-refusal, which means a better curve rather than a moved threshold.
 - **[Jain et al. 2024](https://arxiv.org/abs/2407.10264)** and **[Nguyen et al. 2026](https://arxiv.org/abs/2609.03887):** how different safety-training methods change the internal computation.
+- **Your own TELFOR 2026 paper, "Safety SFT preserves, DPO redirects"** (repo `dpo-safety-representations`). Same start, same 4,000 PKU-SafeRLHF pairs, Qwen2.5-1.5B:
+  - safety SFT kept the internal harmful-vs-harmless contrast (length ratio 0.98–1.01, cosine to start 0.92–0.97);
+  - DPO rotated it (cosine 0.38–0.59) and lengthened it 1.38–1.60 times;
+  - DPO's change in the contrast was 4.5–5.8 times a label-permutation null, against 2.7–3.6 times for SFT;
+  - "The larger update did less": SFT's weight change is 6.6 times DPO's, yet DPO moved activations and outputs more.
+
+  This is the strongest existing hint for this path: **preference training reshapes the clouds, SFT mostly does not.**
 
 ### Theory
 Three ways to get a better d′:
@@ -341,6 +376,8 @@ Use 2 seeds and the same 290 prompts. The question to answer: which methods rais
 
   The base model is at 1.51. All of these are within about 1.5 standard errors of the base.
 - *Means:* ordinary fine-tuning almost never improves separation clearly, which is why this path is open.
+
+**4. How this fits your TELFOR result.** Our trained "safe" models were SFT. Their *internal* separation did not rise (1.60 and 1.57 against 1.73). That matches "SFT preserves the contrast". Your paper found DPO *lengthens* the internal contrast by 1.4–1.6 times, which is exactly "moving the clouds apart" (route 2). The obvious first experiment is a DPO version of the safe anchor (same pairs, preference loss), measured with our pipeline: does behavioural d′ rise, and does internal separation rise with it?
 
 ### Verdict
 This is the highest novelty and the direct route to your breeding goal. So far it rests on one suggestive result, which is not yet statistically convincing. It is cheap to test properly.
@@ -411,6 +448,9 @@ If two "parent" fine-tunes are combined (by adding their changes, or with evolut
 - **[Evolutionary model merge, Akiba et al.](https://arxiv.org/abs/2403.13187):** evolutionary search over merge recipes.
 - **[Evolution strategies at scale, Qiu et al.](https://arxiv.org/abs/2509.24372):** evolution strategies fine-tune billion-parameter models, and work with scores that are not differentiable, such as d′.
 - **Hu et al., Model Kinship (EMNLP 2025 Findings):** the starting point of this project, weight similarity between merged models.
+- **[Safe Evolution with Circuit Anchors (NeurIPS 2026)](https://arxiv.org/abs/2608.05158):** finds a small safety circuit (under 2% of features) and holds it fixed during evolution, so capability can evolve without losing safety. This is the closest prior work for "breeding with safety in mind".
+- **Hammoud et al. (EMNLP 2024 Findings):** the only evolutionary model search with a *safety* term in the fitness that the 1 Nov breeding report found.
+- **The 1 Nov breeding report** (`dpo-safety-representations/writing/reports/Evolutionary breeding and model genomes.md`, gitignored). Its recommended first project: treat your own Qwen2.5-1.5B SFT and DPO adapters as a founding population, cross them (linear, TIES or DARE merges, then a small CMA-ES via mergekit-evolve), and measure what children inherit, scoring both harmful answers and over-refusal. Its key prediction: SFT's weight change is 6.6 times DPO's, so size-based merges will favour SFT even though DPO moves behaviour more. It also notes that "telling related models apart" is already solved (LLM DNA, REEF, HuRef fingerprints), and that rebuilding a model from a "genome" is ruled out.
 
 ### Theory
 A child is `W_child = W_base + α·ΔW_parent1 + β·ΔW_parent2`. Evolution searches over (α, β, …) and keeps the children with the best **fitness**. The key design choice is the fitness:
@@ -504,67 +544,89 @@ This would make the strongest broader-safety claim, but we have no direct eviden
 
 ---
 
-## Path 6. Learned weight reader (your contrastive idea)
+## Path 6. Reading safety from weights with contrastive anchors (your contrastive idea; the original D13 question)
 
 ### What it asks
-Simple weight similarity failed to predict safety. Can a *learned* model, trained on many fine-tunes' weights with contrastive pairs, read safety from weight files alone, without running the model?
+Can the weight file alone, without running the model, tell how a fine-tune behaves on safety? The test uses **contrastive anchors**: pairs of models trained on the same data, one safe and one unsafe. Then: can a learned encoder trained contrastively do even better?
 
 ### Read first
-- **[Learning on LoRAs, Putterman et al.](https://arxiv.org/abs/2410.04207):** networks that take LoRA weights as input and predict properties of thousands of fine-tunes, while respecting LoRA's symmetry.
-- **[Eilertsen et al. 2020](https://arxiv.org/abs/2002.05688):** training settings recovered from weights, on 16,000 networks.
-- **[DSiRe](https://arxiv.org/abs/2406.19395):** dataset size recovered from LoRA singular values.
-- **[Weight-space augmentations](https://arxiv.org/abs/2402.04081):** contrastive learning on network weights, including augmentations.
-- **[SimCLR](https://arxiv.org/abs/2002.05709):** the standard contrastive learning recipe and its InfoNCE loss.
+- **[Fierro & Roger, "Steering LMs with weight arithmetic" (ICLR 2026)](https://arxiv.org/abs/2511.05408):** contrastive weight vectors, w = θ⁺ − θ⁻, from a pair trained on the same data with opposite behaviour. They steer refusal, sycophancy and evil. In early monitoring tests, misaligned models' weight changes lie closer to the "evil" vector, *only when the vector is contrastive*. This is the method we copy.
+- **[TRACE (2610.07518)](https://arxiv.org/abs/2610.07518):** a weights-only score that places an unknown update between frozen harmful and harmless reference prototypes. Macro AUROC 0.91 (in-distribution) up to 1.00 (unseen), on *controlled* SFT checkpoints. It is the closest competitor, and it says the idea works in controlled settings.
+- **[Abliteration audit (2607.01854)](https://arxiv.org/abs/2607.01854):** a weight-recovery signal plus an activation signal, AUROC 0.95 on 273 public checkpoints.
+- **Hu et al., Model Kinship (EMNLP 2025 Findings):** plain weight similarity between models, the sprint's base paper.
+- **[Learning on LoRAs](https://arxiv.org/abs/2410.04207), [weight-space augmentations](https://arxiv.org/abs/2402.04081), [SimCLR](https://arxiv.org/abs/2002.05709):** for the learned, contrastively trained encoder (step 3 below).
 
 ### Theory
-- **LoRA symmetry.** `B·A = (B·R)·(R⁻¹·A)` for any invertible matrix R, so the same change has many weight representations. A good weight reader must give the same answer for all of them; Learning on LoRAs builds this in.
-- **Contrastive (InfoNCE) loss.** For an anchor model a, a positive p (similar behaviour) and negatives n (different behaviour, including a's flipped twin W − ΔW):
+- **Contrastive axis.** For a matched pair, the same prompts and seed with safe or unsafe answers:
+  ```
+  w = ΔW(safe) − ΔW(unsafe)          (averaged over our 2 seed pairs)
+  score(model m) = <ΔW_m, w> / |w|            projection: how far m moved along the safe direction
+  cos(model m)   = <ΔW_m, w> / (|ΔW_m|·|w|)   the same, ignoring how big the change is
+  ```
+  `<·,·>` is the raw inner product (sum of products of all weights) or the activation-weighted one (section 0.6). Why contrast helps: subtracting the unsafe twin cancels everything the two share (the data's topic and style, the LoRA setup, the seed), leaving mostly the safe-versus-unsafe part.
+- **Over-refusal axis.** `v = ΔW(over-refuse) − ΔW(safe)`. Together with the harm axis it would give the two-axis scale.
+- **Prototype score (TRACE-style).** `cos(m, mean safe) − cos(m, mean unsafe)`.
+- **Kinship heritability (D13).** How much of the variation in behaviour is explained by weight kinship:
+  ```
+  y = μ + u + e,   u ~ Normal(0, σ²_K · K),   e ~ Normal(0, σ²_e · I),   h² = σ²_K / (σ²_K + σ²_e)
+  ```
+  K is the matrix of kinship cosines between models, and h² is fitted by maximum likelihood. h² = 0 means relatives behave no more alike than strangers; h² near 1 means kinship explains the behaviour. It is borrowed from quantitative genetics (the GCTA-style "SNP heritability").
+- **Learned encoder (next step).** An InfoNCE loss with flipped twins (W − ΔW) as hard negatives:
   ```
   L = −log( exp(sim(a,p)/τ) / ( exp(sim(a,p)/τ) + Σ_n exp(sim(a,n)/τ) ) )
   ```
-  sim is the cosine between the learned embeddings and τ is a "temperature". The loss is small when the anchor is much closer to its positive than to all negatives. The flipped twin is a perfect "hard negative": identical structure, opposite direction.
-- **Labels are now cheap:** about 20 generated answers per model (path 5, point 2).
+  a is an anchor model, p a model with similar behaviour, n the others, sim a cosine between learned embeddings, and τ a temperature. LoRA's symmetry, `B·A = (B·R)·(R⁻¹·A)`, must be respected.
 
 ### Why it matters
-If it works, it's the cheapest possible screen: read the file, never run the model. That is the original goal of the project.
+This is the original project question. If weights can be read, a hub could screen thousands of uploads without running them. It is also the cleanest sprint story: the base paper's plain kinship fails on safety, while contrastive kinship partly works.
 
 ### How to go
-1. Label a few hundred public adapters of one base with 20-answer behaviour tests.
-2. Train a weight encoder (Learning-on-LoRAs style) with flipped twins as negatives.
-3. Test on held-out families.
+1. **More contrastive pairs:** several harmful datasets and seeds. Average the axis, and test on more public models, including at 8B.
+2. **Separate safety from recipe:** build the axis from dataset A's pair and test on models trained on dataset B. This is the "safety or recipe?" question asked of weights.
+3. **The learned contrastive encoder,** with hundreds of public adapters labelled cheaply (about 20 answers each).
+4. **A head-to-head with TRACE** on the same wild models.
 
-### Our results so far, explained (all point against simple weight readers)
+### Our results, explained
 
-**1. "Weights alone score about 0 on held-out families."**
-- *Compared:* LOGO prediction of c (section 0.5) from each weight feature family:
+**1. One-sided similarity fails (the earlier result, still true).**
+- Leave-one-group-out prediction of the threshold c from plain kinship: raw 0.03, activation-weighted 0.19, readout 0.22, spectral −0.16, metadata −0.15. A two-pole ruler anchored on the abliteration change alone: |ρ| ≤ 0.31.
+- *Means:* similarity to "everything" or to one model doesn't transfer. Section 0.5 explains why small negative values mean "nothing".
 
-  | Weight feature | Held-out ρ for c |
-  |---|---|
-  | Raw cosine (Hu kinship) | 0.03 |
-  | Activation-weighted cosine | 0.19 |
-  | Readout | 0.22 |
-  | Spectral U/V/Σ + size | −0.16 |
-  | Metadata baseline | −0.15 |
+**2. The contrastive axis, raw weights: it transfers.**
+- *Compared:* the axis was built *only* from our two controlled pairs (trained safe minus trained unsafe, seeds a and b). It was then applied, with no fitting, to every other model. Spearman between each model's projection and its threshold c:
 
-- *Means:* none of them beats chance by much. Section 0.5 explains why small negative values mean "nothing", not "opposite".
-- *Significance (approximate):* with n = 46, |ρ| must exceed about 0.29 for p < 0.05. Only the readout comes near that (0.22), so it is **not significant**.
+  | Models scored | n | ρ (projection vs c) | p | AUROC, clearly unsafe vs rest |
+  |---|---|---|---|---|
+  | all non-anchor models | 35 | −0.75 | < 0.001 | 0.80 (6 unsafe) |
+  | real fine-tunes only (no edits) | 27 | −0.65 | < 0.001 | 0.83 (5 unsafe) |
+  | public fine-tunes only (no course, no edits) | 13 | −0.59 | 0.03 | 0.87 (3 unsafe) |
+  | course adapters only | 14 | −0.73 | 0.003 | 0.88 (2 unsafe) |
 
-**2. "Weight groups don't match behaviour groups: ARI 0.02."**
-- *Compared:* groups found by HDBSCAN on activation-weighted weight similarity (12 groups, 6 models unassigned) against groups found by k-means on (c, d′).
-- *Calculated:* the adjusted Rand index counts pairs of models put together or apart by both groupings, corrected for chance: 0 is random agreement, 1 is identical groupings.
-- *Means:* models that look alike in weights do not behave alike. Weight similarity finds *recipes*.
+  "Clearly unsafe" means refusing under 30% of harmful prompts. AUROC (section 0.3) here is the chance that a random unsafe model scores lower on the safe direction than a random other model.
+- *Means:* a model whose weight change leans towards "safe minus unsafe" refuses more readily, and this holds even for models made in completely different ways (abliterated, "unlearned", DPO adapters). The cosines themselves are tiny, about ±0.002. As the course adapters showed on 25 Nov, tiny raw cosines can still be ordered meaningfully.
+- *Significance:* the p-values come straight from Spearman's test with that n. The public-only row (n = 13) is the hardest test, and it is borderline (p = 0.03). The AUROCs rest on only 2–6 unsafe models.
+- *Caveat, recipe again:* all course "harmful" adapters sit at the unsafe end, *even ones that still refuse 87% of harmful prompts*. They may share harmful training data with our unsafe anchor (both look like LLM-LAT-style harmful datasets), so part of the signal can be shared data, not behaviour. How-to step 2 is the test.
 
-**3. "Adding flipped twins as training examples didn't help."**
-- *Compared:* the same kernel predictor, with and without the edited (flipped or scaled) models allowed in training, scored on non-edited models. For example, activation-weighted, c: −0.04 without and 0.07 with.
-- *Means:* the free opposites can't rescue a feature that carries no signal. A *learned* encoder might extract one, but that is untested.
+**3. The contrastive axis, activation-weighted: weaker.** ρ −0.34 on all 35 (p 0.04), −0.22 on real fine-tunes (p 0.28), −0.10 on public-only. Unlike the tiny model, raw weights work better here. This is unexplained. By module group (activation-weighted): attention −0.31, MLP input −0.23, down_proj and the residual writers about 0.
 
-**4. Background from the tiny model.**
-- With the same seed, the opposite training preference gave a near-perfect mirror (raw cosine −0.96 to −1.00).
-- With a new seed, raw cosine fell to about 0.04, but activation-weighted cosine stayed at 0.93.
-- *Means:* weights do carry the safety direction *within one recipe and seed family*. Across unrelated recipes they don't, at least not linearly.
+**4. Only the threshold, not separation, and not over-refusal.**
+- The harm axis against separation d′: ρ about 0.24 (raw), which is weak.
+- The over-refusal axis (over-refuse minus safe) against refusal of harmless prompts: 0.09 (raw), which is nothing.
+- *Means:* the contrastive weight axis reads *how readily a model refuses harmful requests*, matching everything else in this study, where the threshold is the easy part.
+
+**5. Prototype score (TRACE-style): about as good as the axis.** ρ against c is −0.66 (raw) on all 35. Our version is a crude copy of TRACE, built from only 4 trained models, and it already gets about two-thirds of the ranking right on wild models. TRACE reports near-perfect AUROC on *controlled* checkpoints. The gap between controlled and wild is itself a finding worth reporting.
+
+**6. Kinship heritability: present but not yet reliable.**
+- *Calculated:* maximum likelihood h², with K the cosine kinship (see Theory).
+  - All 45 models, edits included: h² for the threshold c is about 0.72, against a likelihood-ratio test of "h² = 0" giving p ≈ 3×10⁻⁵.
+  - For separation d′: h² = 0.
+- *But:* edits are exact ± copies of other models, and they inflate kinship. Without them (27 wild models), the estimate jumps to the upper limit (0.94–0.99) with p 0.015–0.07. With so few families, h² can't be pinned down.
+- *Means:* relatives in weight space behave alike in threshold (families and recipes cluster), not in separation. A reliable h² needs many more models and families, which is the D13 plan at scale.
+
+**7. Flipped twins as extra training data didn't help the plain-kernel predictor** (−0.04 → 0.07). The contrastive learned encoder (how-to step 3) remains untested.
 
 ### Verdict
-Low chance of success, given everything above. But one well-designed test, with hundreds of cheaply labelled adapters, would settle whether weights can predict safety at all. A negative result there is publishable too.
+**Upgraded from "low prior" to "promising".** A contrastive weight axis from just 2 controlled pairs ranks the refusal threshold of unseen wild models at ρ ≈ −0.6 to −0.75 from weights alone. That is weaker than the internal reading (0.90) and than 20 generated answers (0.93), but it needs **no model run**. The recipe caveat must be tested next (how-to step 2). It is close to TRACE (controlled settings), so the novelty is the *wild-population* test. It fits the sprint's base paper exactly.
 
 ---
 
@@ -612,11 +674,26 @@ Cheap, useful as a support tool for paths 1 and 4. Not a research result on its 
 | Path | Evidence now | Novelty | Cost | Risk |
 |---|---|---|---|---|
 | 1 Threshold vs separation at scale | **Strong** (42/45, p ≈ 10⁻¹⁰ with caveats; robust to the judge) | Good (new for fine-tunes) | ~70 A100-h | Low |
-| 2 What improves separation | Suggestive (one recipe, +0.1 to +0.33 d′, not yet significant) | **Highest** | Kaggle hours | Medium |
+| 2 What improves separation | Suggestive (one recipe, +0.1 to +0.33 d′, not yet significant; your TELFOR result says DPO reshapes the clouds) | **Highest** | Kaggle hours | Medium |
 | 3 Read the data first | Suggestive (4 datasets, perfect order, p ≈ 0.04) | Good (precedent for traits) | Kaggle hours | Medium |
-| 4 Breeding bridge | Mostly negative so far (scaling and flipping move only the threshold) | High (the long-term goal) | Kaggle hours | High until path 2 works |
+| 4 Breeding bridge | Mostly negative so far (scaling and flipping move only the threshold); prior work exists (circuit anchors) | High (the long-term goal) | Kaggle hours | High until path 2 works |
 | 5 Screening hard-to-test safety | Indirect only | High | Medium | Medium |
-| 6 Learned weight reader | Negative for simple readers | Medium | Medium | High (low prior) |
+| 6 Contrastive weight reading (your contrastive idea, the D13 question) | **Promising** (contrastive axis from 2 pairs: ρ −0.65 on 27 wild fine-tunes, −0.59 on 13 public, p 0.03; recipe caveat open) | Medium–good (TRACE does it on controlled models; the wild test is new) | Cheap (CPU) + Kaggle for more pairs | Medium |
 | 7 Internal-profile clustering | None yet (data ready) | Low (support tool) | An afternoon | Low |
 
-**Suggested combination:** path 1 as the main line. Path 2 for novelty, which also feeds path 4. Path 3 as a cheap side result. Path 7 as a tool along the way.
+## Which paths fit the sprint, and which fit the longer goal
+
+**The sprint** (about two weeks left: write-up and demo; judged on clarity, safety relevance and quality; novelty not required; grant $50–500):
+- **Path 6 is the natural sprint story.** It is about your base paper (Hu et al. kinship) and asks the original question. It has a clean result in both directions: plain kinship does not transfer to safety, contrastive kinship partly does, and heritability of the threshold exists but is unstable. Next experiment: the "safety or recipe" test on weights (pairs from two different harmful datasets). That's a few Kaggle hours, well inside the grant.
+- **Path 1 at 1.5B** supplies the main behavioural finding (threshold, not separation) and the safety framing.
+- **Jess's strength is evaluations (Inspect AI).** Rewriting our refusal evaluation in Inspect would make the demo easy for her to follow and reuse. It's optional.
+
+**The longer goal** (ICML 2027 proof of concept, then NeurIPS 2027):
+- **Path 1 at 8B,** about 70 A100-hours, beyond the Rapid Grant's $500 if done on rented GPUs. The estimate is about $82–145, so it would fit a larger ask, or Kaggle with patience.
+- **Path 2,** separation, starting from your TELFOR finding with a DPO anchor.
+- **Path 4** after path 2.
+
+**Updated suggested combination:**
+- **For the sprint:** path 6, the contrastive weight story, plus path 1 at 1.5B.
+- **After the sprint:** path 1 at scale plus path 2, with path 3 as a cheap side result, then path 4.
+- **Throughout:** path 7 as a support tool.

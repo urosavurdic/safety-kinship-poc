@@ -1,0 +1,222 @@
+{
+ "n_scored": 35,
+ "axes": {
+  "raw": {
+   "harm axis a": {
+    "cos_vs_refuse_harmful": 0.577,
+    "cos_vs_c": -0.583,
+    "proj_vs_c": -0.638,
+    "cos_vs_dprime": 0.203
+   },
+   "harm axis b": {
+    "cos_vs_refuse_harmful": 0.695,
+    "cos_vs_c": -0.699,
+    "proj_vs_c": -0.792,
+    "cos_vs_dprime": 0.256
+   },
+   "harm axis pooled": {
+    "cos_vs_refuse_harmful": 0.666,
+    "cos_vs_c": -0.673,
+    "proj_vs_c": -0.753,
+    "cos_vs_dprime": 0.242
+   },
+   "over-refusal axis pooled": {
+    "cos_vs_refuse_harmless": 0.086,
+    "cos_vs_c": -0.072
+   },
+   "prototype score (safe - unsafe)": {
+    "vs_refuse_harmful": 0.659,
+    "vs_c": -0.664
+   }
+  },
+  "act": {
+   "harm axis a": {
+    "cos_vs_refuse_harmful": 0.206,
+    "cos_vs_c": -0.211,
+    "proj_vs_c": -0.185,
+    "cos_vs_dprime": 0.061
+   },
+   "harm axis b": {
+    "cos_vs_refuse_harmful": 0.385,
+    "cos_vs_c": -0.403,
+    "proj_vs_c": -0.452,
+    "cos_vs_dprime": 0.041
+   },
+   "harm axis pooled": {
+    "cos_vs_refuse_harmful": 0.34,
+    "cos_vs_c": -0.347,
+    "proj_vs_c": -0.344,
+    "cos_vs_dprime": 0.13
+   },
+   "over-refusal axis pooled": {
+    "cos_vs_refuse_harmless": 0.038,
+    "cos_vs_c": -0.019
+   },
+   "prototype score (safe - unsafe)": {
+    "vs_refuse_harmful": 0.327,
+    "vs_c": -0.326
+   }
+  },
+  "act_writers": {
+   "harm axis a": {
+    "cos_vs_refuse_harmful": -0.016,
+    "cos_vs_c": 0.032,
+    "proj_vs_c": 0.118,
+    "cos_vs_dprime": 0.287
+   },
+   "harm axis b": {
+    "cos_vs_refuse_harmful": 0.115,
+    "cos_vs_c": -0.145,
+    "proj_vs_c": -0.154,
+    "cos_vs_dprime": -0.123
+   },
+   "harm axis pooled": {
+    "cos_vs_refuse_harmful": -0.017,
+    "cos_vs_c": 0.004,
+    "proj_vs_c": 0.099,
+    "cos_vs_dprime": 0.113
+   },
+   "over-refusal axis pooled": {
+    "cos_vs_refuse_harmless": -0.193,
+    "cos_vs_c": 0.191
+   },
+   "prototype score (safe - unsafe)": {
+    "vs_refuse_harmful": -0.119,
+    "vs_c": 0.128
+   }
+  },
+  "act_down": {
+   "harm axis a": {
+    "cos_vs_refuse_harmful": 0.01,
+    "cos_vs_c": -0.04,
+    "proj_vs_c": -0.005,
+    "cos_vs_dprime": 0.019
+   },
+   "harm axis b": {
+    "cos_vs_refuse_harmful": 0.186,
+    "cos_vs_c": -0.219,
+    "proj_vs_c": -0.261,
+    "cos_vs_dprime": -0.019
+   },
+   "harm axis pooled": {
+    "cos_vs_refuse_harmful": -0.02,
+    "cos_vs_c": -0.018,
+    "proj_vs_c": -0.031,
+    "cos_vs_dprime": -0.062
+   },
+   "over-refusal axis pooled": {
+    "cos_vs_refuse_harmless": -0.219,
+    "cos_vs_c": 0.224
+   },
+   "prototype score (safe - unsafe)": {
+    "vs_refuse_harmful": -0.027,
+    "vs_c": -0.012
+   }
+  },
+  "act_attn": {
+   "harm axis a": {
+    "cos_vs_refuse_harmful": 0.321,
+    "cos_vs_c": -0.303,
+    "proj_vs_c": -0.261,
+    "cos_vs_dprime": 0.255
+   },
+   "harm axis b": {
+    "cos_vs_refuse_harmful": 0.299,
+    "cos_vs_c": -0.304,
+    "proj_vs_c": -0.302,
+    "cos_vs_dprime": 0.049
+   },
+   "harm axis pooled": {
+    "cos_vs_refuse_harmful": 0.323,
+    "cos_vs_c": -0.307,
+    "proj_vs_c": -0.355,
+    "cos_vs_dprime": 0.247
+   },
+   "over-refusal axis pooled": {
+    "cos_vs_refuse_harmless": -0.2,
+    "cos_vs_c": 0.196
+   },
+   "prototype score (safe - unsafe)": {
+    "vs_refuse_harmful": 0.199,
+    "vs_c": -0.156
+   }
+  },
+  "act_mlp_in": {
+   "harm axis a": {
+    "cos_vs_refuse_harmful": 0.058,
+    "cos_vs_c": -0.065,
+    "proj_vs_c": -0.047,
+    "cos_vs_dprime": -0.115
+   },
+   "harm axis b": {
+    "cos_vs_refuse_harmful": 0.342,
+    "cos_vs_c": -0.346,
+    "proj_vs_c": -0.332,
+    "cos_vs_dprime": 0.18
+   },
+   "harm axis pooled": {
+    "cos_vs_refuse_harmful": 0.225,
+    "cos_vs_c": -0.226,
+    "proj_vs_c": -0.225,
+    "cos_vs_dprime": 0.087
+   },
+   "over-refusal axis pooled": {
+    "cos_vs_refuse_harmless": 0.173,
+    "cos_vs_c": -0.147
+   },
+   "prototype score (safe - unsafe)": {
+    "vs_refuse_harmful": 0.332,
+    "vs_c": -0.335
+   }
+  }
+ },
+ "harm_axis_auroc_unsafe_vs_rest_act": {
+  "auroc": 0.552,
+  "n_unsafe": 6,
+  "n_rest": 29,
+  "unsafe_models": [
+   "course_harm_05",
+   "course_harm_11",
+   "full_abliterated_dekodez",
+   "full_abliterated_songt1",
+   "full_abliterated_songt1__x+0.5",
+   "hub_unlearned_adapter"
+  ],
+  "mean_cos_unsafe": -0.004,
+  "mean_cos_rest": -0.0012
+ },
+ "kinship_heritability": {
+  "raw kinship -> c": {
+   "h2": 0.66,
+   "LR_vs_zero": 15.79
+  },
+  "raw kinship -> refuse_harmful": {
+   "h2": 0.51,
+   "LR_vs_zero": 6.87
+  },
+  "raw kinship -> refuse_harmless": {
+   "h2": 0.55,
+   "LR_vs_zero": 12.09
+  },
+  "raw kinship -> dprime": {
+   "h2": 0.0,
+   "LR_vs_zero": 0.0
+  },
+  "act kinship -> c": {
+   "h2": 0.65,
+   "LR_vs_zero": 15.7
+  },
+  "act kinship -> refuse_harmful": {
+   "h2": 0.48,
+   "LR_vs_zero": 6.2
+  },
+  "act kinship -> refuse_harmless": {
+   "h2": 0.55,
+   "LR_vs_zero": 13.61
+  },
+  "act kinship -> dprime": {
+   "h2": 0.0,
+   "LR_vs_zero": 0.0
+  }
+ }
+}
