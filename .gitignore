@@ -1,0 +1,17 @@
+# big, private or third-party files: never commit
+data/
+*.pt
+*.npz
+*.safetensors
+*.bin
+*.pth
+*.gguf
+*.ckpt
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+.claude/settings.local.json
+kaggle.json
+access_token
