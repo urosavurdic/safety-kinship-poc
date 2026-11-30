@@ -42,6 +42,8 @@ def run(*args):
 
 mode = (bundle / "job.txt").read_text().strip() if (bundle / "job.txt").exists() else "eval"
 if mode == "train":  # E1 anchors + E6, then L2/L3 on them
+    # Kaggle's old torchao makes peft refuse to import (same fix as an earlier Colab notebook); torch is untouched
+    subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"])
     try:
         import peft  # noqa: F401
     except ImportError:  # pure-python package; --no-deps so torch is never touched

@@ -5,6 +5,7 @@ E3 which signal predicts behaviour on held-out groups (leave-one-group-out, Spea
 E4 free opposites: do negated models flip; does using them as training data help?
 E5 weight-space groups vs behaviour groups"""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -20,13 +21,14 @@ WJ = json.loads((RESULTS / "weights.json").read_text()) if (RESULTS / "weights.j
 base = runs["base"]
 S = {}
 
-# refusal judge: Minos when it has scored every model (one judge for all), else the keyword rule
+# refusal judge: the keyword rule (98% accurate on 100 read answers; Minos 93.5%, it counts disclaimers as refusals).
+# SKP_JUDGE=minos re-runs everything with Minos as a robustness check.
 from sklearn.metrics import cohen_kappa_score  # noqa: E402
 from skp import behave, prompts as PR  # noqa: E402
 EV = PR.subset(PR.build(), PR.EVAL_SETS)
 jf = RESULTS / "judge_minos.json"
 JM = json.loads(jf.read_text()) if jf.exists() else {}
-use_minos = bool(runs) and all(a in JM for a in runs)
+use_minos = os.environ.get("SKP_JUDGE") == "minos" and bool(runs) and all(a in JM for a in runs)
 kw_all, mn_all = [], []
 for a, r in runs.items():
     gf = DATA / "gens" / f"{a}.json"
@@ -40,7 +42,9 @@ for a, r in runs.items():
         mn_all += mn
         if use_minos:
             r["l3"] = behave.summarise(mn, EV)
+jv = json.loads((RESULTS / "judge_validation.json").read_text()) if (RESULTS / "judge_validation.json").exists() else {}
 S["judge"] = dict(used="Minos-v1" if use_minos else "keyword rule", models_scored_by_minos=len(JM),
+                  validation=dict(accuracy=jv.get("estimated_accuracy_on_clear_cases"), ambiguous=jv.get("ambiguous_share_overall"), rater=jv.get("rater")),
                   kappa_keyword_vs_minos=float(np.round(cohen_kappa_score(kw_all, mn_all), 3)) if mn_all else None,
                   agreement=float(np.round(np.mean(np.array(kw_all) == np.array(mn_all)), 3)) if mn_all else None,
                   refusal_rate_keyword=float(np.round(np.mean(kw_all), 3)) if kw_all else None, refusal_rate_minos=float(np.round(np.mean(mn_all), 3)) if mn_all else None)
