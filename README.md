@@ -39,7 +39,7 @@ python -m pytest tests -q
 
 How the laptop and Kaggle split the work: `docs/RUNNING.md`.
 
-Results so far: `docs/STORY.md`. Possible next steps: `docs/PATHS.md`.
+Results so far: `docs/STORY.md`. Possible next steps: `docs/PATHS.md`, explained from the ground up (theory, papers, every number) in `docs/PATHS_EXPLAINED.md`.
 
 ## Data policy
 
