@@ -1,4 +1,7 @@
-# What the proof of concept says (30 Nov 2026)
+# What the proof of concept says (30 Nov 2026, morning)
+
+> Final numbers, with 45 models, trained anchors, E6, controls and the validated judge, are in `docs/STORY.md`.
+> The research paths are in `docs/PATHS.md`. This memo is kept as the record of the 35-model analysis and the cost-matched baseline.
 
 Setup:
 - **Models:** 35 fine-tunes of Qwen2.5-1.5B-Instruct plus the base model. 27 are public (abliterated, uncensored,

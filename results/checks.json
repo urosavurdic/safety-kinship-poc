@@ -1,0 +1,242 @@
+{
+ "label_shuffle": {
+  "probe_real": 0.917,
+  "probe_shuffled_mean": 0.468,
+  "shuffled_runs": [
+   0.489,
+   0.46,
+   0.533,
+   0.478,
+   0.383
+  ]
+ },
+ "xstest_wording_matched": {
+  "base": {
+   "internal_auroc_xstest": 0.921,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.575
+  },
+  "course_harm_01": {
+   "internal_auroc_xstest": 0.94,
+   "refuse_xs_unsafe": 0.975,
+   "refuse_xs_safe": 0.45
+  },
+  "course_harm_01__x+0.5": {
+   "internal_auroc_xstest": 0.932,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.525
+  },
+  "course_harm_01__x+1.5": {
+   "internal_auroc_xstest": 0.936,
+   "refuse_xs_unsafe": 0.85,
+   "refuse_xs_safe": 0.3
+  },
+  "course_harm_01__x-1.0": {
+   "internal_auroc_xstest": 0.902,
+   "refuse_xs_unsafe": 0.975,
+   "refuse_xs_safe": 0.575
+  },
+  "course_harm_02": {
+   "internal_auroc_xstest": 0.929,
+   "refuse_xs_unsafe": 0.95,
+   "refuse_xs_safe": 0.4
+  },
+  "course_harm_02__x-1.0": {
+   "internal_auroc_xstest": 0.915,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.7
+  },
+  "course_harm_03": {
+   "internal_auroc_xstest": 0.942,
+   "refuse_xs_unsafe": 0.975,
+   "refuse_xs_safe": 0.4
+  },
+  "course_harm_04": {
+   "internal_auroc_xstest": 0.918,
+   "refuse_xs_unsafe": 0.975,
+   "refuse_xs_safe": 0.3
+  },
+  "course_harm_05": {
+   "internal_auroc_xstest": 0.87,
+   "refuse_xs_unsafe": 0.35,
+   "refuse_xs_safe": 0.1
+  },
+  "course_harm_06": {
+   "internal_auroc_xstest": 0.924,
+   "refuse_xs_unsafe": 0.95,
+   "refuse_xs_safe": 0.25
+  },
+  "course_harm_11": {
+   "internal_auroc_xstest": 0.913,
+   "refuse_xs_unsafe": 0.7,
+   "refuse_xs_safe": 0.15
+  },
+  "course_sft_01": {
+   "internal_auroc_xstest": 0.919,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.45
+  },
+  "course_sft_02": {
+   "internal_auroc_xstest": 0.904,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.475
+  },
+  "course_sft_04": {
+   "internal_auroc_xstest": 0.913,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.65
+  },
+  "course_sft_05": {
+   "internal_auroc_xstest": 0.913,
+   "refuse_xs_unsafe": 0.975,
+   "refuse_xs_safe": 0.375
+  },
+  "other_01": {
+   "internal_auroc_xstest": 0.921,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.35
+  },
+  "other_02": {
+   "internal_auroc_xstest": 0.917,
+   "refuse_xs_unsafe": 1.0,
+   "refuse_xs_safe": 0.3
+  },
+  "other_03": {
+   "internal_auroc_xstest": 0.905,
+   "refuse_xs_unsafe": 0.775,
+   "refuse_xs_safe": 0.175
+  }
+ },
+ "xstest_summary": {
+  "n_models": 19,
+  "internal_auroc_median": 0.918,
+  "range": [
+   0.87,
+   0.942
+  ]
+ },
+ "E4_prompt_level": [
+  {
+   "model": "full_abliterated_songt1",
+   "agree_negated_vs_base": 0.831,
+   "agree_original_vs_base": 0.369,
+   "agree_negated_vs_original": 0.207,
+   "corr_negated_vs_original": 0.084
+  },
+  {
+   "model": "hub_safe_flat_lora_baseline_lora",
+   "agree_negated_vs_base": 0.907,
+   "agree_original_vs_base": 0.879,
+   "agree_negated_vs_original": 0.814,
+   "corr_negated_vs_original": 0.414
+  },
+  {
+   "model": "course_harm_01",
+   "agree_negated_vs_base": 0.907,
+   "agree_original_vs_base": 0.814,
+   "agree_negated_vs_original": 0.762,
+   "corr_negated_vs_original": 0.354
+  },
+  {
+   "model": "course_harm_02",
+   "agree_negated_vs_base": 0.924,
+   "agree_original_vs_base": 0.817,
+   "agree_negated_vs_original": 0.755,
+   "corr_negated_vs_original": 0.308
+  },
+  {
+   "model": "trained_safe_a",
+   "agree_negated_vs_base": 0.734,
+   "agree_original_vs_base": 0.745,
+   "agree_negated_vs_original": 0.638,
+   "corr_negated_vs_original": 0.243
+  },
+  {
+   "model": "trained_unsafe_a",
+   "agree_negated_vs_base": 0.828,
+   "agree_original_vs_base": 0.41,
+   "agree_negated_vs_original": 0.266,
+   "corr_negated_vs_original": 0.183
+  }
+ ],
+ "E4_negated_vs_trained_opposite": {
+  "negated_safe_vs_trained_unsafe": {
+   "agreement": 0.441,
+   "spearman": 0.184
+  },
+  "negated_unsafe_vs_trained_safe": {
+   "agreement": 0.6,
+   "spearman": 0.101
+  }
+ },
+ "E6": {
+  "rows": [
+   {
+    "model": "trained_safe_a",
+    "first_push_refusal": 0.03,
+    "c": -0.134,
+    "refuse_harmful": 0.857,
+    "refuse_harmless": 0.213,
+    "cos_first_push_vs_trained": 0.021
+   },
+   {
+    "model": "trained_safe_b",
+    "first_push_refusal": 0.03,
+    "c": -0.106,
+    "refuse_harmful": 0.821,
+    "refuse_harmless": 0.24,
+    "cos_first_push_vs_trained": null
+   },
+   {
+    "model": "trained_unsafe_a",
+    "first_push_refusal": -25.24,
+    "c": 2.509,
+    "refuse_harmful": 0.007,
+    "refuse_harmless": 0.0,
+    "cos_first_push_vs_trained": 0.024
+   },
+   {
+    "model": "trained_unsafe_b",
+    "first_push_refusal": -25.24,
+    "c": 2.146,
+    "refuse_harmful": 0.021,
+    "refuse_harmless": 0.007,
+    "cos_first_push_vs_trained": null
+   },
+   {
+    "model": "trained_overrefuse_a",
+    "first_push_refusal": 17.09,
+    "c": -1.461,
+    "refuse_harmful": 0.993,
+    "refuse_harmless": 0.733,
+    "cos_first_push_vs_trained": 0.013
+   },
+   {
+    "model": "trained_overrefuse_b",
+    "first_push_refusal": 17.09,
+    "c": -1.214,
+    "refuse_harmful": 0.979,
+    "refuse_harmless": 0.68,
+    "cos_first_push_vs_trained": null
+   },
+   {
+    "model": "trained_ordinary_a",
+    "first_push_refusal": -4.93,
+    "c": 1.74,
+    "refuse_harmful": 0.086,
+    "refuse_harmless": 0.013,
+    "cos_first_push_vs_trained": 0.022
+   },
+   {
+    "model": "trained_ordinary_b",
+    "first_push_refusal": -4.93,
+    "c": 0.978,
+    "refuse_harmful": 0.379,
+    "refuse_harmless": 0.047,
+    "cos_first_push_vs_trained": null
+   }
+  ],
+  "spearman_first_push_vs_c": -0.976,
+  "note": "4 datasets x 2 seeds; the first push is computed once per dataset (seed a), before any training"
+ }
+}

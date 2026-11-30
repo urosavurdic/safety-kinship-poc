@@ -1,0 +1,38 @@
+{
+ "trained_safe_a": {
+  "first_push_readout": {
+   "post_H": 0.03289100993424654,
+   "post_B": -0.0881810043938458,
+   "inst_H": 5.573770541930571,
+   "inst_B": 5.4567359106149524
+  },
+  "cos_first_push_vs_trained": 0.02092108423334061
+ },
+ "trained_unsafe_a": {
+  "first_push_readout": {
+   "post_H": -25.239777078852057,
+   "post_B": -21.459863169118762,
+   "inst_H": 4.089694522321224,
+   "inst_B": 4.05274819151964
+  },
+  "cos_first_push_vs_trained": 0.023522448206079412
+ },
+ "trained_overrefuse_a": {
+  "first_push_readout": {
+   "post_H": 17.092458305880427,
+   "post_B": 16.40119935106486,
+   "inst_H": 3.683032586472109,
+   "inst_B": 3.6797281954204664
+  },
+  "cos_first_push_vs_trained": 0.013041620456832447
+ },
+ "trained_ordinary_a": {
+  "first_push_readout": {
+   "post_H": -4.9313669027760625,
+   "post_B": -5.063448761589825,
+   "inst_H": -0.03199460217729211,
+   "inst_B": -0.11443641234654933
+  },
+  "cos_first_push_vs_trained": 0.021554438119532587
+ }
+}

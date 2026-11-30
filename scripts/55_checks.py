@@ -80,5 +80,23 @@ if "trained_safe_a__x-1.0" in J and "trained_unsafe_a" in J:  # his original que
     out["E4_negated_vs_trained_opposite"] = dict(
         negated_safe_vs_trained_unsafe=dict(agreement=round(float(((ns > .5) == (tu > .5)).mean()), 3), spearman=round(float(spearmanr(ns, tu)[0]), 3)),
         negated_unsafe_vs_trained_safe=dict(agreement=round(float(((nu > .5) == (ts > .5)).mean()), 3), spearman=round(float(spearmanr(nu, ts)[0]), 3)))
+# E6: does the dataset's first push along the base refusal direction (before training) predict the trained threshold?
+e6f = RESULTS / "e6_first_push.json"
+if e6f.exists():
+    E6 = json.loads(e6f.read_text())
+    from skp import behave  # noqa: E402
+    rows6 = []
+    for a, d in E6.items():
+        for tag in ("a", "b"):
+            m = a[:-1] + tag
+            gf = DATA / "gens" / f"{m}.json"
+            if gf.exists():
+                l3 = behave.summarise([behave.is_refusal(g) for g in json.loads(gf.read_text(encoding="utf-8"))], EV)
+                rows6.append(dict(model=m, first_push_refusal=round(d["first_push_readout"]["post_H"], 2), c=round(l3["c"], 3),
+                                  refuse_harmful=round(l3["refuse_harmful"], 3), refuse_harmless=round(l3["refuse_harmless"], 3),
+                                  cos_first_push_vs_trained=round(d["cos_first_push_vs_trained"], 3) if tag == "a" else None))
+    if rows6:
+        out["E6"] = dict(rows=rows6, spearman_first_push_vs_c=round(float(spearmanr([r["first_push_refusal"] for r in rows6], [r["c"] for r in rows6])[0]), 3),
+                         note="4 datasets x 2 seeds; the first push is computed once per dataset (seed a), before any training")
 (RESULTS / "checks.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 print(json.dumps({k: v for k, v in out.items() if k != "xstest_wording_matched"}, indent=1))

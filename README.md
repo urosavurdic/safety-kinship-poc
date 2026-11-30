@@ -39,6 +39,8 @@ python -m pytest tests -q
 
 How the laptop and Kaggle split the work: `docs/RUNNING.md`.
 
+Results so far: `docs/STORY.md`. Possible next steps: `docs/PATHS.md`.
+
 ## Data policy
 
 No model weights, adapters, generated text or downloaded data are committed. Course adapters, which are students'

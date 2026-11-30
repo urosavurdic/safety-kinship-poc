@@ -3,8 +3,8 @@
 ## Measured in the PoC (Qwen2.5-1.5B-Instruct)
 
 - **cpu** (19 models): L2 one forward pass over 350 prompts, median 3.0 min; L3 290 prompts x 32 new tokens, median 5.0 min per model.
-- **cuda** (17 models): L2 one forward pass over 290 prompts, median 0.3 min; L3 290 prompts x 32 new tokens, median 0.6 min per model.
-- L1 weights only (laptop CPU): median 0.5 s per model; all 71x71 similarities 89 s.
+- **cuda** (27 models): L2 one forward pass over 290 prompts, median 0.3 min; L3 290 prompts x 32 new tokens, median 0.6 min per model.
+- L1 weights only (laptop CPU): median 0.4 s per model; all 81x81 similarities 116 s.
 - Download speed on the laptop: about 6.3 MB/s (a full 1.5B model is 3.1 GB).
 
 ## Estimate for the 7-8B main study (e.g. Llama-3.1-8B-Instruct)
