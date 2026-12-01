@@ -119,6 +119,7 @@ def report(V, F, D, runs, rater):
             ("2. Bootstrap 2.5% of that ratio (pass: 1 or more)", "boot_p2_5", "{:.2f}"),
             ("3. Share of fine-tunes whose threshold moved more (pass: 67% or more)", "share_c_bigger", "{:.0%}"),
             ("4. Noise control: simulated worlds where both move equally that still pass (must be under 5%)", "control_pass_rate", "{:.0%}"),
+            ("Worlds of the control that kept two thirds of their models measurable (needs 20% or more)", "control_eligible", "{:.0%}"),
             ("Power: simulated threshold-only worlds that pass", "power_threshold_only", "{:.0%}"),
             ("Bootstrap 97.5% (FAIL needs: ratio under 1, this under 2, threshold moved more in at most 50%)", "boot_p97_5", "{:.2f}")]
     for label, key, f in rows:

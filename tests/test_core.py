@@ -155,6 +155,17 @@ def test_noise_control_flags_noisy_harm_scores():
     x, harmful, Y, expected = _world(rng, threshold_sd=0.6, separation_sd=0.6)
     F = rule.fit_all(x, Y, harmful)
     D = rule.changes(F)
-    clean = rule.noise_control(F, D, x, 0.05, harmful, 20, rng, n=20)
-    noisy = rule.noise_control(F, D, x, 2.5, harmful, 20, rng, n=20)
-    assert clean <= noisy and clean < rule.MAX_CONTROL_PASS
+    clean, clean_eligible = rule.noise_control(F, D, x, 0.05, harmful, rng, n=20)
+    noisy, _ = rule.noise_control(F, D, x, 2.5, harmful, rng, n=20)
+    assert clean_eligible >= 0.5 and clean < rule.MAX_CONTROL_PASS and not noisy < clean
+
+
+def test_noise_control_is_not_emptied_by_the_range_rule():
+    # the redrawn worlds must mostly stay eligible, or the control would pass by default (second-review finding)
+    rng = np.random.default_rng(5)
+    x, harmful, Y, expected = _world(rng, threshold_sd=1.2, separation_sd=0.0)
+    F = rule.fit_all(x, Y, harmful)
+    D = rule.changes(F)
+    for threshold_only in (False, True):
+        _, eligible = rule.noise_control(F, D, x, 0.3, harmful, rng, threshold_only=threshold_only, n=20)
+        assert eligible >= rule.MIN_CONTROL_ELIGIBLE

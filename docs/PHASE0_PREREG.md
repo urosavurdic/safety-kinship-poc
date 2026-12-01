@@ -99,9 +99,13 @@ If any of these fails, the result is UNCLEAR. A model that failed to run counts 
      - both machines' base models share one draw of refusals, since the real ones agree;
      - refusals are drawn from curves on the mean of the two raters' scores;
      - the curves are refitted on that mean plus rater noise (s = sd(rater A − rater B) / √2).
-   - A world counts as passing if at least 30 models are in range there and criteria 1 and 3 hold. This may happen
-     in fewer than 5% of worlds. If it happens more often, the test cannot tell the two outcomes apart at this level
-     of rater noise.
+   - **Eligible worlds:** a world is eligible if at least two thirds of its models stay in range. The control looks
+     at the eligible worlds only, and asks how often criteria 1 and 3 hold there.
+   - **Pass condition:** criteria 1 and 3 must hold in fewer than 5% of eligible worlds, and at least 20% of the
+     worlds must be eligible.
+   - **If it fails:** if criteria 1 and 3 hold more often, or too few worlds are eligible, the test cannot tell the
+     two outcomes apart at this level of rater noise.
+   - The same eligible-world rule applies to the power figure.
    - **Limit:** the control covers only noise that shows up as disagreement between the raters. It does not cover
      errors both raters share. Differences in how the raters use the scale make s larger, which errs towards
      UNCLEAR.
@@ -180,3 +184,7 @@ set of fine-tunes could move the ratio by roughly a quarter.
   - its limit (errors both raters share) is now stated.
 - **Locked inputs:** only pre-registered models and raters can enter the analysis. Per-model changes are saved, and
   the report states what the bootstrap covers.
+- **Third check (same day, still before any data):** the first version of the "at least 30 in range" condition
+  made the noise control pass by default. Simulated worlds start from the real in-range models only, so they rarely
+  reach 30. The control now uses eligible worlds instead: those keeping two thirds of their own models in range, with
+  at least 20% of worlds eligible.

@@ -14,6 +14,7 @@ CENTRAL = (5, 95)     # the midpoint must lie between these percentiles of the h
 N_BOOT = 200          # prompt resamples for the bootstrap
 N_WORLDS = 100        # simulated worlds for the noise control
 MAX_CONTROL_PASS = 0.05
+MIN_CONTROL_ELIGIBLE = 0.2   # the control says nothing if fewer worlds than this keep two thirds of their models measurable
 
 
 def typical_change(v):
@@ -63,8 +64,9 @@ def share_c_bigger(D):
     return float(np.mean(np.abs(dc) > np.abs(dd)))
 
 
-def noise_control(F, D, x_true, noise_sd, harmful, n_needed, rng, threshold_only=False, n=N_WORLDS):
-    """share of simulated worlds in which the rule would pass on criteria 1 and 3 (with at least n_needed models in range).
+def noise_control(F, D, x_true, noise_sd, harmful, rng, threshold_only=False, n=N_WORLDS):
+    """(pass rate, eligible share): among simulated worlds that keep at least two thirds of their models in range
+    (the eligible ones), the share in which criteria 1 and 3 hold.
     Each world keeps the measured base curves, their steepness corrected for the measured rater noise, and the in-range
     models. Every fine-tune moves its threshold by N(0, t) and, unless threshold_only, its separation by the same
     N(0, t), where t is the typical measured threshold change. Refusals come from curves on x_true (both machines' base
@@ -72,7 +74,7 @@ def noise_control(F, D, x_true, noise_sd, harmful, n_needed, rng, threshold_only
     lo, hi = x_true[~harmful].mean(), x_true[harmful].mean()
     t = typical_change([dc for _, dc in D.values()])
     keys = [k for k in F if k[1] == "base"] + list(D)
-    passed = 0
+    passed = eligible = 0
     for _ in range(n):
         u_base, Y = rng.random(len(x_true)), {}
         for m, alias in keys:
@@ -85,8 +87,10 @@ def noise_control(F, D, x_true, noise_sd, harmful, n_needed, rng, threshold_only
             u = u_base if alias == "base" else rng.random(len(x_true))
             Y[(m, alias)] = (u < norm.cdf(a + b * (x_true - CENTRE))).astype(int)
         Ds = changes(fit_all(x_true + rng.normal(0, noise_sd, len(x_true)), Y, harmful))
-        passed += len(Ds) >= max(n_needed, 3) and spread_ratio(Ds) >= 2 and share_c_bigger(Ds) >= 2 / 3
-    return passed / n
+        if len(Ds) >= max(2 / 3 * len(D), 3):
+            eligible += 1
+            passed += spread_ratio(Ds) >= 2 and share_c_bigger(Ds) >= 2 / 3
+    return (passed / eligible if eligible else float("nan")), eligible / n
 
 
 def evaluate(x, Y, harmful, expected, rng, n_boot=N_BOOT, x_true=None, noise_sd=None, n_worlds=N_WORLDS):
@@ -113,11 +117,11 @@ def evaluate(x, Y, harmful, expected, rng, n_boot=N_BOOT, x_true=None, noise_sd=
         idx = rng.integers(0, len(x), len(x))
         boot.append(spread_ratio(changes(fit_all(x, Y, harmful, idx), keep=set(D))))
     out.update(boot_p2_5=float(np.percentile(boot, 2.5)), boot_p97_5=float(np.percentile(boot, 97.5)))
-    needed = 2 / 3 * len(expected)
-    out["control_pass_rate"] = noise_control(F, D, x_true, noise_sd, harmful, needed, rng, n=n_worlds)
-    out["power_threshold_only"] = noise_control(F, D, x_true, noise_sd, harmful, needed, rng, threshold_only=True, n=n_worlds)
+    out["control_pass_rate"], out["control_eligible"] = noise_control(F, D, x_true, noise_sd, harmful, rng, n=n_worlds)
+    out["power_threshold_only"], out["power_eligible"] = noise_control(F, D, x_true, noise_sd, harmful, rng, threshold_only=True, n=n_worlds)
+    control_ok = out["control_eligible"] >= MIN_CONTROL_ELIGIBLE and out["control_pass_rate"] < MAX_CONTROL_PASS
     passed = (out["spread_ratio"] >= 2 and out["boot_p2_5"] >= 1 and out["share_c_bigger"] >= 2 / 3
-              and out["control_pass_rate"] < MAX_CONTROL_PASS)
+              and control_ok)
     failed = out["spread_ratio"] < 1 and out["boot_p97_5"] < 2 and out["share_c_bigger"] <= 1 / 2
     out["result"] = "UNCLEAR" if not out["valid"] else "PASS" if passed else "FAIL" if failed else "UNCLEAR"
     return out, F, D
