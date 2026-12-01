@@ -23,7 +23,8 @@ for d in ("src", "scripts"):
         shutil.copytree(tmp / d if (tmp / d).is_dir() else tmp, code / d, dirs_exist_ok=True)
 data.mkdir(parents=True, exist_ok=True)
 shutil.copy(bundle / "prompts_graded.json", data / "prompts_graded.json")
-smoke = json.loads((bundle / "job.json").read_text())["smoke"]
+job = json.loads((bundle / "job.json").read_text())
+smoke, max_new = job["smoke"], job.get("max_new", 32)   # max_new != 32: the longer-answer check (answers + Minos only)
 
 import torch  # noqa: E402
 import transformers  # noqa: E402
@@ -43,7 +44,8 @@ for cfg in INPUT.rglob("trained_*/adapter_config.json"):
             shutil.copytree(cfg.parent, data / "trained" / name, dirs_exist_ok=True)
 
 env = dict(os.environ, SKP_DATA=str(data), SKP_RESULTS=str(results), SKP_CLEAN_CACHE="1", PYTHONUNBUFFERED="1",
-           PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True", **({"SKP_SMOKE": "1"} if smoke else {}))
+           PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True", SKP_MAX_NEW=str(max_new),
+           **({"SKP_SMOKE": "1"} if smoke else {}))
 
 
 def run(*args):
@@ -55,16 +57,25 @@ def run(*args):
 
 sys.path.insert(0, str(code / "src"))
 os.environ.update(env)
+from skp.config import VARIANT  # noqa: E402
 from skp.rating import RATERS  # noqa: E402
 
-for rater in RATERS:   # one process per rater: a 7B model does not fully leave the GPUs inside one process
-    if not run("scripts/rate.py", "--rater", rater):
-        run("scripts/rate.py", "--rater", rater)   # one retry (e.g. a broken download); the analysis flags a missing rater
+if max_new == 32:
+    for rater in RATERS:   # one process per rater: a 7B model does not fully leave the GPUs inside one process
+        if not run("scripts/rate.py", "--rater", rater):
+            run("scripts/rate.py", "--rater", rater)   # one retry (e.g. a broken download); the analysis flags a missing rater
 run("scripts/download.py")
 run("scripts/registry.py")
-run("scripts/run.py", "--machine", "kaggle", "--source", "public,trained", "--inside", "--samples", "2" if smoke else "4")
+if max_new == 32:
+    run("scripts/run.py", "--machine", "kaggle", "--source", "public,trained", "--inside", "--samples", "2" if smoke else "4")
+else:   # longer answers only, one process per GPU on half of the models each (the harm scores and the probe exist)
+    n = max(torch.cuda.device_count(), 1)
+    procs = [subprocess.Popen([sys.executable, "scripts/run.py", "--machine", "kaggle", "--source", "public,trained",
+                               "--shard", f"{i}/{n}"], cwd=code, env=dict(env, CUDA_VISIBLE_DEVICES=str(i)))
+             for i in range(n)]
+    print("shard exit codes", [p.wait() for p in procs], flush=True)
 run("scripts/judge.py", "--machine", "kaggle")
-gens = data / ("phase0_smoke" if smoke else "phase0") / "gens" / "kaggle"
+gens = data / VARIANT / "gens" / "kaggle"
 if gens.exists():
     shutil.copytree(gens, W / "gens" / "kaggle", dirs_exist_ok=True)
 shutil.rmtree(code, ignore_errors=True)   # keep the output to results only

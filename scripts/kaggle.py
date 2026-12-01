@@ -3,6 +3,7 @@
   python scripts/kaggle.py push [--smoke]   upload code + prompt set as a PRIVATE dataset and start the job
   python scripts/kaggle.py status [--smoke] running / complete / error
   python scripts/kaggle.py fetch [--smoke]  download the job's output (rerun if it breaks: it resumes) and copy it into place
+  SKP_MAX_NEW=256 python scripts/kaggle.py push|status|fetch   the same models with longer answers (own kernel, folders)
   python scripts/kaggle.py judge-push       WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 
@@ -48,8 +49,13 @@ def username():
     sys.exit("Not logged in. Run once:  kaggle auth login")
 
 
+def variant(smoke):
+    max_new = int(os.environ.get("SKP_MAX_NEW", "32"))
+    return "phase0_smoke" if smoke else "phase0" if max_new == 32 else f"phase0_tok{max_new}"
+
+
 def kernel(smoke):
-    return "skp-phase0-smoke" if smoke else "skp-phase0"
+    return "skp-" + variant(smoke).replace("_", "-")   # skp-phase0, skp-phase0-smoke, skp-phase0-tok256
 
 
 def sha256(f):
@@ -88,8 +94,9 @@ def push(smoke):
     shutil.copy(prompts.FILE, ds / "prompts_graded.json")
     hashes = {f.parent.name: sha256(f) for f in sorted((DATA / "trained").glob("trained_*/adapter_model.safetensors"))}
     (ds / "trained_sha256.json").write_text(json.dumps(hashes, indent=1))
-    (ds / "job.json").write_text(json.dumps(dict(smoke=smoke)))
-    slug = upload(ds, user, "skp-bundle")
+    (ds / "job.json").write_text(json.dumps(dict(smoke=smoke, max_new=int(os.environ.get("SKP_MAX_NEW", "32")))))
+    max_new = int(os.environ.get("SKP_MAX_NEW", "32"))
+    slug = upload(ds, user, "skp-bundle" if max_new == 32 else f"skp-bundle-tok{max_new}")   # never overwrite the phase-0 bundle
     shutil.copy(ROOT / "scripts" / "kaggle_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{kernel(smoke)}", "title": kernel(smoke), "code_file": "run.py", "language": "python", "kernel_type": "script",
@@ -104,7 +111,7 @@ def status(smoke):
 
 
 def fetch(smoke):
-    name = "phase0_smoke" if smoke else "phase0"
+    name = variant(smoke)
     out = WORK / f"out_{kernel(smoke)}"
     out.mkdir(parents=True, exist_ok=True)
     print(kg("kernels", "output", f"{username()}/{kernel(smoke)}", "-p", str(out), check=False))
@@ -125,11 +132,14 @@ def judge_push(_smoke=False):
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     shutil.copy(prompts.FILE, ds / "prompts_graded.json")
-    files = [f for f in sorted((DATA / "phase0" / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
+    files = [f for f in sorted((DATA / variant(False) / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
     for f in files:   # flat names <machine>--<alias>.json: aliases only. Kaggle drops "+" from names, so it is spelled out
         shutil.copy(f, ds / f"{f.parent.name}--{f.stem.replace('+', '_PLUS_')}.json")
     print(f"{len(files)} answer files")
-    slug = upload(ds, user, "skp-gens")
+    if (DATA / "hf_token.txt").exists():   # Kaggle secrets do not reach API-started runs; data/ is never committed
+        shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
+        print("Hugging Face token file included (private dataset; revoke the token after the run)")
+    slug = upload(ds, user, "skp-gens" if variant(False) == "phase0" else "skp-gens-" + variant(False).split("_")[1])
     shutil.copy(ROOT / "scripts" / "wildguard_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{JUDGE_KERNEL}", "title": JUDGE_KERNEL, "code_file": "run.py", "language": "python",
@@ -147,7 +157,7 @@ def judge_fetch(_smoke=False):
     out = WORK / f"out_{JUDGE_KERNEL}"
     out.mkdir(parents=True, exist_ok=True)
     print(kg("kernels", "output", f"{username()}/{JUDGE_KERNEL}", "-p", str(out), check=False))
-    dest = RESULTS / "phase0" / "wildguard"
+    dest = RESULTS / variant(False) / "wildguard"
     dest.mkdir(parents=True, exist_ok=True)
     for f in out.rglob("wildguard/*.json"):
         shutil.copy(f, dest / f.name)

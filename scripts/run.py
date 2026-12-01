@@ -67,6 +67,7 @@ def main():
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--inside", action="store_true")
     ap.add_argument("--samples", type=int, default=0)
+    ap.add_argument("--shard", default="0/1", help="i/n: run every n-th model starting at i (one process per GPU)")
     a = ap.parse_args()
     runs, gens_dir = OUT / "runs" / a.machine, GENS / a.machine
     runs.mkdir(parents=True, exist_ok=True)
@@ -74,8 +75,10 @@ def main():
     P = prompts.load()
     fp = prompts.fingerprint(P)
     reg = by_alias()
-    todo = selection(reg, set(a.source.split(",")))
-    print(f"{len(todo)} models on {a.machine} ({len(P)} prompts, set {fp}): {', '.join(todo)}", flush=True)
+    i, n = map(int, a.shard.split("/"))
+    todo = selection(reg, set(a.source.split(",")))[i::n]
+    print(f"{len(todo)} models on {a.machine} ({len(P)} prompts, set {fp}, {MAX_NEW} tokens, shard {a.shard}): "
+          f"{', '.join(todo)}", flush=True)
 
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(BASE)
@@ -85,7 +88,7 @@ def main():
         for alias in todo:
             f = runs / f"{alias}.json"
             res = json.loads(f.read_text()) if f.exists() else {}
-            if res.get("prompts") != fp:   # missing, or made with another prompt set: start this model afresh
+            if res.get("prompts") != fp or res.get("max_new", 32) != MAX_NEW:   # missing, other prompt set or length: redo
                 res = dict(alias=alias, source=reg[alias]["source"], device=a.device, prompts=fp, n_prompts=len(P), max_new=MAX_NEW)
             skip = "flags" in res if step == "answers" else ("inside" in res or "flags" not in res)
             if skip:   # already done (the inside pass also skips a model whose answers failed)

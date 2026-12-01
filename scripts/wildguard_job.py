@@ -47,9 +47,13 @@ def parse(text):
     return tuple({"yes": 1, "no": 0}.get(g.strip().lower()) for g in m.groups())
 
 
-def hf_token():
+def hf_token(bundle):
+    """HF_TOKEN from the environment, else hf_token.txt in the private dataset, else the Kaggle secret. Kaggle does not
+    give secrets to runs started with `kaggle kernels push`, so the file is the route that works from the laptop."""
     if os.environ.get("HF_TOKEN"):
         return os.environ["HF_TOKEN"]
+    if (bundle / "hf_token.txt").exists():
+        return (bundle / "hf_token.txt").read_text().strip()
     from kaggle_secrets import UserSecretsClient
     return UserSecretsClient().get_secret("HF_TOKEN")
 
@@ -74,7 +78,7 @@ def main():
     files = sorted(bundle.glob("*--*.json"), key=lambda f: (f.stem.split("--", 1)[1] != "base", f.stem))
     print(torch.__version__, [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
           f"| {len(files)} answer files", flush=True)
-    token = hf_token()
+    token = hf_token(bundle)
     tok = AutoTokenizer.from_pretrained(MODEL, token=token, use_fast=False)   # the slow tokenizer, as in Ai2's code
     tok.padding_side = "left"
     if tok.pad_token is None:
