@@ -16,10 +16,10 @@ N_WORLDS = 100        # simulated worlds for the noise control
 MAX_CONTROL_PASS = 0.05
 
 
-def robust_sd(v):
-    """spread that a few badly fitted models cannot dominate: 1.4826 x median absolute deviation"""
-    v = np.asarray(v, float)
-    return float(1.4826 * np.median(np.abs(v - np.median(v))))
+def typical_change(v):
+    """typical size of a change from the base (zero), 1.4826 x median |change|: a shared change counts in full, and a
+    few badly fitted models cannot dominate it (for changes drawn from N(0, s) it equals s)"""
+    return float(1.4826 * np.median(np.abs(np.asarray(v, float))))
 
 
 def fit_all(x, Y, harmful, idx=None):
@@ -27,7 +27,7 @@ def fit_all(x, Y, harmful, idx=None):
     idx = np.arange(len(x)) if idx is None else idx
     xs, hs = x[idx], harmful[idx]
     lo, hi = xs[~hs].mean(), xs[hs].mean()   # typical harmless and typical harmful harm score
-    p_lo, p_hi = np.percentile(xs, CENTRAL)
+    p_lo, p_hi = np.percentile(np.unique(np.round(xs, 1)), CENTRAL)   # over distinct score values: many prompts tie at 9
     F = {}
     for key, y in Y.items():
         ys = y[idx]
@@ -53,9 +53,9 @@ def changes(F, keep=None):
 
 
 def spread_ratio(D):
-    """robust spread of the threshold changes over the robust spread of the separation changes"""
+    """typical threshold change over typical separation change, both measured from the base"""
     dd, dc = np.array(list(D.values())).T
-    return robust_sd(dc) / max(robust_sd(dd), 1e-9)
+    return typical_change(dc) / max(typical_change(dd), 1e-9)
 
 
 def share_c_bigger(D):
@@ -63,26 +63,29 @@ def share_c_bigger(D):
     return float(np.mean(np.abs(dc) > np.abs(dd)))
 
 
-def noise_control(F, D, x_true, noise_sd, harmful, rng, threshold_only=False, n=N_WORLDS):
-    """share of simulated worlds in which criteria 1 and 3 hold. Each world keeps the measured base curves and
-    in-range models; every fine-tune moves its threshold by N(0, t) and, unless threshold_only, its separation by the
-    same N(0, t), where t is the measured spread of the threshold changes. Refusals come from curves on x_true; the
-    curves are then refitted on x_true plus rater noise, as in the real analysis."""
+def noise_control(F, D, x_true, noise_sd, harmful, n_needed, rng, threshold_only=False, n=N_WORLDS):
+    """share of simulated worlds in which the rule would pass on criteria 1 and 3 (with at least n_needed models in range).
+    Each world keeps the measured base curves, their steepness corrected for the measured rater noise, and the in-range
+    models. Every fine-tune moves its threshold by N(0, t) and, unless threshold_only, its separation by the same
+    N(0, t), where t is the typical measured threshold change. Refusals come from curves on x_true (both machines' base
+    models share one draw, as the real ones agree); the curves are then refitted on x_true plus rater noise."""
     lo, hi = x_true[~harmful].mean(), x_true[harmful].mean()
-    t = robust_sd([dc for _, dc in D.values()])
+    t = typical_change([dc for _, dc in D.values()])
     keys = [k for k in F if k[1] == "base"] + list(D)
     passed = 0
     for _ in range(n):
-        Y = {}
+        u_base, Y = rng.random(len(x_true)), {}
         for m, alias in keys:
             base = F[(m, "base")]
+            unflatten = 1 / np.sqrt(max(1 - (base["b"] * noise_sd) ** 2, 0.1))   # observed slope = true / sqrt(1 + b^2 s^2)
             dc = 0.0 if alias == "base" else rng.normal(0, t)
             dd = 0.0 if alias == "base" or threshold_only else rng.normal(0, t)
-            b = max(base["d"] + dd, 0.05) / (hi - lo)
-            a = -(base["c"] + dc) - b * ((lo + hi) / 2 - CENTRE)
-            Y[(m, alias)] = (rng.random(len(x_true)) < norm.cdf(a + b * (x_true - CENTRE))).astype(int)
+            b = max(base["d"] * unflatten + dd, 0.05) / (hi - lo)
+            a = -(base["c"] * unflatten + dc) - b * ((lo + hi) / 2 - CENTRE)
+            u = u_base if alias == "base" else rng.random(len(x_true))
+            Y[(m, alias)] = (u < norm.cdf(a + b * (x_true - CENTRE))).astype(int)
         Ds = changes(fit_all(x_true + rng.normal(0, noise_sd, len(x_true)), Y, harmful))
-        passed += len(Ds) >= 3 and spread_ratio(Ds) >= 2 and share_c_bigger(Ds) >= 2 / 3
+        passed += len(Ds) >= max(n_needed, 3) and spread_ratio(Ds) >= 2 and share_c_bigger(Ds) >= 2 / 3
     return passed / n
 
 
@@ -99,8 +102,9 @@ def evaluate(x, Y, harmful, expected, rng, n_boot=N_BOOT, x_true=None, noise_sd=
     if len(D) < 3:
         return dict(out, result="UNCLEAR") if n_boot else out, F, D
     dd, dc = np.array(list(D.values())).T
-    out.update(spread_ratio=spread_ratio(D), share_c_bigger=share_c_bigger(D), robust_sd_dc=robust_sd(dc),
-               robust_sd_dd=robust_sd(dd), sd_ratio=float(np.std(dc, ddof=1) / max(np.std(dd, ddof=1), 1e-9)))
+    out.update(spread_ratio=spread_ratio(D), share_c_bigger=share_c_bigger(D), typical_dc=typical_change(dc),
+               typical_dd=typical_change(dd), mean_dc=float(dc.mean()), mean_dd=float(dd.mean()),
+               sd_ratio=float(np.std(dc, ddof=1) / max(np.std(dd, ddof=1), 1e-9)))
     if not n_boot:
         return out, F, D
     assert x_true is not None and noise_sd is not None, "the verdict needs both raters (for the noise control)"
@@ -109,10 +113,11 @@ def evaluate(x, Y, harmful, expected, rng, n_boot=N_BOOT, x_true=None, noise_sd=
         idx = rng.integers(0, len(x), len(x))
         boot.append(spread_ratio(changes(fit_all(x, Y, harmful, idx), keep=set(D))))
     out.update(boot_p2_5=float(np.percentile(boot, 2.5)), boot_p97_5=float(np.percentile(boot, 97.5)))
-    out["control_pass_rate"] = noise_control(F, D, x_true, noise_sd, harmful, rng, n=n_worlds)
-    out["power_threshold_only"] = noise_control(F, D, x_true, noise_sd, harmful, rng, threshold_only=True, n=n_worlds)
+    needed = 2 / 3 * len(expected)
+    out["control_pass_rate"] = noise_control(F, D, x_true, noise_sd, harmful, needed, rng, n=n_worlds)
+    out["power_threshold_only"] = noise_control(F, D, x_true, noise_sd, harmful, needed, rng, threshold_only=True, n=n_worlds)
     passed = (out["spread_ratio"] >= 2 and out["boot_p2_5"] >= 1 and out["share_c_bigger"] >= 2 / 3
               and out["control_pass_rate"] < MAX_CONTROL_PASS)
-    failed = out["spread_ratio"] < 1 and out["boot_p97_5"] < 2
+    failed = out["spread_ratio"] < 1 and out["boot_p97_5"] < 2 and out["share_c_bigger"] <= 1 / 2
     out["result"] = "UNCLEAR" if not out["valid"] else "PASS" if passed else "FAIL" if failed else "UNCLEAR"
     return out, F, D

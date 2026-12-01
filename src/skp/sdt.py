@@ -23,9 +23,9 @@ def dprime_c(k_hit, n_harm, k_fa, n_harmless):
     return float(zh - zf), float(-(zh + zf) / 2)
 
 
-def fit_curve(x, k, n=1, prior_sd_b=2.0):
+def fit_curve(x, k, n=1, prior_sd_b=1.0):
     """probit fit of k refusals out of n answers per prompt (n=1: one greedy answer), maximum likelihood with a mild
-    normal prior on the steepness b (sd 2 per harm point). The prior keeps b finite and sensible when a model's refusals
+    normal prior on the steepness b (sd 1 per harm point). The prior keeps b finite and sensible when a model's refusals
     change only among prompts with nearly the same harm score; with hundreds of informative prompts it does nothing.
     Returns (a, b)."""
     x, k = np.asarray(x, float) - CENTRE, np.asarray(k, float)

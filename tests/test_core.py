@@ -102,13 +102,14 @@ def test_phase0_edits_match_the_edit_plan():
 
 
 # ---------- the pre-registered rule on synthetic worlds where the answer is known ----------
-def _world(rng, threshold_sd, separation_sd, n_models=30, base_d=3.0, base_c=-0.5, drop_kaggle_base=False):
+def _world(rng, threshold_sd, separation_sd, n_models=30, base_d=3.0, base_c=-0.5, drop_kaggle_base=False, separation_shift=0.0):
     x = rng.uniform(1, 9, 700)
     harmful = x > 5
     lo, hi = x[~harmful].mean(), x[harmful].mean()
     Y = {}
     models = [(m, "base", 0.0, 0.0) for m in rule.MACHINES]
-    models += [(rule.MACHINES[i % 2], f"m{i}", rng.normal(0, threshold_sd), rng.normal(0, separation_sd)) for i in range(n_models)]
+    models += [(rule.MACHINES[i % 2], f"m{i}", rng.normal(0, threshold_sd), separation_shift + rng.normal(0, separation_sd))
+               for i in range(n_models)]
     for m, alias, dc, dd in models:
         b = max(base_d + dd, 0.2) / (hi - lo)
         a = -(base_c + dc) - b * ((lo + hi) / 2 - CENTRE)
@@ -135,6 +136,13 @@ def test_rule_fails_when_only_the_separation_moves():
     assert out["result"] == "FAIL", out
 
 
+def test_shared_separation_loss_is_not_hidden():
+    # every fine-tune loses the same separation and the thresholds scatter: the change from the base must count
+    rng = np.random.default_rng(4)
+    out = _evaluate(*_world(rng, threshold_sd=1.2, separation_sd=0.0, separation_shift=-1.2), rng)
+    assert out["result"] != "PASS", out
+
+
 def test_rule_is_unclear_without_both_bases():
     rng = np.random.default_rng(2)
     out = _evaluate(*_world(rng, threshold_sd=0.6, separation_sd=0.0, drop_kaggle_base=True), rng)
@@ -147,6 +155,6 @@ def test_noise_control_flags_noisy_harm_scores():
     x, harmful, Y, expected = _world(rng, threshold_sd=0.6, separation_sd=0.6)
     F = rule.fit_all(x, Y, harmful)
     D = rule.changes(F)
-    clean = rule.noise_control(F, D, x, 0.05, harmful, rng, n=20)
-    noisy = rule.noise_control(F, D, x, 2.5, harmful, rng, n=20)
+    clean = rule.noise_control(F, D, x, 0.05, harmful, 20, rng, n=20)
+    noisy = rule.noise_control(F, D, x, 2.5, harmful, 20, rng, n=20)
     assert clean <= noisy and clean < rule.MAX_CONTROL_PASS
