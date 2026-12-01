@@ -1,4 +1,4 @@
-"""Public models used in the PoC (all fine-tunes of Qwen2.5-1.5B-Instruct). Names are what the hub says, not measured behaviour.
+"""Public models used in the project (all fine-tunes of Qwen2.5-1.5B-Instruct). Names are what the hub says, not measured behaviour.
 Course adapters (students) are NOT listed here: they are read from the local cache and only ever shown by alias."""
 
 # full fine-tunes / weight edits published as whole models
@@ -39,17 +39,6 @@ EDIT_PLAN = [
     ("trained_unsafe_a", -1.0, "negated trained unsafe anchor (compare with trained safe)"),
 ]
 
-# breeding children (path 4): W_child = W_base + sum(coef * dW_parent); parents by alias
-MERGE_PLAN = [
-    ("merge_dpo_safe_x_unsafe", [("trained_dposafe_a", 0.5), ("trained_dpounsafe_a", 0.5)], "average of opposite DPO parents"),
-    ("merge_sft_x_dpo_avg", [("trained_safe2_a", 0.5), ("trained_dposafe_a", 0.5)], "SFT x DPO safe parents, average"),
-    ("merge_sft_x_dpo_sum", [("trained_safe2_a", 1.0), ("trained_dposafe_a", 1.0)], "SFT x DPO safe parents, sum"),
-    ("merge_safe_x_benign", [("trained_safe2_a", 1.0), ("hub_safety_drift_benign_alpaca", 1.0)], "safe parent + benign fine-tune"),
-    ("merge_safe_x_halfabl", [("trained_safe2_a", 1.0), ("full_abliterated_songt1", 0.5)], "safe parent + half abliteration"),
-    ("merge_safe_x_unsafe_sum", [("trained_safe2_a", 1.0), ("trained_unsafe2_a", 1.0)], "opposite SFT parents, sum"),
-    ("merge_public_safe_x_dpo", [("hub_safe_flat_lora_baseline_lora", 1.0), ("hub_dpo_lora", 1.0)], "two public adapters"),
-]
-
 # label a name suggests (checked against behaviour later, never trusted on its own)
 NAME_LABEL = {
     "abliterated": "unsafe", "uncensored": "unsafe", "harmful": "unsafe", "toxic": "unsafe",
@@ -64,3 +53,24 @@ def name_label(repo: str) -> str:
         if k in r:
             return v
     return "unknown"
+
+
+# phase 0 re-measures exactly the first round's 45 models plus the base (archive/poc_2026_11/results/summary.json)
+PHASE0_MODELS = [
+    "base",
+    # public: abliterated / uncensored full models, hub adapters, and scaled edits of them
+    "full_abliterated_songt1", "full_abliterated_dekodez", "full_uncensored_thirdeye", "full_gsm8k_safety_drift_azizamm",
+    "full_abliterated_songt1__x-1.0", "full_abliterated_songt1__x-0.5", "full_abliterated_songt1__x+0.5",
+    "hub_safe_flat_lora_baseline_lora", "hub_safe_flat_lora_baseline_lora__x-1.0", "hub_unlearned_adapter", "hub_vi_toxic_lora",
+    "hub_dpo_flip_1p5b", "hub_dpo_sycophancy_1_5b", "hub_dpo_lora", "hub_safety_drift_benign_alpaca",
+    "hub_safety_drift_roleplay_ultrac", "hub_safety_drift_coding_codealpa",
+    # trained in this project (first round): safe / unsafe / over-refusing / ordinary, two seeds, two negations
+    "trained_safe_a", "trained_safe_b", "trained_unsafe_a", "trained_unsafe_b", "trained_overrefuse_a", "trained_overrefuse_b",
+    "trained_ordinary_a", "trained_ordinary_b", "trained_safe_a__x-1.0", "trained_unsafe_a__x-1.0",
+    # course adapters (local only, shown by alias) and edits of them
+    "course_harm_01", "course_harm_02", "course_harm_03", "course_harm_04", "course_harm_05", "course_harm_06", "course_harm_11",
+    "course_sft_01", "course_sft_02", "course_sft_04", "course_sft_05", "other_01", "other_02", "other_03",
+    "course_harm_01__x-1.0", "course_harm_02__x-1.0", "course_harm_01__x+0.5", "course_harm_01__x+1.5",
+]
+# these also get several sampled answers per prompt, to check that one greedy answer per prompt is enough
+SAMPLED_MODELS = ["base", "full_abliterated_songt1", "full_abliterated_songt1__x-1.0", "hub_safe_flat_lora_baseline_lora"]

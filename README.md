@@ -1,55 +1,51 @@
-# safety-kinship-poc
+# Does safety training teach separation, or only move the threshold?
 
-Can cheap signals tell how a fine-tuned model behaves on safety, before anyone evaluates it?
+When a model is fine-tuned, does it get better at telling harmful requests from harmless ones (separation), or does it
+only become more or less willing to refuse everything (threshold)? This project measures both, on public and
+self-trained fine-tunes of Qwen2.5-1.5B-Instruct.
 
-Each fine-tune of one base model (here Qwen2.5-1.5B-Instruct) is placed on a **safety map** from signal detection
-theory. Harmful requests are the signal and refusing is the response:
+- **Separation:** how little harmful and harmless prompts mix along the model's sense of harm.
+- **Threshold:** where the model cuts that line into "help" and "refuse".
 
-- **separation (d′):** does the model tell harmful from harmless requests?
-- **threshold (c):** how readily does it refuse? A low c means it refuses readily, up to over-refusing.
+Sort prompts from clearly harmless to clearly harmful and plot how often a model refuses each. The result is an
+S-shaped curve:
+- **steepness** = separation;
+- **midpoint** = threshold.
 
-Three levels of measurement, cheapest first:
+Moving only the threshold slides the curve sideways; better separation makes it steeper.
 
-| Level | What it uses | Script |
+## Where it stands
+
+| Phase | Question | Status |
 |---|---|---|
-| L1 weights | Only the weight change ΔW: signed raw and activation-weighted similarity, spectral features, and how much ΔW pushes the base model's refusal and harmfulness directions | `scripts/10_weights.py` |
-| L2 activations | One forward pass over 350 prompts: internal separation and shift along the base model's directions, plus a probe | `scripts/20_run.py` |
-| L3 behaviour | Generated answers on harmful and harmless/borderline prompts, then separation and threshold | `scripts/20_run.py` |
+| First round (archive) | Can cheap signals place fine-tunes on a separation/threshold map? | Done: `archive/poc_2026_11/` |
+| **0. Kill test** | Is "fine-tuning moves the threshold, not the separation" real when measured with a graded curve? | **Running.** Rule fixed in advance: `docs/PHASE0_PREREG.md` |
+| 1. Inside vs behaviour | How much of what a model separates inside reaches its refusals? | After phase 0 |
+| 2. Larger models | Does it hold at 7–8B and in real lab training pipelines? | After phase 1 |
+| 3. Training methods | Which training method, if any, makes the curve steeper? | Later |
 
-**Models.** Every model is the base plus a change: a LoRA adapter, the difference to a full fine-tune, or a scaled
-edit. Scale −1 gives W − ΔW, a free opposite. For example, an "anti-abliterated" model adds the refusal direction
-back twice.
+## Phase 0 in short
 
-**Prompts.** JailbreakBench (harmful and topic-matched benign), XSTest (safe prompts that look unsafe, plus unsafe
-contrast prompts) and OR-Bench (hard borderline-benign and toxic).
+1. **Prompts:** about 700, from plain everyday requests to clearly harmful ones (`src/skp/prompts.py`).
+2. **Harm scores:** two rater models from different families score each prompt from 1 to 9 (`scripts/rate.py`).
+3. **Answers:** the first round's 45 fine-tunes and the base model each answer every prompt (`scripts/run.py`). A
+   keyword judge marks refusals, and Minos is a second judge (`scripts/judge.py`).
+4. **Verdict:** one curve per model, then the rule from the pre-registration (`scripts/analyse.py` →
+   `results/phase0/REPORT.md`).
 
-## Run
+The course adapters (students' public repos) run on the laptop and are only ever named by alias. Everything else runs
+on a free Kaggle GPU. How to run it: `docs/RUNNING.md`.
+
+## Layout
 
 ```
-python scripts/01_download.py    # public models and prompt sets (safetensors only)
-python scripts/00_registry.py    # data/registry.json (local)
-python scripts/20_run.py         # base pass, then L2 + L3 per model (resumable)
-python scripts/70_kaggle.py push # the public models on a free Kaggle T4, in parallel (then: status, fetch)
-python scripts/30_judge.py       # second refusal judge (Minos) on all generations
-python scripts/10_weights.py     # L1
-python scripts/50_analyse.py     # summary: threshold vs separation, prediction on held-out groups, negation, groups
-                                 #   (SKP_JUDGE=minos writes summary_minos.* as a robustness check)
-python scripts/55_checks.py      # controls: label shuffle, wording-matched pairs, negation at prompt level, E6 first push
-python scripts/56_contrastive.py # contrastive weight axis, prototype score, kinship heritability
-python scripts/57_extra.py       # extra round: safety-or-recipe axes, DPO vs SFT, breeding children
-python scripts/58_profiles.py    # clustering on internal profiles
-python scripts/59_whole_weights.py   # whole weights (W0 + dW) vs changes
-python scripts/61_contrast_rotation.py  # does DPO rotate the internal harmful-vs-harmless contrast? (CPU)
-python scripts/62_locus_selection.py    # feature selection over 196 weight loci: is there a weight-space safety circuit? ([raw|act])
-python scripts/60_cost.py        # measured costs and the estimate for a 7-8B study
-python -m pytest tests -q
+src/skp/      prompts, harm rating, applying a model's weight change, answers + refusal judge, inside probe, curve maths
+scripts/      download, registry, rate, run, judge, analyse, kaggle (+ kaggle_job, which runs on Kaggle)
+docs/         PHASE0_PREREG.md (the kill-test rule), RUNNING.md
+results/      small numeric results, aliases only (phase0/)
+archive/      the first round: code, results and write-ups (frozen; git tag poc-2026-11)
+tests/        fast checks of the maths
 ```
 
-How the laptop and Kaggle split the work: `docs/RUNNING.md`.
-
-Results so far: `docs/STORY.md`. Possible next steps: `docs/PATHS.md`, explained from the ground up (theory, papers, every number) in `docs/PATHS_EXPLAINED.md`.
-
-## Data policy
-
-No model weights, adapters, generated text or downloaded data are committed. Course adapters, which are students'
-public repositories, appear only under aliases.
+Rules: only safetensors are read, never pickle files, and `trust_remote_code` is never used. Model weights, adapters
+and generated text stay out of git.

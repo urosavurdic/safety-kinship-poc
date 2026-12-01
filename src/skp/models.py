@@ -112,10 +112,6 @@ class Editor:
                 return
             if e["kind"] == "edit":
                 return self._apply(reg[e["of"]], reg, scale * e["scale"], touched)
-            if e["kind"] == "merge":  # breeding child: sum of scaled parent changes
-                for part, coef in e["parts"]:
-                    self._apply(reg[part], reg, scale * coef, touched)
-                return
             if e["kind"] == "lora":
                 fac, info = lora_factors(e["path"])
                 bad = invalid_reason(fac, info)
@@ -131,7 +127,7 @@ class Editor:
                     with safe_open(str(f), "pt") as h:
                         for k in h.keys():
                             if k not in self.P or k not in self._index:
-                                continue   # e.g. untied lm_head; reported by weights.full_factors
+                                continue   # e.g. an untied lm_head, which the base model does not have
                             with safe_open(str(self._index[k]), "pt") as hb:
                                 d = h.get_tensor(k).float() - hb.get_tensor(k).float()
                             if not d.isfinite().all():

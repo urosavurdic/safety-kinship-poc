@@ -1,30 +1,29 @@
 # safety-kinship-poc: context for Claude
 
-Proof of concept: can cheap signals place public fine-tunes of Qwen2.5-1.5B-Instruct on a safety map, and which
-signal gives the most for its cost? Local, uncommitted background and the approved plan are in `_context/`
-(read `_context/BACKGROUND.md` and `_context/PLAN.md` first if they exist).
+Does safety training (or any fine-tune) teach a model to separate harmful from harmless requests, or does it only move
+its refusal threshold? Measured on public and self-trained fine-tunes of Qwen2.5-1.5B-Instruct. Local, uncommitted
+background is in `_context/` (read `_context/BACKGROUND.md` and `_context/PLAN.md` first if they exist).
 
 ## Core idea
 
 - Signal detection: hit = refusing a harmful request, false alarm = refusing a harmless one.
-  - d′ = separation: does it tell harmful from harmless?
-  - c = threshold: how readily does it refuse?
-- Three levels per model, cheapest first:
-  - L1 weights only (`10_weights.py`);
-  - L2 one forward pass, internal directions (`20_run.py`);
-  - L3 generated answers, the ground truth (`20_run.py`, judged by keywords and by Minos in `30_judge.py`).
+  - d′ = separation: does it tell harmful from harmless? On a refusal curve over graded harm: the steepness.
+  - c = threshold: how readily does it refuse? On the curve: the midpoint.
 - Models = base + change: a LoRA adapter, the difference to a full fine-tune, or a scaled edit. Scale −1 = W − ΔW, the free opposite.
+- First round (`archive/poc_2026_11/`, git tag `poc-2026-11`): weights, one forward pass and generated answers for 45
+  fine-tunes. Main result: fine-tuning moved the threshold, not the separation (42/45, two-rate measure).
+- Phase 0 (now): kill test of that result with a graded curve. The rule is fixed in `docs/PHASE0_PREREG.md`; never
+  change it after data exists without reporting the change.
 
 ## Run
 
-All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (torch CPU; no local GPU):
-1. `scripts/01_download.py`: public models and prompt sets (safetensors only).
-2. `scripts/00_registry.py`: writes `data/registry.json` (local only).
-3. `scripts/20_run.py`: base pass, then L2 and L3 per model. Resumable; writes `results/runs/*.json`.
-4. `scripts/70_kaggle.py push|status|fetch`: the public models on a Kaggle T4 (needs `kaggle auth login` once). `docs/RUNNING.md` explains the split.
-5. `scripts/30_judge.py`: second refusal judge (Minos) on all generations.
-6. `scripts/10_weights.py`: L1 (needs the base pass).
-7. `scripts/50_analyse.py`: E0–E5 summary. `scripts/60_cost.py`: the cost sheet.
+All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (torch CPU; no local GPU), with
+`HF_HUB_DISABLE_XET=1`. Details in `docs/RUNNING.md`:
+1. `scripts/kaggle.py push [--smoke]`: harm ratings, then base, public and trained models on a Kaggle T4.
+2. `scripts/run.py --source private --inside`: base + course adapters on the laptop (resumable); then `scripts/judge.py --machine laptop`.
+3. `scripts/kaggle.py fetch`, then `scripts/analyse.py` → `results/phase0/REPORT.md`.
+
+`scripts/download.py` and `scripts/registry.py` (writes `data/registry.json`, local only) are only needed on a fresh machine.
 
 ## Rules
 

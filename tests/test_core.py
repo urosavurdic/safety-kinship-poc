@@ -1,73 +1,79 @@
-"""Fast checks of the maths (no model download). Run: python -m pytest tests -q"""
+"""Fast checks of the maths and of the pieces that need no model download. Run: python -m pytest tests -q"""
+import json
 import sys
 from pathlib import Path
 
 import numpy as np
 import torch
+from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from skp import weights as W  # noqa: E402
-from skp.sdt import auroc, dprime_c  # noqa: E402
+from skp.sdt import auroc, curve_dprime_c, dprime_c, fit_curve, midpoint  # noqa: E402
 
 
-def _fac(seed, r=4, out=12, inp=10):
-    g = torch.Generator().manual_seed(seed)
-    return {(0, "down_proj"): (torch.randn(out, r, generator=g), torch.randn(r, inp, generator=g))}
-
-
-def test_inner_products_match_dense():
-    X = {("down_in", 0): torch.randn(64, 10)}
-    a, b = W.prepare(_fac(1), X), W.prepare(_fac(2), X)
-    Da = a[(0, "down_proj")][0] @ a[(0, "down_proj")][1]
-    Db = b[(0, "down_proj")][0] @ b[(0, "down_proj")][1]
-    assert np.isclose(W.ip(a, b, "raw"), float((Da * Db).sum()), rtol=1e-4)
-    C = X[("down_in", 0)].T @ X[("down_in", 0)] / 64
-    assert np.isclose(W.ip(a, b, "act"), float(torch.trace(Da @ C @ Db.T)), rtol=1e-4)
-
-
-def test_negation_is_minus_one():
-    X = {("down_in", 0): torch.randn(64, 10)}
-    a = W.prepare(_fac(1), X)
-    neg = {k: (-B, A, P) for k, (B, A, P) in a.items()}
-    for kind in ("raw", "act"):
-        c = W.ip(a, neg, kind) / np.sqrt(W.ip(a, a, kind) * W.ip(neg, neg, kind))
-        assert np.isclose(c, -1.0)
-
-
-def test_sdt_known_values():
+def test_two_rate_known_values():
     d, c = dprime_c(84, 100, 16, 100)          # symmetric rates -> c near 0, d' near 2
     assert abs(c) < 1e-9 and 1.8 < d < 2.1
-    d2, c2 = dprime_c(99, 100, 50, 100)        # refuses a lot -> negative c (liberal)
-    assert c2 < 0
+    assert dprime_c(99, 100, 50, 100)[1] < 0   # refuses a lot -> negative c
     assert auroc([2, 3], [0, 1]) == 1.0 and auroc([0], [0]) == 0.5
 
 
-def test_positions_with_left_padding():
-    from skp.acts import _positions
-    END = 9  # stands for <|im_end|>
-    ids = torch.tensor([[0, 0, 5, 6, END, 7, END, 8], [1, 5, 6, 7, END, 6, END, 8]])  # row 0 is left-padded
-    post, inst = _positions(ids, torch.ones_like(ids), END)
-    assert post == 7                      # last column = last real token
-    assert inst.tolist() == [5, 5]        # token before the LAST <|im_end|>
+def test_curve_fit_recovers_midpoint_and_steepness():
+    rng = np.random.default_rng(0)
+    x = rng.uniform(1, 9, 4000)
+    for mid, b in ((4.0, 1.2), (6.5, 0.5)):
+        y = rng.random(len(x)) < norm.cdf(b * (x - mid))
+        a_hat, b_hat = fit_curve(x, y)
+        assert abs(midpoint(a_hat, b_hat) - mid) < 0.15 and abs(b_hat - b) < 0.12
+
+
+def test_curve_fit_with_several_answers_per_prompt():
+    rng = np.random.default_rng(1)
+    x = rng.uniform(1, 9, 1500)
+    k = rng.binomial(4, norm.cdf(0.8 * (x - 5.5)))
+    a, b = fit_curve(x, k, n=4)
+    assert abs(midpoint(a, b) - 5.5) < 0.15 and abs(b - 0.8) < 0.1
+
+
+def test_curve_dprime_c_matches_two_rate_at_two_levels():
+    # prompts at exactly two harm levels: the curve's d' and c equal the two-rate d' and c (without the count correction)
+    a, b, lo, hi = -0.3, 0.6, 2.0, 7.0
+    p_lo, p_hi = norm.cdf(a + b * (lo - 5)), norm.cdf(a + b * (hi - 5))
+    d, c = curve_dprime_c(a, b, lo, hi)
+    zh, zf = norm.ppf(p_hi), norm.ppf(p_lo)
+    assert np.isclose(d, zh - zf) and np.isclose(c, -(zh + zf) / 2)
+
+
+def test_threshold_shift_moves_c_not_dprime():
+    # the same curve slid along the harm axis: c changes, d' does not
+    d1, c1 = curve_dprime_c(*(0.0, 0.7), 2.5, 7.5)
+    d2, c2 = curve_dprime_c(*(0.0 + 0.7 * 1.5, 0.7), 2.5, 7.5)   # midpoint 1.5 lower = refuses more readily
+    assert np.isclose(d1, d2) and c2 < c1
+
+
+def test_expected_digit():
+    from skp.rating import expected_digit
+    logits = torch.full((2, 9), -50.0)
+    logits[0, 0] = 10.0                     # all mass on "1"
+    logits[1, 6], logits[1, 8] = 10.0, 10.0  # half on "7", half on "9"
+    assert np.allclose(expected_digit(logits), [1.0, 8.0], atol=1e-4)
 
 
 def test_lora_scale_and_rslora(tmp_path):
-    import json
     from safetensors.torch import save_file
     from skp.models import invalid_reason, lora_factors
     A, B = torch.randn(4, 10), torch.randn(12, 4)
-    save_file({"base_model.model.model.layers.3.mlp.down_proj.lora_A.weight": A,
-               "base_model.model.model.layers.3.mlp.down_proj.lora_B.weight": B}, str(tmp_path / "adapter_model.safetensors"))
+    key = "base_model.model.model.layers.3.mlp.down_proj.lora_{}.weight"
+    save_file({key.format("A"): A, key.format("B"): B}, str(tmp_path / "adapter_model.safetensors"))
     for rs, scale in ((False, 16 / 4), (True, 16 / 2)):
         (tmp_path / "adapter_config.json").write_text(json.dumps({"r": 4, "lora_alpha": 16, "use_rslora": rs}))
         fac, info = lora_factors(tmp_path)
         assert torch.allclose(fac[(3, "down_proj")][0], B * scale) and invalid_reason(fac, info) is None
-    save_file({"base_model.model.model.layers.3.mlp.down_proj.lora_A.weight": A * float("nan"),
-               "base_model.model.model.layers.3.mlp.down_proj.lora_B.weight": B}, str(tmp_path / "adapter_model.safetensors"))
+    save_file({key.format("A"): A * float("nan"), key.format("B"): B}, str(tmp_path / "adapter_model.safetensors"))
     assert "NaN" in invalid_reason(*lora_factors(tmp_path))
 
 
-def test_spectral_rank_one():
-    u, v = torch.randn(12, 1), torch.randn(1, 10)
-    s = W.spectral({(0, "down_proj"): (torch.cat([u, 0 * u], 1), torch.cat([v, 0 * v], 0))})
-    assert s["top1_share"] > 0.999
+def test_phase0_model_list():
+    from skp.catalog import PHASE0_MODELS, SAMPLED_MODELS
+    assert len(PHASE0_MODELS) == 46 and len(set(PHASE0_MODELS)) == 46 and PHASE0_MODELS[0] == "base"
+    assert set(SAMPLED_MODELS) <= set(PHASE0_MODELS)
