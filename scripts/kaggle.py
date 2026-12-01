@@ -7,6 +7,7 @@
 Uploaded: src/, scripts/, data/prompts_graded.json and the checksums of this project's trained adapters. The adapters
 themselves are not uploaded: the job reads them from the earlier training job's output on Kaggle (skp-train) and
 checks them against these checksums. Never uploaded: course adapters, data/registry.json, generated text."""
+import argparse
 import hashlib
 import json
 import os
@@ -18,7 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from skp.config import DATA, OUT  # noqa: E402
+from skp import prompts  # noqa: E402
+from skp.config import DATA, RESULTS  # noqa: E402
 
 KG = shutil.which("kaggle") or str(Path(os.environ.get("APPDATA", "")) / "Python" / "Python311" / "Scripts" / "kaggle.exe")
 WORK = DATA / "kaggle"
@@ -54,13 +56,14 @@ def sha256(f):
 def push(smoke):
     user = username()
     ds, kern = WORK / "bundle", WORK / "kernel"
-    shutil.rmtree(WORK / "bundle", ignore_errors=True)
-    shutil.rmtree(WORK / "kernel", ignore_errors=True)
+    shutil.rmtree(ds, ignore_errors=True)
+    shutil.rmtree(kern, ignore_errors=True)
     ds.mkdir(parents=True)
     kern.mkdir(parents=True)
     for d in ("src", "scripts"):
         shutil.copytree(ROOT / d, ds / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copy(DATA / "prompts_graded.json", ds / "prompts_graded.json")
+    prompts.build()   # makes data/prompts_graded.json on a fresh machine; both machines must use this one file
+    shutil.copy(prompts.FILE, ds / "prompts_graded.json")
     hashes = {f.parent.name: sha256(f) for f in sorted((DATA / "trained").glob("trained_*/adapter_model.safetensors"))}
     (ds / "trained_sha256.json").write_text(json.dumps(hashes, indent=1))
     (ds / "job.json").write_text(json.dumps(dict(smoke=smoke)))
@@ -88,20 +91,23 @@ def status(smoke):
 
 
 def fetch(smoke):
+    name = "phase0_smoke" if smoke else "phase0"
     out = WORK / f"out_{kernel(smoke)}"
     out.mkdir(parents=True, exist_ok=True)
     print(kg("kernels", "output", f"{username()}/{kernel(smoke)}", "-p", str(out), check=False))
     if any(out.rglob("*.kaggle-partial")):
         sys.exit("Download incomplete: run fetch again (it resumes).")
-    dest = OUT if not smoke else OUT.parent / "phase0_smoke"
-    src = next(out.rglob("phase0"), None)
+    src = next(out.rglob(name), None)   # results/<name>: harm scores, runs/kaggle, minos/kaggle
     if src:
-        shutil.copytree(src, dest, dirs_exist_ok=True)   # harm scores, runs/kaggle, minos/kaggle, the job log
-    for g in out.rglob("gens/kaggle"):
-        shutil.copytree(g, DATA / ("phase0_smoke" if smoke else "phase0") / "gens" / "kaggle", dirs_exist_ok=True)
-    print("copied into", dest)
+        shutil.copytree(src, RESULTS / name, dirs_exist_ok=True)
+    if (out / "gens" / "kaggle").is_dir():
+        shutil.copytree(out / "gens" / "kaggle", DATA / name / "gens" / "kaggle", dirs_exist_ok=True)
+    print("copied into", RESULTS / name)
 
 
 if __name__ == "__main__":
-    cmd, smoke = (sys.argv[1] if len(sys.argv) > 1 else "status"), "--smoke" in sys.argv
-    {"push": push, "status": status, "fetch": fetch}[cmd](smoke)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("command", choices=["push", "status", "fetch"])
+    ap.add_argument("--smoke", action="store_true", help="the tiny pipeline check (its own Kaggle kernel and folders)")
+    a = ap.parse_args()
+    {"push": push, "status": status, "fetch": fetch}[a.command](a.smoke)

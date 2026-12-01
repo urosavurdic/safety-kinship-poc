@@ -38,7 +38,7 @@ def get(api, repo, log):
 def main():
     from huggingface_hub import HfApi
     api, log = HfApi(), json.loads(LOG.read_text()) if LOG.exists() else {}
-    repos = FULL_MODELS[:1] + HUB_ADAPTERS[1:2] if SMOKE else FULL_MODELS + HUB_ADAPTERS
+    repos = FULL_MODELS[:1] + HUB_ADAPTERS[:1] if SMOKE else FULL_MODELS + HUB_ADAPTERS
     for r in repos:
         get(api, r, log)
 

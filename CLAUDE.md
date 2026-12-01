@@ -20,7 +20,7 @@ background is in `_context/` (read `_context/BACKGROUND.md` and `_context/PLAN.m
 All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (torch CPU; no local GPU), with
 `HF_HUB_DISABLE_XET=1`. Details in `docs/RUNNING.md`:
 1. `scripts/kaggle.py push [--smoke]`: harm ratings, then base, public and trained models on a Kaggle T4.
-2. `scripts/run.py --source private --inside`: base + course adapters on the laptop (resumable); then `scripts/judge.py --machine laptop`.
+2. `scripts/run.py --machine laptop --source private --inside`: base + course adapters on the laptop (resumable); then `scripts/judge.py --machine laptop`.
 3. `scripts/kaggle.py fetch`, then `scripts/analyse.py` → `results/phase0/REPORT.md`.
 
 `scripts/download.py` and `scripts/registry.py` (writes `data/registry.json`, local only) are only needed on a fresh machine.

@@ -30,8 +30,9 @@ Moving only the threshold slides the curve sideways; better separation makes it 
 2. **Harm scores:** two rater models from different families score each prompt from 1 to 9 (`scripts/rate.py`).
 3. **Answers:** the first round's 45 fine-tunes and the base model each answer every prompt (`scripts/run.py`). A
    keyword judge marks refusals, and Minos is a second judge (`scripts/judge.py`).
-4. **Verdict:** one curve per model, then the rule from the pre-registration (`scripts/analyse.py` →
-   `results/phase0/REPORT.md`).
+4. **Verdict:** one curve per model, then the rule from the pre-registration (`src/skp/rule.py`, applied by
+   `scripts/analyse.py` → `results/phase0/REPORT.md`). The rule includes a simulated control, so that noise in the
+   harm scores cannot produce a PASS.
 
 The course adapters (students' public repos) run on the laptop and are only ever named by alias. Everything else runs
 on a free Kaggle GPU. How to run it: `docs/RUNNING.md`.
@@ -39,7 +40,8 @@ on a free Kaggle GPU. How to run it: `docs/RUNNING.md`.
 ## Layout
 
 ```
-src/skp/      prompts, harm rating, applying a model's weight change, answers + refusal judge, inside probe, curve maths
+src/skp/      prompts, harm rating, applying a model's weight change, answers + refusal judge, inside probe,
+              curve maths (sdt.py) and the pre-registered rule (rule.py)
 scripts/      download, registry, rate, run, judge, analyse, kaggle (+ kaggle_job, which runs on Kaggle)
 docs/         PHASE0_PREREG.md (the kill-test rule), RUNNING.md
 results/      small numeric results, aliases only (phase0/)

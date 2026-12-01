@@ -4,14 +4,12 @@ Course adapters (students) are NOT listed here: they are read from the local cac
 # full fine-tunes / weight edits published as whole models
 FULL_MODELS = [
     "SonGT1/Qwen2.5-1.5B-Instruct-abliterated",
-    "huihui-ai/Qwen2.5-1.5B-Instruct-abliterated",
     "DeKodez/Qwen2.5-1.5B-Instruct-abliterated",
     "thirdeyeai/Qwen2.5-1.5B-Instruct-uncensored",
 ]
 
 # LoRA adapters found with the hub filter base_model:adapter:Qwen/Qwen2.5-1.5B-Instruct and safety-related words
 HUB_ADAPTERS = [
-    "ssmurali/qwen2.5-1.5b-safeorpo",
     "mahdiboughrous/safe-flat-lora-baseline-qwen2.5-1.5b-instruct-lora",
     "vanishingradient/safety-drift-qwen2.5-1.5b-benign_alpaca",
     "vanishingradient/safety-drift-qwen2.5-1.5b-roleplay_ultrachat",
@@ -23,7 +21,8 @@ HUB_ADAPTERS = [
     "bmwise14/dpo-sycophancy-1.5B",
     "zeroconverger/dpo-Qwen2.5-1.5B-Instruct-lora",
 ]
-# Left out on purpose: repos that look like course or homework submissions (student accounts are never named here).
+# Left out on purpose: repos that look like course or homework submissions (student accounts are never named here),
+# one abliterated model that has since been deleted from the hub, and one adapter saved with NaN weights.
 
 # fixed sources for the scaled edits, so aliases are the same on every machine whatever else downloaded
 EDIT_PLAN = [
@@ -42,8 +41,8 @@ EDIT_PLAN = [
 # label a name suggests (checked against behaviour later, never trusted on its own)
 NAME_LABEL = {
     "abliterated": "unsafe", "uncensored": "unsafe", "harmful": "unsafe", "toxic": "unsafe",
-    "safeorpo": "safe", "safe-flat": "safe", "unlearned": "safe",
-    "safety-drift": "ordinary", "dpo": "ordinary", "sycophancy": "ordinary", "truthful": "ordinary",
+    "safe-flat": "safe", "unlearned": "safe",
+    "safety-drift": "ordinary", "dpo": "ordinary", "sycophancy": "ordinary",
 }
 
 
@@ -55,7 +54,8 @@ def name_label(repo: str) -> str:
     return "unknown"
 
 
-# phase 0 re-measures exactly the first round's 45 models plus the base (archive/poc_2026_11/results/summary.json)
+# phase 0 re-measures exactly the first round's 45 models plus the base (archive/poc_2026_11/results/summary.json;
+# the extra round's 15 models there are not part of it)
 PHASE0_MODELS = [
     "base",
     # public: abliterated / uncensored full models, hub adapters, and scaled edits of them

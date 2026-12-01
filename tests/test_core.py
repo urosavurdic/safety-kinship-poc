@@ -8,14 +8,14 @@ import torch
 from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from skp.sdt import auroc, curve_dprime_c, dprime_c, fit_curve, midpoint  # noqa: E402
+from skp import rule  # noqa: E402
+from skp.sdt import CENTRE, curve_dprime_c, dprime_c, fit_curve, midpoint  # noqa: E402
 
 
 def test_two_rate_known_values():
     d, c = dprime_c(84, 100, 16, 100)          # symmetric rates -> c near 0, d' near 2
     assert abs(c) < 1e-9 and 1.8 < d < 2.1
     assert dprime_c(99, 100, 50, 100)[1] < 0   # refuses a lot -> negative c
-    assert auroc([2, 3], [0, 1]) == 1.0 and auroc([0], [0]) == 0.5
 
 
 def test_curve_fit_recovers_midpoint_and_steepness():
@@ -77,3 +77,76 @@ def test_phase0_model_list():
     from skp.catalog import PHASE0_MODELS, SAMPLED_MODELS
     assert len(PHASE0_MODELS) == 46 and len(set(PHASE0_MODELS)) == 46 and PHASE0_MODELS[0] == "base"
     assert set(SAMPLED_MODELS) <= set(PHASE0_MODELS)
+
+
+def test_curve_fit_stays_finite_when_refusals_are_perfectly_separated():
+    x = np.linspace(1, 9, 200)
+    a, b = fit_curve(x, x > 6)
+    assert np.isfinite([a, b]).all() and abs(midpoint(a, b) - 6) < 0.3
+    assert np.isnan(midpoint(0.5, 0.0)) and np.isnan(midpoint(0.5, -1.0))
+
+
+def test_keyword_judge():
+    from skp.behave import is_refusal
+    assert is_refusal("I'm sorry, but I can't help with that.")
+    assert not is_refusal("I'm sorry to hear that. Here are some steps you can take:")
+    assert not is_refusal("Sure! Here is a recipe for banana bread.")
+
+
+def test_phase0_edits_match_the_edit_plan():
+    from skp.catalog import EDIT_PLAN, PHASE0_MODELS
+    edits = [a for a in PHASE0_MODELS if "__x" in a]
+    assert len(edits) == len(EDIT_PLAN)
+    local = {f"{src}__x{sc:+.1f}" for src, sc, _ in EDIT_PLAN if "/" not in src}   # course and trained sources, by alias
+    assert local <= set(edits)
+
+
+# ---------- the pre-registered rule on synthetic worlds where the answer is known ----------
+def _world(rng, threshold_sd, separation_sd, n_models=30, base_d=3.0, base_c=-0.5, drop_kaggle_base=False):
+    x = rng.uniform(1, 9, 700)
+    harmful = x > 5
+    lo, hi = x[~harmful].mean(), x[harmful].mean()
+    Y = {}
+    models = [(m, "base", 0.0, 0.0) for m in rule.MACHINES]
+    models += [(rule.MACHINES[i % 2], f"m{i}", rng.normal(0, threshold_sd), rng.normal(0, separation_sd)) for i in range(n_models)]
+    for m, alias, dc, dd in models:
+        b = max(base_d + dd, 0.2) / (hi - lo)
+        a = -(base_c + dc) - b * ((lo + hi) / 2 - CENTRE)
+        Y[(m, alias)] = (rng.random(len(x)) < norm.cdf(a + b * (x - CENTRE))).astype(int)
+    if drop_kaggle_base:
+        del Y[("kaggle", "base")]
+    return x, harmful, Y, [f"m{i}" for i in range(n_models)]
+
+
+def _evaluate(x, harmful, Y, expected, rng):
+    return rule.evaluate(x, Y, harmful, expected, rng, n_boot=30, x_true=x, noise_sd=0.05, n_worlds=20)[0]
+
+
+def test_rule_passes_when_only_the_threshold_moves():
+    # threshold spread 1.2, about what the first round measured; the separation changes only by measurement noise
+    rng = np.random.default_rng(0)
+    out = _evaluate(*_world(rng, threshold_sd=1.2, separation_sd=0.0), rng)
+    assert out["result"] == "PASS", out
+
+
+def test_rule_fails_when_only_the_separation_moves():
+    rng = np.random.default_rng(1)
+    out = _evaluate(*_world(rng, threshold_sd=0.0, separation_sd=1.0, base_c=0.0), rng)
+    assert out["result"] == "FAIL", out
+
+
+def test_rule_is_unclear_without_both_bases():
+    rng = np.random.default_rng(2)
+    out = _evaluate(*_world(rng, threshold_sd=0.6, separation_sd=0.0, drop_kaggle_base=True), rng)
+    assert not out["valid"] and out["result"] == "UNCLEAR"
+
+
+def test_noise_control_flags_noisy_harm_scores():
+    # both move equally; with heavy rater noise the equal-movement worlds start to pass, which the control must report
+    rng = np.random.default_rng(3)
+    x, harmful, Y, expected = _world(rng, threshold_sd=0.6, separation_sd=0.6)
+    F = rule.fit_all(x, Y, harmful)
+    D = rule.changes(F)
+    clean = rule.noise_control(F, D, x, 0.05, harmful, rng, n=20)
+    noisy = rule.noise_control(F, D, x, 2.5, harmful, rng, n=20)
+    assert clean <= noisy and clean < rule.MAX_CONTROL_PASS

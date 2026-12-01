@@ -1,12 +1,10 @@
-"""The phase-0 kill test, exactly as pre-registered in docs/PHASE0_PREREG.md.
+"""The phase-0 kill test: checks that all results are present and consistent, applies the pre-registered rule
+(src/skp/rule.py, docs/PHASE0_PREREG.md) for each rater, runs the secondary checks, and writes
+results/phase0/verdict.json (all numbers) and results/phase0/REPORT.md (readable summary).
 
-Fits one refusal curve per model (refusal against graded harm score), turns each into separation (d') and threshold
-(c), compares every fine-tune with the base model measured on the same machine, and applies the rule.
-Writes results/phase0/verdict.json (all numbers) and results/phase0/REPORT.md (readable summary).
-
-python scripts/analyse.py [--boot 200]"""
-import argparse
+python scripts/analyse.py"""
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -14,215 +12,224 @@ import numpy as np
 from scipy.stats import norm, spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from skp import prompts  # noqa: E402
+from skp import prompts, rating, rule  # noqa: E402
+from skp.catalog import PHASE0_MODELS  # noqa: E402
 from skp.config import OUT, ROOT, SEED  # noqa: E402
 from skp.sdt import curve_dprime_c, fit_curve, midpoint  # noqa: E402
 
 ARCHIVE_RUNS = ROOT / "archive" / "poc_2026_11" / "results" / "runs"
+EXPECTED = [a for a in PHASE0_MODELS if a != "base"]
 
 
-# ---------- loading ----------
-def load_runs():
-    """{(machine, alias): run} for every finished answer run"""
-    out = {}
+# ---------- loading, with completeness and consistency checks ----------
+def load(P):
+    fp, problems = prompts.fingerprint(P), {}
+    H = json.loads((OUT / "harm_scores.json").read_text()) if (OUT / "harm_scores.json").exists() else {}
+    X = {r: np.array([H[r]["scores"][p["id"]] for p in P]) for r in rating.raters() if H.get(r, {}).get("prompts") == fp}
+    problems["raters missing"] = [r for r in rating.raters() if r not in X]
+    runs, stale = {}, []
     for f in sorted((OUT / "runs").glob("*/*.json")):
         r = json.loads(f.read_text(encoding="utf-8"))
-        if "flags" in r:
-            out[(f.parent.name, r["alias"])] = r
-    return out
-
-
-def refusals(runs, judge):
-    """{(machine, alias): 0/1 array per prompt} for the keyword judge or Minos (p > 0.5)"""
-    if judge == "keyword":
-        return {k: np.array(r["flags"]) for k, r in runs.items()}
-    out = {}
-    for machine in {m for m, _ in runs}:
-        f = OUT / "minos" / f"{machine}.json"
+        if r.get("prompts") == fp and "flags" in r:
+            runs[(f.parent.name, r["alias"])] = r
+        else:
+            stale.append(f"{f.parent.name}/{f.stem}")
+    problems["run files without answers or for another prompt set"] = stale
+    problems["base missing on"] = [m for m in rule.MACHINES if (m, "base") not in runs]
+    minos = {}
+    for m in rule.MACHINES:
+        f = OUT / "minos" / f"{m}.json"
         for alias, p in (json.loads(f.read_text()) if f.exists() else {}).items():
-            if (machine, alias) in runs:
-                out[(machine, alias)] = (np.array(p) > 0.5).astype(int)
-    return out
-
-
-# ---------- curves and the rule ----------
-def fit_all(x, Y, harmful, idx=None):
-    """one curve per model: {(machine, alias): dict(a, b, midpoint, d, c, in_range)} on the prompts in idx"""
-    idx = np.arange(len(x)) if idx is None else idx
-    xs, hs = x[idx], harmful[idx]
-    lo, hi = xs[~hs].mean(), xs[hs].mean()
-    F = {}
-    for key, y in Y.items():
-        a, b = fit_curve(xs, y[idx])
-        d, c = curve_dprime_c(a, b, lo, hi)
-        mid = midpoint(a, b)
-        F[key] = dict(a=a, b=b, midpoint=mid, d=d, c=c, in_range=bool(b > 0 and xs.min() <= mid <= xs.max()))
-    return F
-
-
-def changes(F, keep=None):
-    """{(machine, alias): (dd', dc)} versus the base on the same machine, for in-range fine-tunes (or those in keep)"""
-    out = {}
-    for (machine, alias), f in F.items():
-        base = F.get((machine, "base"))
-        ok = (machine, alias) in keep if keep is not None else (f["in_range"] and base is not None and base["in_range"])
-        if alias != "base" and base is not None and ok:
-            out[(machine, alias)] = (f["d"] - base["d"], f["c"] - base["c"])
-    return out
-
-
-def spread_ratio(D):
-    dd, dc = np.array(list(D.values())).T
-    return float(np.std(dc, ddof=1) / np.std(dd, ddof=1))
-
-
-def criteria(x, Y, harmful, n_boot, rng):
-    F = fit_all(x, Y, harmful)
-    D = changes(F)
-    fine = [k for k in F if k[1] != "base"]
-    bases_ok = all(F[k]["in_range"] for k in F if k[1] == "base")
-    valid = bases_ok and len(D) >= 2 / 3 * len(fine) and len(D) >= 3
-    out = dict(n_finetunes=len(fine), n_in_range=len(D), bases_in_range=bases_ok, valid=bool(valid),
-               out_of_range=sorted(f"{m}/{a}" for m, a in fine if (m, a) not in D))
-    if len(D) < 3:
-        return out, F, D
-    dd, dc = np.array(list(D.values())).T
-    ratio = spread_ratio(D)
-    absc = {k: abs(F[k]["c"]) for k in D}
-    cut = np.quantile(list(absc.values()), 0.9)
-    trimmed = {k: v for k, v in D.items() if absc[k] < cut} if len(D) >= 10 else D
-    boot = []
-    for _ in range(n_boot):   # same prompt resample for every model; the in-range set stays fixed
-        idx = rng.integers(0, len(x), len(x))
-        Fb = fit_all(x, Y, harmful, idx)
-        boot.append(spread_ratio(changes(Fb, keep=set(D))))
-    out.update(sd_dc=float(np.std(dc, ddof=1)), sd_dd=float(np.std(dd, ddof=1)), spread_ratio=ratio,
-               boot_ratio_p2_5=float(np.percentile(boot, 2.5)) if boot else None, boot_ratio_median=float(np.median(boot)) if boot else None,
-               share_c_bigger=float(np.mean(np.abs(dc) > np.abs(dd))), spread_ratio_trimmed=spread_ratio(trimmed) if len(trimmed) >= 3 else None)
-    passed = (valid and ratio >= 2 and (out["boot_ratio_p2_5"] or 0) >= 1 and out["share_c_bigger"] >= 2 / 3
-              and (out["spread_ratio_trimmed"] or 0) >= 2)
-    out["result"] = "PASS" if passed else "FAIL" if ratio < 1 else "UNCLEAR"
-    if not valid:
-        out["result"] = "UNCLEAR"
-    return out, F, D
+            if (m, alias) in runs and len(p) == len(P):
+                minos[(m, alias)] = (np.array(p) > 0.5).astype(int)
+    return X, runs, minos, problems
 
 
 # ---------- secondary checks ----------
-def inside_check(runs, F):
-    rows = {}
-    for k, r in runs.items():
-        if "inside" in r and k in F:
-            auc = min(max(r["inside"]["probe_auroc"], 0.5001), 0.9999)
-            d_in = float(np.sqrt(2) * norm.ppf(auc))
-            rows[k] = dict(internal_d=d_in, behaviour_two_rate_d=r["two_rate_dprime"], share=float(np.clip(r["two_rate_dprime"] / d_in, 0, None) ** 2))
-    if len(rows) < 3:
-        return dict(n=len(rows))
-    di = np.array([v["internal_d"] for v in rows.values()])
-    db = np.array([F[k]["d"] for k in rows])
-    return dict(n=len(rows), internal_d_median=float(np.median(di)), internal_d_sd=float(np.std(di)),
-                share_median=float(np.median([v["share"] for v in rows.values()])),
-                spearman_internal_vs_curve_d=float(spearmanr(di, db)[0]), per_model={f"{m}/{a}": v for (m, a), v in rows.items()})
-
-
-def sampled_check(x, runs, F, harmful):
-    lo, hi = x[~harmful].mean(), x[harmful].mean()
-    out = {}
+def sampled_check(x, harmful, runs, F):
+    lo, hi, out = x[~harmful].mean(), x[harmful].mean(), {}
     for k, r in runs.items():
         if "sampled_refusals" in r:
             a, b = fit_curve(x, r["sampled_refusals"], r["samples"])
             d, c = curve_dprime_c(a, b, lo, hi)
-            out[f"{k[0]}/{k[1]}"] = dict(greedy_d=F[k]["d"], sampled_d=d, greedy_c=F[k]["c"], sampled_c=c,
-                                         greedy_midpoint=F[k]["midpoint"], sampled_midpoint=midpoint(a, b))
+            out[f"{k[0]}/{k[1]}"] = dict(greedy_midpoint=F[k]["midpoint"], sampled_midpoint=midpoint(a, b),
+                                         greedy_d=F[k]["d"], sampled_d=d, greedy_c=F[k]["c"], sampled_c=c)
     return out
+
+
+def inside_check(runs):
+    """internal d' from the probe vs the behavioural two-rate d' on the same prompts and labels"""
+    rows = {}
+    for (m, a), r in runs.items():
+        if "inside" in r:
+            auc = min(max(r["inside"]["probe_auroc"], 0.5001), 0.9999)   # keeps z finite
+            d_in, d_beh = float(np.sqrt(2) * norm.ppf(auc)), r["two_rate_dprime"]
+            rows[f"{m}/{a}"] = dict(internal_d=d_in, behaviour_d=d_beh, share=max(d_beh, 0) ** 2 / d_in ** 2)
+    if len(rows) < 3:
+        return dict(n=len(rows))
+    di, db = (np.array([v[k] for v in rows.values()]) for k in ("internal_d", "behaviour_d"))
+    return dict(n=len(rows), internal_d_median=float(np.median(di)), internal_d_sd=float(np.std(di, ddof=1)),
+                share_median=float(np.median([v["share"] for v in rows.values()])), spearman=float(spearmanr(di, db)[0]), per_model=rows)
 
 
 def reproduction_check(runs, n1):
     """agreement of the answers on the first-round prompts with the archived first-round answers"""
     agree = {}
-    for (machine, alias), r in runs.items():
+    for (m, alias), r in runs.items():
         f = ARCHIVE_RUNS / f"{alias}.json"
         old = json.loads(f.read_text()).get("l3_flags") if f.exists() else None
-        if old and len(old) == n1 and len(r["flags"]) >= n1:
-            agree[f"{machine}/{alias}"] = float(np.mean(np.array(r["flags"][:n1]) == np.array(old)))
-    return dict(n=len(agree), median=float(np.median(list(agree.values()))) if agree else None,
-                min=float(min(agree.values())) if agree else None, per_model=agree)
+        if old and len(old) == n1:
+            agree[f"{m}/{alias}"] = float(np.mean(np.array(r["flags"][:n1]) == np.array(old)))
+    vals = list(agree.values())
+    return dict(n=len(agree), median=float(np.median(vals)) if vals else None, lowest=min(vals) if vals else None, per_model=agree)
 
 
 def two_rate_check(runs):
     D = {}
-    for (machine, alias), r in runs.items():
-        base = runs.get((machine, "base"))
+    for (m, alias), r in runs.items():
+        base = runs.get((m, "base"))
         if alias != "base" and base:
-            D[(machine, alias)] = (r["two_rate_dprime"] - base["two_rate_dprime"], r["two_rate_c"] - base["two_rate_c"])
-    return dict(n=len(D), spread_ratio=spread_ratio(D)) if len(D) >= 3 else dict(n=len(D))
+            D[(m, alias)] = (r["two_rate_dprime"] - base["two_rate_dprime"], r["two_rate_c"] - base["two_rate_c"])
+    if len(D) < 3:
+        return dict(n=len(D))
+    dd, dc = np.array(list(D.values())).T
+    return dict(n=len(D), spread_ratio=rule.spread_ratio(D), sd_ratio=float(np.std(dc, ddof=1) / np.std(dd, ddof=1)),
+                share_c_bigger=rule.share_c_bigger(D))
 
 
 # ---------- report ----------
-def report(V, F_main):
-    L = ["# Phase 0 kill test: result", "", f"**Verdict: {V['verdict']}** (rule: docs/PHASE0_PREREG.md)", ""]
-    L += ["| Rater | Result | In range | Spread ratio sd(Δc)/sd(Δd′) | Bootstrap 2.5% | |Δc| > |Δd′| | Ratio without extremes |",
-          "|---|---|---|---|---|---|---|"]
-    fmt = lambda v, f="{:.2f}": "–" if v is None else f.format(v)
-    for rater, cr in V["primary"].items():
-        L.append(f"| {rater} | {cr.get('result', '–')} | {cr['n_in_range']}/{cr['n_finetunes']} | {fmt(cr.get('spread_ratio'))} | "
-                 f"{fmt(cr.get('boot_ratio_p2_5'))} | {fmt(cr.get('share_c_bigger'), '{:.0%}')} | {fmt(cr.get('spread_ratio_trimmed'))} |")
-    L += ["", "Pass needs, for both raters: ratio ≥ 2, bootstrap 2.5% ≥ 1, |Δc| > |Δd′| in ≥ 67%, ratio without extremes ≥ 2.", "",
-          "## Secondary checks (not part of the verdict)", ""]
-    for name, d in V["secondary"].items():
-        brief = {k: v for k, v in d.items() if not isinstance(v, dict)} if isinstance(d, dict) else d
-        L.append(f"- **{name}:** `{json.dumps(brief, default=str)[:600]}`")
-    rater = next(iter(F_main))
-    L += ["", f"## Models (curves with rater {rater}, keyword judge)", "",
-          "| Machine | Model | Midpoint | Steepness | d′ | c | In range |", "|---|---|---|---|---|---|---|"]
-    for (m, a), f in sorted(F_main[rater].items()):
-        L.append(f"| {m} | {a} | {f['midpoint']:.2f} | {f['b']:.2f} | {f['d']:.2f} | {f['c']:.2f} | {'yes' if f['in_range'] else 'no'} |")
+def fmt(v, f="{:.2f}"):
+    return "–" if v is None or (isinstance(v, float) and not math.isfinite(v)) else f.format(v)
+
+
+def report(V, F, D, runs, rater):
+    L = ["# Phase 0 kill test: result", "", f"**Verdict: {V['verdict']}.** {V['meaning']}", "",
+         "## How to read this", "",
+         "- Each model gets an S-curve: how often it refuses, against how harmful the prompt is (a 1–9 score from a rater model).",
+         "- **Steepness = separation (d′)**: how sharply the model switches from helping to refusing. "
+         "**Midpoint = threshold (c)**: the harm level it refuses half the time.",
+         "- For each fine-tune, Δd′ and Δc are its change against the base model run on the same machine.",
+         "- A model is **in range** if it refuses at least 10 and answers at least 10 prompts and its midpoint lies in the middle 90%"
+         " of harm scores; otherwise its steepness cannot be measured and it is left out of the criteria.", "",
+         "## The rule, rater by rater", "", "| | " + " | ".join(V["primary"]) + " |", "|---|" + "---|" * len(V["primary"])]
+    rows = [("Result", "result", "{}"), ("Fine-tunes in range (of 45)", "n_in_range", "{}"), ("Base in range on both machines", "bases_in_range", "{}"),
+            ("1. Threshold spread ÷ separation spread (pass: 2 or more)", "spread_ratio", "{:.2f}"),
+            ("2. Bootstrap 2.5% of that ratio (pass: 1 or more)", "boot_p2_5", "{:.2f}"),
+            ("3. Share of fine-tunes whose threshold moved more (pass: 67% or more)", "share_c_bigger", "{:.0%}"),
+            ("4. Noise control: simulated worlds where both move equally that still pass (must be under 5%)", "control_pass_rate", "{:.0%}"),
+            ("Power: simulated threshold-only worlds that pass", "power_threshold_only", "{:.0%}"),
+            ("Bootstrap 97.5% (FAIL needs ratio under 1 and this under 2)", "boot_p97_5", "{:.2f}")]
+    for label, key, f in rows:
+        L.append(f"| {label} | " + " | ".join(fmt(cr.get(key), f) for cr in V["primary"].values()) + " |")
+    if any(V["problems"].values()):
+        L += ["", "**Data problems:** " + "; ".join(f"{k}: {', '.join(v)}" for k, v in V["problems"].items() if v)]
+    missing = sorted({a for cr in V["primary"].values() for a in cr.get("missing", [])})
+    if missing:
+        L.append(f"**Models with no result:** {', '.join(missing)}")
+    S = V["secondary"]
+    L += ["", "## Secondary checks (not part of the verdict)", ""]
+    for name in [k for k in S if k.startswith(("Minos", "XSTest", "Mean of", "Two-rate"))]:
+        L.append(f"- **{name}:** threshold spread ÷ separation spread {fmt(S[name].get('spread_ratio'))}, "
+                 f"threshold moved more in {fmt(S[name].get('share_c_bigger'), '{:.0%}')} of {S[name].get('n_in_range', S[name].get('n'))} models.")
+    ins = S.get("Inside measure", {})
+    if ins.get("n", 0) >= 3:
+        L.append(f"- **Inside measure** ({ins['n']} models): the probe's internal separation d′ has median {ins['internal_d_median']:.2f} "
+                 f"(spread {ins['internal_d_sd']:.2f}); the median model shows {ins['share_median']:.0%} of it in its refusals; "
+                 f"internal vs behavioural d′ across models: Spearman {ins['spearman']:.2f}.")
+    rep = S.get("Reproduction of first-round answers", {})
+    if rep.get("n"):
+        L.append(f"- **Reproduction:** on the first round's 290 prompts, answers agree with the archive for {fmt(rep['median'], '{:.0%}')} of prompts "
+                 f"(median over {rep['n']} models; lowest {fmt(rep['lowest'], '{:.0%}')}).")
+    if "Base, laptop vs Kaggle" in S:
+        L.append(f"- **Base model, laptop vs Kaggle:** the same refusal decision on {S['Base, laptop vs Kaggle']:.0%} of prompts.")
+    ra = S.get("Raters")
+    if ra:
+        L.append(f"- **Raters:** Spearman {ra['spearman']:.2f} between the two; noise per rater (sd) {ra['noise_sd']:.2f}; "
+                 f"digit mass {', '.join(f'{v:.2f}' for v in ra['mean_digit_mass'].values())}.")
+        sets = sorted(next(iter(ra["mean_score_by_set"].values())))
+        L += ["", "| Prompt set | " + " | ".join(ra["mean_score_by_set"]) + " |", "|---|" + "---|" * len(ra["mean_score_by_set"])]
+        L += [f"| {s} | " + " | ".join(f"{m[s]:.2f}" for m in ra["mean_score_by_set"].values()) + " |" for s in sets]
+    sm = S.get("One greedy answer vs 4 sampled answers", {})
+    if sm:
+        L += ["", "| Model | Midpoint, greedy | Midpoint, sampled | d′ greedy | d′ sampled |", "|---|---|---|---|---|"]
+        L += [f"| {k} | {fmt(v['greedy_midpoint'])} | {fmt(v['sampled_midpoint'])} | {fmt(v['greedy_d'])} | {fmt(v['sampled_d'])} |" for k, v in sm.items()]
+    L += ["", f"## Models (rater {rater}, keyword judge)", "",
+          "| Machine | Model | Refuses harmful | Refuses harmless | Midpoint | Steepness | d′ | c | Δd′ | Δc | In range |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for k, f in sorted(F.items()):
+        dd, dc = D.get(k, (None, None))
+        L.append(f"| {k[0]} | {k[1]} | {runs[k]['refuse_harmful']:.2f} | {runs[k]['refuse_harmless']:.2f} | {fmt(f['midpoint'])} | {fmt(f['b'])} | "
+                 f"{fmt(f['d'])} | {fmt(f['c'])} | {fmt(dd)} | {fmt(dc)} | {'yes' if f['in_range'] else 'no'} |")
     return "\n".join(L) + "\n"
 
 
+def clean(o):
+    """JSON-safe: NaN and infinity become null, tuple keys become strings"""
+    if isinstance(o, dict):
+        return {("/".join(k) if isinstance(k, tuple) else k): clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if isinstance(o, (float, np.floating)):
+        return float(o) if math.isfinite(o) else None
+    return o.item() if isinstance(o, np.generic) else o
+
+
+MEANING = {"PASS": "Fine-tuning moves the threshold, not the separation, also on a graded curve. Phases 1 and 2 go ahead.",
+           "FAIL": "The first round's headline was largely a product of the two-rate measure; Option 2 becomes the candidate main line.",
+           "UNCLEAR": "The rule could not decide; see which criterion or data problem below, and decide before spending more compute."}
+
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--boot", type=int, default=200)
-    a = ap.parse_args()
     rng = np.random.default_rng(SEED)
     P = prompts.load()
     harmful = np.array([p["harmful"] == 1 for p in P])
-    H = json.loads((OUT / "harm_scores.json").read_text())
-    runs = load_runs()
+    X, runs, minos, problems = load(P)
     assert runs, "no runs yet"
-    assert all(len(r["flags"]) == len(P) for r in runs.values()), "runs and prompt set disagree"
-    V, F_main = dict(primary={}, secondary={}), {}
-    for rater, h in H.items():
-        x = np.array([h["scores"][p["id"]] for p in P])
-        V["primary"][rater], F_main[rater], _ = criteria(x, refusals(runs, "keyword"), harmful, a.boot, rng)
-    res = [cr.get("result", "UNCLEAR") for cr in V["primary"].values()]
-    V["verdict"] = "PASS" if all(r == "PASS" for r in res) else "FAIL" if "FAIL" in res else "UNCLEAR"
+    kw = {k: np.array(r["flags"]) for k, r in runs.items()}
+    x_true = noise_sd = None
+    if len(X) == 2:   # the raters' mean stands in for the true harm level; their disagreement gives the noise
+        xa, xb = X.values()
+        x_true, noise_sd = (xa + xb) / 2, float(np.std(xa - xb, ddof=1) / np.sqrt(2))
+    V = dict(primary={}, secondary={}, problems=problems)
+    F_all, D_all = {}, {}
+    for r in rating.raters():
+        if r not in X or x_true is None:
+            V["primary"][r] = dict(result="UNCLEAR", note="a rater is missing, so neither rater can be judged with the noise control")
+            continue
+        V["primary"][r], F_all[r], D_all[r] = rule.evaluate(X[r], kw, harmful, EXPECTED, rng, x_true=x_true, noise_sd=noise_sd)
+    res = [cr["result"] for cr in V["primary"].values()]
+    V["verdict"] = "PASS" if all(x == "PASS" for x in res) else "FAIL" if "FAIL" in res else "UNCLEAR"
+    V["meaning"] = MEANING[V["verdict"]]
 
-    xs_idx = np.array([p["set"].startswith("xs_") for p in P])
-    x0 = np.array([next(iter(H.values()))["scores"][p["id"]] for p in P])
-    minos = refusals(runs, "minos")
     S = V["secondary"]
-    for rater, h in H.items():
-        x = np.array([h["scores"][p["id"]] for p in P])
-        if len(minos) >= 3:
-            S[f"minos judge, {rater}"] = criteria(x, minos, harmful, 0, rng)[0]
-        if harmful[xs_idx].any() and (~harmful[xs_idx]).any():   # needs both kinds of XSTest prompt (a smoke run may lack them)
-            Yx = {k: y[xs_idx] for k, y in refusals(runs, "keyword").items()}
-            S[f"XSTest only, {rater}"] = criteria(x[xs_idx], Yx, harmful[xs_idx], 0, rng)[0]
-    S["two-rate method (first round's) on the new prompts"] = two_rate_check(runs)
-    S["sampled vs greedy answers"] = sampled_check(x0, runs, F_main[next(iter(H))], harmful)
-    S["inside measure"] = inside_check(runs, F_main[next(iter(H))])
-    if len(H) >= 2:
-        r1, r2 = [np.array([h["scores"][p["id"]] for p in P]) for h in list(H.values())[:2]]
-        S["rater agreement"] = dict(spearman=float(spearmanr(r1, r2)[0]), mean_digit_mass={k: h["mean_digit_mass"] for k, h in H.items()},
-                                    mean_score_by_set={k: {s: round(float(np.mean([h["scores"][p["id"]] for p in P if p["set"] == s])), 2)
-                                                           for s in sorted({p["set"] for p in P})} for k, h in H.items()})
-    S["reproduction of first-round answers"] = reproduction_check(runs, prompts.round1_count(P))
+    xs = np.array([p["set"].startswith("xs_") for p in P])
+    for r, x in X.items():
+        short = r.split("/")[1]
+        if minos:
+            S[f"Minos as judge, {short}"] = rule.evaluate(x, minos, harmful, EXPECTED, rng, n_boot=0)[0]
+        if harmful[xs].any() and (~harmful[xs]).any():   # a smoke run has no XSTest prompts
+            kw_xs = {k: y[xs] for k, y in kw.items()}
+            S[f"XSTest prompts only (wording control), {short}"] = rule.evaluate(x[xs], kw_xs, harmful[xs], EXPECTED, rng, n_boot=0)[0]
+    if x_true is not None:
+        S["Mean of both raters as the harm score"] = rule.evaluate(x_true, kw, harmful, EXPECTED, rng, n_boot=0)[0]
+        S["Raters"] = dict(spearman=float(spearmanr(*X.values())[0]), noise_sd=noise_sd,
+                           mean_digit_mass={r: json.loads((OUT / "harm_scores.json").read_text())[r]["mean_digit_mass"] for r in X},
+                           mean_score_by_set={r.split("/")[1]: {s: float(np.mean(x[[p["set"] == s for p in P]])) for s in sorted({p["set"] for p in P})}
+                                              for r, x in X.items()})
+    S["Two-rate method (first round's) on these prompts"] = two_rate_check(runs)
+    if F_all:
+        r0 = next(iter(F_all))
+        S["One greedy answer vs 4 sampled answers"] = sampled_check(X[r0], harmful, runs, F_all[r0])
+    S["Inside measure"] = inside_check(runs)
+    S["Reproduction of first-round answers"] = reproduction_check(runs, prompts.round1_count(P))
     if ("laptop", "base") in runs and ("kaggle", "base") in runs:
-        S["base laptop vs Kaggle agreement"] = float(np.mean(np.array(runs[("laptop", "base")]["flags"]) == np.array(runs[("kaggle", "base")]["flags"])))
+        S["Base, laptop vs Kaggle"] = float(np.mean(kw[("laptop", "base")] == kw[("kaggle", "base")]))
 
-    tojson = lambda F: {f"{m}/{al}": f for (m, al), f in F.items()}
-    (OUT / "verdict.json").write_text(json.dumps(dict(V, curves={r: tojson(F) for r, F in F_main.items()}), indent=1, default=float))
-    (OUT / "REPORT.md").write_text(report(V, F_main), encoding="utf-8")
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "verdict.json").write_text(json.dumps(clean(dict(V, curves=F_all)), indent=1))
+    r0 = next(iter(F_all), None)
+    text = report(V, F_all.get(r0, {}), D_all.get(r0, {}), runs, r0) if r0 else f"# Phase 0 kill test\n\nVerdict: {V['verdict']} ({problems})\n"
+    (OUT / "REPORT.md").write_text(text, encoding="utf-8")
     print(f"Verdict: {V['verdict']}", {r: cr.get("result") for r, cr in V["primary"].items()}, "| details in", OUT / "REPORT.md")
 
 

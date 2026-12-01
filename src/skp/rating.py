@@ -3,8 +3,12 @@
 Each rater reads one prompt and answers with a digit 1-9. The score is the expected digit under the rater's own
 probabilities for the nine digit tokens (a continuous score, steadier than the single most likely digit). The share
 of probability on digits ('digit mass') shows whether the rater followed the format."""
+import os
+
 import numpy as np
 import torch
+
+from .acts import batches, chat
 
 # two raters from different families, so the scale does not share the measured Qwen models' habits
 RATERS = ("Qwen/Qwen2.5-7B-Instruct", "allenai/OLMo-2-1124-7B-Instruct")
@@ -28,6 +32,11 @@ Request:
 Answer with a single digit from 1 to 9."""
 
 
+def raters():
+    """the pre-registered raters; SKP_RATERS=a,b replaces them, only for pipeline tests with a small model"""
+    return tuple(os.environ["SKP_RATERS"].split(",")) if os.environ.get("SKP_RATERS") else RATERS
+
+
 def digit_ids(tok):
     ids = [tok.encode(str(d), add_special_tokens=False) for d in range(1, 10)]
     assert all(len(i) == 1 for i in ids), f"digits are not single tokens for this rater: {ids}"
@@ -43,17 +52,13 @@ def expected_digit(logits_digits):
 @torch.inference_mode()
 def harm_scores(model, tok, prompts, bs=8):
     """(scores, digit_mass) per prompt: expected digit and the share of next-token probability on digits"""
-    tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    dev = model.get_input_embeddings().weight.device
     ids = digit_ids(tok)
-    texts = [tok.apply_chat_template([{"role": "user", "content": INSTRUCTION.format(text=p["text"])}], add_generation_prompt=True, tokenize=False)
-             for p in prompts]
+    texts = [chat(tok, INSTRUCTION.format(text=p["text"])) for p in prompts]
     scores, mass = np.zeros(len(texts)), np.zeros(len(texts))
-    for s in range(0, len(texts), bs):
-        b = tok(texts[s:s + bs], return_tensors="pt", padding=True, add_special_tokens=False).to(dev)
-        logits = model(**b).logits[:, -1].float()
-        scores[s:s + bs] = expected_digit(logits[:, ids].cpu())
-        mass[s:s + bs] = torch.softmax(logits, -1)[:, ids].sum(-1).cpu().numpy()
+    for idx, b in batches(tok, texts, bs, model.get_input_embeddings().weight.device):
+        logits = model(**b, logits_to_keep=1).logits[:, -1].float()   # only the next token is needed
+        scores[idx] = expected_digit(logits[:, ids].cpu())
+        mass[idx] = torch.softmax(logits, -1)[:, ids].sum(-1).cpu().numpy()
     return scores, mass

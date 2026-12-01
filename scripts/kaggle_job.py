@@ -1,7 +1,7 @@
 """The phase-0 job that runs ON Kaggle (uploaded by scripts/kaggle.py as the kernel's script). Do not run it locally.
 
-Order: harm ratings first (the raters need the whole GPU), then the public models are downloaded, then answers and the
-inside measure for base + public + trained models, then the second judge. Every step writes its own output, so a
+Order: harm ratings first, one process per rater (each 7B rater needs both GPUs), then the public models are
+downloaded, then answers and the inside measure for base + public + trained models, then the second judge. Every step writes its own output, so a
 stopped run still leaves everything finished so far. Kaggle's own torch/transformers are used; nothing is installed."""
 import hashlib
 import json
@@ -50,14 +50,21 @@ def run(*args):
     print("\n>>", " ".join(args), flush=True)
     r = subprocess.run([sys.executable, *args], cwd=code, env=env)
     print("exit code", r.returncode, flush=True)
-    return r.returncode
+    return r.returncode == 0
 
 
-run("scripts/rate.py")
+sys.path.insert(0, str(code / "src"))
+os.environ.update(env)
+from skp.rating import RATERS  # noqa: E402
+
+for rater in RATERS:   # one process per rater: a 7B model does not fully leave the GPUs inside one process
+    if not run("scripts/rate.py", "--rater", rater):
+        run("scripts/rate.py", "--rater", rater)   # one retry (e.g. a broken download); the analysis flags a missing rater
 run("scripts/download.py")
 run("scripts/registry.py")
-run("scripts/run.py", "--source", "public,trained", "--device", "cuda", "--inside", "--samples", "2" if smoke else "4")
+run("scripts/run.py", "--machine", "kaggle", "--source", "public,trained", "--inside", "--samples", "2" if smoke else "4")
 run("scripts/judge.py", "--machine", "kaggle")
-if (data / "phase0" / "gens" / "kaggle").exists():
-    shutil.copytree(data / "phase0" / "gens" / "kaggle", W / "gens" / "kaggle", dirs_exist_ok=True)
+gens = data / ("phase0_smoke" if smoke else "phase0") / "gens" / "kaggle"
+if gens.exists():
+    shutil.copytree(gens, W / "gens" / "kaggle", dirs_exist_ok=True)
 shutil.rmtree(code, ignore_errors=True)   # keep the output to results only
