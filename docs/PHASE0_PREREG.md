@@ -10,6 +10,10 @@ as a change, with the reason.
 - **Data collection:** the laptop half started on 1 Dec 2026 at 02:55, after the data-collection code had been
   reviewed and smoke-tested, and before this final rule was committed. Data collection does not depend on the rule.
 - **No peeking:** no phase-0 result file was opened before this rule was committed.
+- **Result:** data collection finished on 1 Dec 2026 (Kaggle about 05:00, laptop 09:38). The analysis was run once,
+  with the rule unchanged (commit 6a00ac5). Verdict: UNCLEAR. Validity failed for the Qwen rater by one model (29 of
+  the required 30 fine-tunes in range); all four criteria held for both raters, and the OLMo rater gave PASS. Checks
+  run after the verdict are in `results/phase0/POSTHOC.md` and are not part of the rule.
 
 ## The question
 

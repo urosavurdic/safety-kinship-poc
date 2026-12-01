@@ -19,7 +19,7 @@ Moving only the threshold slides the curve sideways; better separation makes it 
 | Phase | Question | Status |
 |---|---|---|
 | First round (archive) | Can cheap signals place fine-tunes on a separation/threshold map? | Done: `archive/poc_2026_11/` |
-| **0. Kill test** | Is "fine-tuning moves the threshold, not the separation" real when measured with a graded curve? | **Running.** Rule fixed in advance: `docs/PHASE0_PREREG.md` |
+| **0. Kill test** | Is "fine-tuning moves the threshold, not the separation" real when measured with a graded curve? | **Done: UNCLEAR.** All four criteria pass for both raters, but with one rater only 29 of the required 30 fine-tunes were measurable. Rule: `docs/PHASE0_PREREG.md`; result: `results/phase0/REPORT.md`; checks after the verdict: `results/phase0/POSTHOC.md` |
 | 1. Inside vs behaviour | How much of what a model separates inside reaches its refusals? | After phase 0 |
 | 2. Larger models | Does it hold at 7–8B and in real lab training pipelines? | After phase 1 |
 | 3. Training methods | Which training method, if any, makes the curve steeper? | Later |
@@ -42,7 +42,7 @@ on a free Kaggle GPU. How to run it: `docs/RUNNING.md`.
 ```
 src/skp/      prompts, harm rating, applying a model's weight change, answers + refusal judge, inside probe,
               curve maths (sdt.py) and the pre-registered rule (rule.py)
-scripts/      download, registry, rate, run, judge, analyse, kaggle (+ kaggle_job, which runs on Kaggle)
+scripts/      download, registry, rate, run, judge, analyse, posthoc, kaggle (+ kaggle_job, which runs on Kaggle)
 docs/         PHASE0_PREREG.md (the kill-test rule), RUNNING.md
 results/      small numeric results, aliases only (phase0/)
 archive/      the first round: code, results and write-ups (frozen; git tag poc-2026-11)

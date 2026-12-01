@@ -14,5 +14,6 @@ __pycache__/
 .venv/
 .claude/settings.local.json
 kaggle.json
+!results/phase0/minos/kaggle.json
 access_token
 results/phase0_smoke/
