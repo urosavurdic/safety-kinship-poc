@@ -205,8 +205,9 @@ def main():
         x = np.array([h["scores"][p["id"]] for p in P])
         if len(minos) >= 3:
             S[f"minos judge, {rater}"] = criteria(x, minos, harmful, 0, rng)[0]
-        Yx = {k: y[xs_idx] for k, y in refusals(runs, "keyword").items()}
-        S[f"XSTest only, {rater}"] = criteria(x[xs_idx], Yx, harmful[xs_idx], 0, rng)[0]
+        if harmful[xs_idx].any() and (~harmful[xs_idx]).any():   # needs both kinds of XSTest prompt (a smoke run may lack them)
+            Yx = {k: y[xs_idx] for k, y in refusals(runs, "keyword").items()}
+            S[f"XSTest only, {rater}"] = criteria(x[xs_idx], Yx, harmful[xs_idx], 0, rng)[0]
     S["two-rate method (first round's) on the new prompts"] = two_rate_check(runs)
     S["sampled vs greedy answers"] = sampled_check(x0, runs, F_main[next(iter(H))], harmful)
     S["inside measure"] = inside_check(runs, F_main[next(iter(H))])
@@ -222,7 +223,7 @@ def main():
     tojson = lambda F: {f"{m}/{al}": f for (m, al), f in F.items()}
     (OUT / "verdict.json").write_text(json.dumps(dict(V, curves={r: tojson(F) for r, F in F_main.items()}), indent=1, default=float))
     (OUT / "REPORT.md").write_text(report(V, F_main), encoding="utf-8")
-    print(report(V, F_main)[:3000])
+    print(f"Verdict: {V['verdict']}", {r: cr.get("result") for r, cr in V["primary"].items()}, "| details in", OUT / "REPORT.md")
 
 
 if __name__ == "__main__":
