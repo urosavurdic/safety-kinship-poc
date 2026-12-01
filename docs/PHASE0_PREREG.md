@@ -13,7 +13,16 @@ as a change, with the reason.
 - **Result:** data collection finished on 1 Dec 2026 (Kaggle about 05:00, laptop 09:38). The analysis was run once,
   with the rule unchanged (commit 6a00ac5). Verdict: UNCLEAR. Validity failed for the Qwen rater by one model (29 of
   the required 30 fine-tunes in range); all four criteria held for both raters, and the OLMo rater gave PASS. Checks
-  run after the verdict are in `results/phase0/POSTHOC.md` and are not part of the rule.
+  run after the verdict are not part of the rule and do not change it:
+  - `results/phase0/JUDGES.md`: WildGuard (7B, Han et al. 2024) as the refusal judge. It is right on 99% of the blinded
+    audit items labelled by Claude (keyword 95%, Minos 91%), and the same rule with it gives PASS for both raters
+    (ratio 2.88 and 3.41). Minos keeps the Qwen rater UNCLEAR.
+  - `results/phase0_tok256/LONG_VS_SHORT.md`: 256-token answers for the 28 Kaggle models do not change the picture.
+  - `results/phase0/POSTHOC.md`, `results/phase0/JUDGE_AUDIT.md`: the Minos discrepancy, rater noise, prompt length.
+  - Open: human labels on full answers (`scripts/label_long.py`).
+  - **Scope:** 45 fine-tunes of one aligned 1.5B model (Qwen2.5-1.5B-Instruct, itself trained with SFT, DPO and RL),
+    mostly SFT and weight edits, 3 DPO adapters on non-safety preferences, no RLHF. Other training methods and larger
+    models are untested.
 
 ## The question
 

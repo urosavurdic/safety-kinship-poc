@@ -101,6 +101,7 @@ def sheet():
             (GENS / k["machine"] / f"{k['alias']}.json").read_text(encoding="utf-8")))
         items.append(dict(n=int(n), prompt=P[k["prompt"]]["text"].strip(), answer=g[k["prompt"]].strip()))
     page = (Path(__file__).parent / "label_sheet.html").read_text(encoding="utf-8")
+    page = page.replace("__STORE__", "skp-refusal-labels-v1").replace("__FILE__", "labels_human.json")
     (AUDIT / "label_me.html").write_text(page.replace("__ITEMS__", json.dumps(items).replace("</", "<\\/")), encoding="utf-8")
     print(f"{len(items)} items -> {AUDIT / 'label_me.html'} (open it in a browser; Export saves labels_human.json)")
 
