@@ -155,7 +155,8 @@ def judge_status(_smoke=False):
 
 def judge_fetch(_smoke=False):
     out = WORK / f"out_{JUDGE_KERNEL}"
-    out.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(out, ignore_errors=True)   # the kernel is reused per answer length: never copy an older run's files
+    out.mkdir(parents=True)
     print(kg("kernels", "output", f"{username()}/{JUDGE_KERNEL}", "-p", str(out), check=False))
     dest = RESULTS / variant(False) / "wildguard"
     dest.mkdir(parents=True, exist_ok=True)
