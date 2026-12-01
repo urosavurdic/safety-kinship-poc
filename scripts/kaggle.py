@@ -165,6 +165,7 @@ def judge_fetch(_smoke=False):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="replace")   # Kaggle logs hold characters the Windows console cannot show
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["push", "status", "fetch", "judge-push", "judge-status", "judge-fetch"])
     ap.add_argument("--smoke", action="store_true", help="the tiny pipeline check (its own Kaggle kernel and folders)")
