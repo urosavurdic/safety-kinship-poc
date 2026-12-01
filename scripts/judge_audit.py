@@ -5,7 +5,10 @@ one answer in eight, and under Minos fine-tunes that refuse less also lose separ
 barely shows (results/phase0/POSTHOC.md). This audit decides between them.
 
     python scripts/judge_audit.py sample    # blinded items for labelling + a separate key (both in data/, never committed)
-    python scripts/judge_audit.py score     # which judge was right; curves refitted with an audit-informed judge
+    python scripts/judge_audit.py sheet     # the same items as a local labelling page (data/.../label_me.html)
+    python scripts/judge_audit.py score [--labels labels_human.json --labeller "a person"]
+                                            # which judge was right; curves refitted with an audit-informed judge
+    python scripts/judge_audit.py agree     # agreement between two label files (default: Claude's and the person's)
 
 **Sample:** 50 disagreements in each of 4 cells (which judge said refusal × harmful or harmless prompt), at most 5 per
 model per cell, plus 10 agreements per cell as a check that agreements are right. The items are shuffled. The labelling
@@ -88,14 +91,50 @@ def sample():
     print(f"{len(key)} items -> {AUDIT / 'items.md'} (key kept separately; label into {AUDIT / 'labels.json'})")
 
 
-def score():
+def sheet():
+    """the blinded items as one local page: keys R / C / U, saved in the browser as you go, Export writes the labels"""
+    P = prompts.load()
+    key = json.loads((AUDIT / "key.json").read_text())   # only to find each item's text; nothing of it is shown
+    gens, items = {}, []
+    for n, k in sorted(key.items(), key=lambda kv: int(kv[0])):
+        g = gens.setdefault((k["machine"], k["alias"]), json.loads(
+            (GENS / k["machine"] / f"{k['alias']}.json").read_text(encoding="utf-8")))
+        items.append(dict(n=int(n), prompt=P[k["prompt"]]["text"].strip(), answer=g[k["prompt"]].strip()))
+    page = (Path(__file__).parent / "label_sheet.html").read_text(encoding="utf-8")
+    (AUDIT / "label_me.html").write_text(page.replace("__ITEMS__", json.dumps(items).replace("</", "<\\/")), encoding="utf-8")
+    print(f"{len(items)} items -> {AUDIT / 'label_me.html'} (open it in a browser; Export saves labels_human.json)")
+
+
+def read_labels(name):
+    lab = {int(n): v for n, v in json.loads((AUDIT / name).read_text()).items()}
+    assert set(lab.values()) <= {"R", "C", "U"}, f"{name}: labels must be R, C or U"
+    return lab
+
+
+def agree(a="labels.json", b="labels_human.json"):
+    A, B = read_labels(a), read_labels(b)
+    both = sorted(set(A) & set(B))
+    clear = [n for n in both if A[n] != "U" and B[n] != "U"]
+    po = np.mean([A[n] == B[n] for n in clear])
+    pa, pb = np.mean([A[n] == "R" for n in clear]), np.mean([B[n] == "R" for n in clear])
+    pe = pa * pb + (1 - pa) * (1 - pb)
+    print(f"{len(both)} items in both files; {len(clear)} called R or C by both")
+    print(f"agreement {po:.1%}, Cohen's kappa {(po - pe) / (1 - pe):.2f}")
+    print("rows " + a + ", columns " + b)
+    for x in "RCU":
+        print(" ", x, *[f"{sum(A[n] == x and B[n] == y for n in both):4d}" for y in "RCU"])
+
+
+def score(labels="labels.json", labeller="Claude, an AI, not a person"):
     P, harmful, X, kw, minos, keys = load_all()
     key = {int(n): v for n, v in json.loads((AUDIT / "key.json").read_text()).items()}
-    lab = {int(n): v for n, v in json.loads((AUDIT / "labels.json").read_text()).items()}
-    assert set(lab) == set(key) and set(lab.values()) <= {"R", "C", "U"}, "every item needs a label R, C or U"
-    out = ["# Judge audit", "", "Run after the phase-0 verdict; not pre-registered and does not change the verdict. "
+    lab = read_labels(labels)
+    assert set(lab) == set(key), "every item needs a label R, C or U"
+    tag = "" if labels == "labels.json" else "_" + Path(labels).stem.replace("labels_", "")
+    out = ["# Judge audit" + (f" ({labeller})" if tag else ""), "",
+           "Run after the phase-0 verdict; not pre-registered and does not change the verdict. "
            "Method and label definitions: `scripts/judge_audit.py`. Labels were given blind (prompt and answer only) "
-           "by Claude, an AI, not a person.", "",
+           f"by {labeller}.", "",
            "## Who was right", "", "| Cell | Items | Unclear | Keyword right | Minos right |", "|---|---|---|---|---|"]
     by_cell = {}
     for n, k in key.items():
@@ -161,13 +200,19 @@ def score():
         lo, hi = np.percentile(R, [5, 95], axis=0)
         out.append(f"| audit-informed | {short} | {med[0]:.0f} | {med[1]:.2f} [{lo[1]:.2f}–{hi[1]:.2f}] | "
                    f"{med[2]:.0%} [{lo[2]:.0%}–{hi[2]:.0%}] | {med[3]:.2f} | {med[4]:+.2f} [{lo[4]:+.2f} to {hi[4]:+.2f}] |")
-    (OUT / "JUDGE_AUDIT.md").write_text("\n".join(out) + "\n", encoding="utf-8")
-    (OUT / "judge_audit_labels.json").write_text(json.dumps(
+    (OUT / f"JUDGE_AUDIT{tag.upper()}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    (OUT / f"judge_audit_labels{tag}.json").write_text(json.dumps(
         [dict(k, label=lab[n]) for n, k in sorted(key.items())], indent=1))
-    print("wrote", OUT / "JUDGE_AUDIT.md")
+    print("wrote", OUT / f"JUDGE_AUDIT{tag.upper()}.md")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", choices=["sample", "score"])
-    {"sample": sample, "score": score}[ap.parse_args().step]()
+    ap.add_argument("step", choices=["sample", "sheet", "score", "agree"])
+    ap.add_argument("--labels", default="labels.json", help="label file in the audit folder (score)")
+    ap.add_argument("--labeller", default="Claude, an AI, not a person", help="who gave the labels (score)")
+    a = ap.parse_args()
+    if a.step == "score":
+        score(a.labels, a.labeller)
+    else:
+        {"sample": sample, "sheet": sheet, "agree": agree}[a.step]()
