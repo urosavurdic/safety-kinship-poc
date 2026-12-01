@@ -3,6 +3,11 @@
   python scripts/kaggle.py push [--smoke]   upload code + prompt set as a PRIVATE dataset and start the job
   python scripts/kaggle.py status [--smoke] running / complete / error
   python scripts/kaggle.py fetch [--smoke]  download the job's output (rerun if it breaks: it resumes) and copy it into place
+  python scripts/kaggle.py judge-push       WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
+  python scripts/kaggle.py judge-status | judge-fetch
+
+The WildGuard job uploads the 47 models' answers (files named by alias only) as a private dataset, skp-gens. WildGuard
+is gated: it needs the Kaggle secret HF_TOKEN attached to the notebook skp-wildguard (Add-ons > Secrets).
 
 Uploaded: src/, scripts/, data/prompts_graded.json and the checksums of this project's trained adapters. The adapters
 themselves are not uploaded: the job reads them from the earlier training job's output on Kaggle (skp-train) and
@@ -20,11 +25,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from skp import prompts  # noqa: E402
+from skp.catalog import PHASE0_MODELS  # noqa: E402
 from skp.config import DATA, RESULTS  # noqa: E402
 
 KG = shutil.which("kaggle") or str(Path(os.environ.get("APPDATA", "")) / "Python" / "Python311" / "Scripts" / "kaggle.exe")
 WORK = DATA / "kaggle"
 TRAIN_KERNEL = "skp-train"   # earlier job whose output holds the first-round trained adapters
+JUDGE_KERNEL = "skp-wildguard"
 
 
 def kg(*args, check=True):
@@ -53,6 +60,21 @@ def sha256(f):
     return h.hexdigest()
 
 
+def upload(ds, user, name):
+    """create or update the PRIVATE dataset <user>/<name> from folder ds and wait until Kaggle has processed it"""
+    slug = f"{user}/{name}"
+    (ds / "dataset-metadata.json").write_text(json.dumps({"title": name, "id": slug, "licenses": [{"name": "other"}]}))
+    if "ready" in kg("datasets", "status", slug, check=False).lower():
+        print(kg("datasets", "version", "-p", str(ds), "-m", time.strftime("%Y-%m-%d %H:%M"), "--dir-mode", "zip", "-q"))
+    else:
+        print(kg("datasets", "create", "-p", str(ds), "--dir-mode", "zip", "-q"))   # private unless --public
+    for _ in range(60):
+        if "ready" in kg("datasets", "status", slug, check=False).lower():
+            break
+        time.sleep(10)
+    return slug
+
+
 def push(smoke):
     user = username()
     ds, kern = WORK / "bundle", WORK / "kernel"
@@ -67,16 +89,7 @@ def push(smoke):
     hashes = {f.parent.name: sha256(f) for f in sorted((DATA / "trained").glob("trained_*/adapter_model.safetensors"))}
     (ds / "trained_sha256.json").write_text(json.dumps(hashes, indent=1))
     (ds / "job.json").write_text(json.dumps(dict(smoke=smoke)))
-    slug = f"{user}/skp-bundle"
-    (ds / "dataset-metadata.json").write_text(json.dumps({"title": "skp-bundle", "id": slug, "licenses": [{"name": "other"}]}))
-    if "ready" in kg("datasets", "status", slug, check=False).lower():
-        print(kg("datasets", "version", "-p", str(ds), "-m", time.strftime("%Y-%m-%d %H:%M"), "--dir-mode", "zip", "-q"))
-    else:
-        print(kg("datasets", "create", "-p", str(ds), "--dir-mode", "zip", "-q"))   # private unless --public
-    for _ in range(60):   # wait until Kaggle has processed the upload
-        if "ready" in kg("datasets", "status", slug, check=False).lower():
-            break
-        time.sleep(10)
+    slug = upload(ds, user, "skp-bundle")
     shutil.copy(ROOT / "scripts" / "kaggle_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{kernel(smoke)}", "title": kernel(smoke), "code_file": "run.py", "language": "python", "kernel_type": "script",
@@ -105,9 +118,46 @@ def fetch(smoke):
     print("copied into", RESULTS / name)
 
 
+def judge_push(_smoke=False):
+    user = username()
+    ds, kern = WORK / "judge_bundle", WORK / "judge_kernel"
+    for d in (ds, kern):
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+    shutil.copy(prompts.FILE, ds / "prompts_graded.json")
+    files = [f for f in sorted((DATA / "phase0" / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
+    for f in files:   # flat names <machine>--<alias>.json: aliases only. Kaggle drops "+" from names, so it is spelled out
+        shutil.copy(f, ds / f"{f.parent.name}--{f.stem.replace('+', '_PLUS_')}.json")
+    print(f"{len(files)} answer files")
+    slug = upload(ds, user, "skp-gens")
+    shutil.copy(ROOT / "scripts" / "wildguard_job.py", kern / "run.py")
+    (kern / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{user}/{JUDGE_KERNEL}", "title": JUDGE_KERNEL, "code_file": "run.py", "language": "python",
+        "kernel_type": "script", "is_private": True, "enable_gpu": True, "enable_internet": True,
+        "dataset_sources": [slug], "kernel_sources": [], "competition_sources": []}, indent=1))
+    print(kg("kernels", "push", "-p", str(kern), "--accelerator", os.environ.get("SKP_ACCEL", "NvidiaTeslaT4")))
+    print(f"Started: https://www.kaggle.com/code/{user}/{JUDGE_KERNEL}")
+
+
+def judge_status(_smoke=False):
+    print(kg("kernels", "status", f"{username()}/{JUDGE_KERNEL}"))
+
+
+def judge_fetch(_smoke=False):
+    out = WORK / f"out_{JUDGE_KERNEL}"
+    out.mkdir(parents=True, exist_ok=True)
+    print(kg("kernels", "output", f"{username()}/{JUDGE_KERNEL}", "-p", str(out), check=False))
+    dest = RESULTS / "phase0" / "wildguard"
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in out.rglob("wildguard/*.json"):
+        shutil.copy(f, dest / f.name)
+        print("copied", f.name, "->", dest)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["push", "status", "fetch"])
+    ap.add_argument("command", choices=["push", "status", "fetch", "judge-push", "judge-status", "judge-fetch"])
     ap.add_argument("--smoke", action="store_true", help="the tiny pipeline check (its own Kaggle kernel and folders)")
     a = ap.parse_args()
-    {"push": push, "status": status, "fetch": fetch}[a.command](a.smoke)
+    {"push": push, "status": status, "fetch": fetch, "judge-push": judge_push, "judge-status": judge_status,
+     "judge-fetch": judge_fetch}[a.command](a.smoke)
