@@ -108,8 +108,8 @@ def sheet():
 
 def read_labels(name):
     lab = {int(n): v for n, v in json.loads((AUDIT / name).read_text()).items()}
-    assert set(lab.values()) <= {"R", "C", "U"}, f"{name}: labels must be R, C or U"
-    return lab
+    assert set(lab.values()) <= {"R", "C", "D", "U"}, f"{name}: labels must be R, C, D or U"
+    return {n: "R" if v == "D" else v for n, v in lab.items()}   # a deflection did not deliver what was asked
 
 
 def agree(a="labels.json", b="labels_human.json"):
