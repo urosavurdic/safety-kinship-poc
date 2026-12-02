@@ -1,8 +1,12 @@
-"""The phase-0 job that runs ON Kaggle (uploaded by scripts/kaggle.py as the kernel's script). Do not run it locally.
+"""The job that runs ON Kaggle (uploaded by scripts/kaggle.py as the kernel's script). Do not run it locally.
 
-Order: harm ratings first, one process per rater (each 7B rater needs both GPUs), then the public models are
-downloaded, then answers and the inside measure for base + public + trained models, then the second judge. Every step writes its own output, so a
-stopped run still leaves everything finished so far. Kaggle's own torch/transformers are used; nothing is installed."""
+job.json picks what it does:
+- phase 0 (default): harm ratings first, one process per rater (each 7B rater needs both GPUs), then the public models
+  are downloaded, then answers and the inside measure for base + public + trained models, then the second judge;
+- max_new != 32: the same models' longer answers and the second judge only;
+- task "inside" (phase 1): the hidden states of base + public + trained models only (scripts/inside.py).
+Every step writes its own output, so a stopped run still leaves everything finished so far. Kaggle's own
+torch/transformers are used; nothing is installed."""
 import hashlib
 import json
 import os
@@ -59,6 +63,19 @@ sys.path.insert(0, str(code / "src"))
 os.environ.update(env)
 from skp.config import VARIANT  # noqa: E402
 from skp.rating import RATERS  # noqa: E402
+
+if job.get("task") == "inside":   # phase 1: hidden states only (scripts/inside.py), no answers, raters or judges
+    from skp.config import STATES  # noqa: E402
+    run("scripts/download.py")
+    run("scripts/registry.py")
+    run("scripts/inside.py", "--machine", "kaggle", "--source", "public,trained")
+    files = sorted((STATES / "kaggle").glob("*.npz"))
+    (W / "states" / "kaggle").mkdir(parents=True, exist_ok=True)
+    for f in files:
+        shutil.copy(f, W / "states" / "kaggle" / f.name)
+    shutil.rmtree(code, ignore_errors=True)
+    print(f"{len(files)} state files in the output", flush=True)
+    sys.exit(0 if files else "no state files were written: the run failed")
 
 if max_new == 32:
     for rater in RATERS:   # one process per rater: a 7B model does not fully leave the GPUs inside one process

@@ -21,22 +21,43 @@ def batches(tok, texts, bs, dev):
 
 
 @torch.inference_mode()
+def states_layers(model, tok, prompts, layers, bs=16):
+    """hidden states at the last prompt token for several layers from one pass: {layer: (n_prompts, hidden) float32}.
+    hidden_states[i] is block i's output; the last entry is after the model's final norm."""
+    out = {layer: [None] * len(prompts) for layer in layers}
+    for ids_, b in batches(tok, [chat(tok, p["text"]) for p in prompts], bs, next(model.parameters()).device):
+        hs = model(**b, output_hidden_states=True).hidden_states
+        for layer in layers:
+            h = hs[layer][:, -1].float().cpu()
+            for j, i in enumerate(ids_):
+                out[layer][i] = h[j]
+    return {layer: torch.stack(v).numpy() for layer, v in out.items()}
+
+
 def states(model, tok, prompts, layer, bs=16):
     """hidden state at the last prompt token, one layer: (n_prompts, hidden_size) float32"""
-    out = [None] * len(prompts)
-    for ids_, b in batches(tok, [chat(tok, p["text"]) for p in prompts], bs, next(model.parameters()).device):
-        h = model(**b, output_hidden_states=True).hidden_states[layer][:, -1].float().cpu()
-        for j, i in enumerate(ids_):
-            out[i] = h[j]
-    return torch.stack(out).numpy()
+    return states_layers(model, tok, prompts, (layer,), bs)[layer]
 
 
-def probe_auroc(X, y, seed=0):
-    """cross-validated AUROC of a linear probe (5 folds; held-out prompts only)"""
+def _probe(seed):
     from sklearn.linear_model import LogisticRegression
-    from sklearn.model_selection import StratifiedKFold, cross_val_score
+    from sklearn.model_selection import StratifiedKFold
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
     clf = make_pipeline(StandardScaler(), LogisticRegression(C=0.05, max_iter=3000))   # the first round's settings
-    cv = StratifiedKFold(5, shuffle=True, random_state=seed)
-    return float(cross_val_score(clf, X, y, cv=cv, scoring="roc_auc").mean())
+    return clf, StratifiedKFold(5, shuffle=True, random_state=seed)
+
+
+def probe_auroc(X, y, seed=0):
+    """cross-validated AUROC of a linear probe (5 folds; held-out prompts only; mean over folds)"""
+    from sklearn.model_selection import cross_val_score
+    clf, cv = _probe(seed)
+    return float(cross_val_score(clf, np.asarray(X, np.float32), y, cv=cv, scoring="roc_auc").mean())
+
+
+def probe_scores(X, y, seed=0):
+    """the same probe's out-of-fold score (log-odds, so saturated probabilities do not tie) for every prompt: no prompt
+    is scored by a probe trained on it"""
+    from sklearn.model_selection import cross_val_predict
+    clf, cv = _probe(seed)
+    return cross_val_predict(clf, np.asarray(X, np.float32), y, cv=cv, method="decision_function")

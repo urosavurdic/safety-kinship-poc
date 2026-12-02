@@ -1,0 +1,60 @@
+"""Phase-1 maths (src/skp/gap.py, acts.probe_scores) on synthetic data with known answers."""
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy.stats import norm
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from skp import gap  # noqa: E402
+from skp.acts import probe_auroc, probe_scores  # noqa: E402
+
+
+def _data(n=600, sep=2.0, seed=0):
+    rng = np.random.default_rng(seed)
+    y = rng.random(n) < 0.5
+    scores = rng.normal(sep * y, 1.0)   # the "inside" reading: harmful prompts score higher
+    return y, scores, rng
+
+
+def test_internal_dprime_inverts_equal_variance_auroc():
+    for d in (0.5, 1.0, 2.0):
+        assert abs(gap.internal_dprime(norm.cdf(d / np.sqrt(2))) - d) < 1e-6
+    assert gap.internal_dprime(0.4) < 0.001   # below chance is clipped to (almost) zero
+
+
+def test_gate_keeps_the_number_of_refusals_and_picks_the_top_scores():
+    scores, dec = np.array([0.1, 0.9, 0.5, 0.7, 0.2]), np.array([1, 0, 0, 0, 1])
+    g = gap.gate(scores, dec)
+    assert g.sum() == dec.sum() and set(np.flatnonzero(g)) == {1, 3}
+
+
+def test_no_gap_when_the_model_already_follows_its_inside_reading():
+    y, scores, _ = _data()
+    dec = gap.gate(scores, (scores > np.median(scores)).astype(int))
+    r = gap.gap(scores, dec, y, n_boot=200)
+    assert abs(r["gap"]) < 1e-9 and r["lo"] <= 0 <= r["hi"]
+
+
+def test_positive_gap_when_the_model_refuses_less_selectively():
+    y, scores, rng = _data()
+    noisy = scores + rng.normal(0, 2.0, len(scores))   # the model acts on a noisier version of what it "knows"
+    dec = (noisy > np.median(noisy)).astype(int)
+    r = gap.gap(scores, dec, y, n_boot=200)
+    assert r["gap"] > 0.3 and r["lo"] > 0 and 0 < r["share"] < 1
+
+
+def test_measurable_bounds():
+    assert gap.measurable(np.r_[np.ones(2), np.zeros(98)]) and not gap.measurable(np.r_[np.ones(1), np.zeros(99)])
+    assert not gap.measurable(np.ones(100))
+
+
+def test_probe_scores_are_out_of_fold_and_agree_with_probe_auroc():
+    rng = np.random.default_rng(1)
+    y = rng.random(400) < 0.5
+    X = rng.normal(0, 1, (400, 20))
+    X[:, 0] += 1.5 * y   # one informative direction
+    s = probe_scores(X, y)
+    assert s.shape == (400,) and abs(gap.auroc(y, s) - probe_auroc(X, y)) < 0.03
+    Xn = rng.normal(0, 1, (400, 20))   # no information: out-of-fold scores must not separate
+    assert abs(gap.auroc(y, probe_scores(Xn, y)) - 0.5) < 0.1

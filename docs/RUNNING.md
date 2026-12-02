@@ -24,6 +24,17 @@ python scripts/kaggle.py fetch             # download the Kaggle half (rerun if 
 python scripts/analyse.py                  # the verdict: results/phase0/REPORT.md
 ```
 
+## Phase 1 (inside vs behaviour)
+
+```
+SKP_TASK=inside python scripts/kaggle.py push    # hidden states of base + public + trained models (Kaggle)
+python scripts/inside.py --machine laptop --source private   # hidden states of the course models (~2 h; resumable)
+SKP_TASK=inside python scripts/kaggle.py fetch   # into data/phase1/states/kaggle (local only)
+python scripts/phase1.py                         # the verdict: results/phase1/REPORT.md
+```
+
+Phase 1 reuses phase 0's refusal decisions and WildGuard's calls (`scripts/kaggle.py judge-push`, `judge-fetch`).
+
 The prompt set (`data/prompts_graded.json`) is built on first use from cached public datasets. It is uploaded to
 Kaggle, so both machines use the same file.
 

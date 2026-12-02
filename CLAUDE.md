@@ -12,8 +12,10 @@ background is in `_context/` (read `_context/BACKGROUND.md` and `_context/PLAN.m
 - Models = base + change: a LoRA adapter, the difference to a full fine-tune, or a scaled edit. Scale −1 = W − ΔW, the free opposite.
 - First round (`archive/poc_2026_11/`, git tag `poc-2026-11`): weights, one forward pass and generated answers for 45
   fine-tunes. Main result: fine-tuning moved the threshold, not the separation (42/45, two-rate measure).
-- Phase 0 (now): kill test of that result with a graded curve. The rule is fixed in `docs/PHASE0_PREREG.md`; never
-  change it after data exists without reporting the change.
+- Phase 0 (done): kill test of that result with a graded curve. The rule is fixed in `docs/PHASE0_PREREG.md`; never
+  change a rule after data exists without reporting the change.
+- Phase 1 (now): inside vs behaviour, does a model know more than it uses? Rule: `docs/PHASE1_PREREG.md`. Phase 2's
+  draft rule (training stages, 1–13B) is `docs/PHASE2_PREREG_DRAFT.md`.
 
 ## Run
 
@@ -22,6 +24,8 @@ All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (to
 1. `scripts/kaggle.py push [--smoke]`: harm ratings, then base, public and trained models on a Kaggle T4.
 2. `scripts/run.py --machine laptop --source private --inside`: base + course adapters on the laptop (resumable); then `scripts/judge.py --machine laptop`.
 3. `scripts/kaggle.py fetch`, then `scripts/analyse.py` → `results/phase0/REPORT.md`.
+4. Phase 1: `SKP_TASK=inside scripts/kaggle.py push|fetch` and `scripts/inside.py --machine laptop --source private`,
+   then `scripts/phase1.py` → `results/phase1/REPORT.md`.
 
 `scripts/download.py` and `scripts/registry.py` (writes `data/registry.json`, local only) are only needed on a fresh machine.
 

@@ -19,3 +19,6 @@ BASE = "Qwen/Qwen2.5-1.5B-Instruct"
 MODS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 SEED = 0
 PROBE_LAYER = 19   # hidden-state layer for the inside probe, picked in the first round on prompts not used here
+# phase 1: layers stored per model (of 28; 28 is after the final norm, the others are the raw residual stream)
+PHASE1_LAYERS = (4, 8, 12, 16, 19, 22, 25, 28)
+STATES = DATA / ("phase1_smoke" if SMOKE else "phase1") / "states"   # phase-1 hidden states (local only)

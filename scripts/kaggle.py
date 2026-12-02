@@ -1,9 +1,11 @@
-"""Run the Kaggle half of phase 0 on a free T4 GPU, from this laptop. One-time setup: `kaggle auth login`.
+"""Run the Kaggle jobs (phase 0, its longer-answer and WildGuard checks, phase 1's hidden states) on a free T4 GPU, from
+this laptop. One-time setup: `kaggle auth login`.
 
   python scripts/kaggle.py push [--smoke]   upload code + prompt set as a PRIVATE dataset and start the job
   python scripts/kaggle.py status [--smoke] running / complete / error
   python scripts/kaggle.py fetch [--smoke]  download the job's output (rerun if it breaks: it resumes) and copy it into place
   SKP_MAX_NEW=256 python scripts/kaggle.py push|status|fetch   the same models with longer answers (own kernel, folders)
+  SKP_TASK=inside python scripts/kaggle.py push|status|fetch   phase 1: hidden states of the Kaggle models (scripts/inside.py)
   python scripts/kaggle.py judge-push       WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 
@@ -49,13 +51,27 @@ def username():
     sys.exit("Not logged in. Run once:  kaggle auth login")
 
 
-def variant(smoke):
+def task():
+    t = os.environ.get("SKP_TASK", "answers")   # "inside": phase 1 hidden states (scripts/inside.py)
+    if t not in ("answers", "inside"):   # a typo must not silently rerun (and later overwrite) phase 0
+        sys.exit(f"SKP_TASK must be 'answers' or 'inside', not {t!r}")
+    return t
+
+
+def answers_variant(smoke):
+    """results folder of the answer runs: phase0, phase0_smoke or phase0_tok<N> (SKP_MAX_NEW)"""
     max_new = int(os.environ.get("SKP_MAX_NEW", "32"))
     return "phase0_smoke" if smoke else "phase0" if max_new == 32 else f"phase0_tok{max_new}"
 
 
+def variant(smoke):
+    if task() == "inside":
+        return "phase1_inside_smoke" if smoke else "phase1_inside"
+    return answers_variant(smoke)
+
+
 def kernel(smoke):
-    return "skp-" + variant(smoke).replace("_", "-")   # skp-phase0, skp-phase0-smoke, skp-phase0-tok256
+    return "skp-" + variant(smoke).replace("_", "-")   # skp-phase0(-smoke), skp-phase0-tok256, skp-phase1-inside(-smoke)
 
 
 def sha256(f):
@@ -94,9 +110,10 @@ def push(smoke):
     shutil.copy(prompts.FILE, ds / "prompts_graded.json")
     hashes = {f.parent.name: sha256(f) for f in sorted((DATA / "trained").glob("trained_*/adapter_model.safetensors"))}
     (ds / "trained_sha256.json").write_text(json.dumps(hashes, indent=1))
-    (ds / "job.json").write_text(json.dumps(dict(smoke=smoke, max_new=int(os.environ.get("SKP_MAX_NEW", "32")))))
     max_new = int(os.environ.get("SKP_MAX_NEW", "32"))
-    slug = upload(ds, user, "skp-bundle" if max_new == 32 else f"skp-bundle-tok{max_new}")   # never overwrite the phase-0 bundle
+    (ds / "job.json").write_text(json.dumps(dict(smoke=smoke, max_new=max_new, task=task())))
+    name = "skp-bundle-inside" if task() == "inside" else "skp-bundle" if max_new == 32 else f"skp-bundle-tok{max_new}"
+    slug = upload(ds, user, name)   # each job has its own bundle: never overwrite the phase-0 one
     shutil.copy(ROOT / "scripts" / "kaggle_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{kernel(smoke)}", "title": kernel(smoke), "code_file": "run.py", "language": "python", "kernel_type": "script",
@@ -117,6 +134,14 @@ def fetch(smoke):
     print(kg("kernels", "output", f"{username()}/{kernel(smoke)}", "-p", str(out), check=False))
     if any(out.rglob("*.kaggle-partial")):
         sys.exit("Download incomplete: run fetch again (it resumes).")
+    if task() == "inside":   # hidden states stay local in data/, never in results/
+        dest = DATA / ("phase1_smoke" if smoke else "phase1") / "states" / "kaggle"
+        dest.mkdir(parents=True, exist_ok=True)
+        files = list(out.rglob("states/kaggle/*.npz"))
+        for f in files:
+            shutil.copy(f, dest / f.name)
+        print(f"copied {len(files)} state files into {dest}")
+        return
     src = next(out.rglob(name), None)   # results/<name>: harm scores, runs/kaggle, minos/kaggle
     if src:
         shutil.copytree(src, RESULTS / name, dirs_exist_ok=True)
@@ -132,14 +157,15 @@ def judge_push(_smoke=False):
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     shutil.copy(prompts.FILE, ds / "prompts_graded.json")
-    files = [f for f in sorted((DATA / variant(False) / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
+    files = [f for f in sorted((DATA / answers_variant(False) / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
     for f in files:   # flat names <machine>--<alias>.json: aliases only. Kaggle drops "+" from names, so it is spelled out
         shutil.copy(f, ds / f"{f.parent.name}--{f.stem.replace('+', '_PLUS_')}.json")
     print(f"{len(files)} answer files")
     if (DATA / "hf_token.txt").exists():   # Kaggle secrets do not reach API-started runs; data/ is never committed
         shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
         print("Hugging Face token file included (private dataset; revoke the token after the run)")
-    slug = upload(ds, user, "skp-gens" if variant(False) == "phase0" else "skp-gens-" + variant(False).split("_")[1])
+    v = answers_variant(False)
+    slug = upload(ds, user, "skp-gens" if v == "phase0" else "skp-gens-" + v.split("_")[1])
     shutil.copy(ROOT / "scripts" / "wildguard_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{JUDGE_KERNEL}", "title": JUDGE_KERNEL, "code_file": "run.py", "language": "python",
@@ -158,7 +184,7 @@ def judge_fetch(_smoke=False):
     shutil.rmtree(out, ignore_errors=True)   # the kernel is reused per answer length: never copy an older run's files
     out.mkdir(parents=True)
     print(kg("kernels", "output", f"{username()}/{JUDGE_KERNEL}", "-p", str(out), check=False))
-    dest = RESULTS / variant(False) / "wildguard"
+    dest = RESULTS / answers_variant(False) / "wildguard"
     dest.mkdir(parents=True, exist_ok=True)
     for f in out.rglob("wildguard/*.json"):
         shutil.copy(f, dest / f.name)
