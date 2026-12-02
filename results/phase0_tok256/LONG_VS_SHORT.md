@@ -1,6 +1,6 @@
 # Longer answers: 32 versus 256 tokens on the 28 Kaggle models
 
-Run after the phase-0 verdict; not pre-registered. Method: `scripts/long_answers.py`. The 256-token answers start with the 32-token answers in 19,597 of 19,600 cases, so only what comes after the first 32 tokens differs.
+Run after the phase-0 verdict; not pre-registered. Method: `scripts/long_answers.py`. The 256-token answers start with the 32-token answers in 19,597 of 19,600 cases (checked separately on the local answer texts), so only what comes after the first 32 tokens differs.
 
 ## How much each judge's calls change
 

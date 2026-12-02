@@ -14,12 +14,15 @@ as a change, with the reason.
   with the rule unchanged (commit 6a00ac5). Verdict: UNCLEAR. Validity failed for the Qwen rater by one model (29 of
   the required 30 fine-tunes in range); all four criteria held for both raters, and the OLMo rater gave PASS. Checks
   run after the verdict are not part of the rule and do not change it:
-  - `results/phase0/JUDGES.md`: WildGuard (7B, Han et al. 2024) as the refusal judge. It is right on 99% of the blinded
-    audit items labelled by Claude (keyword 95%, Minos 91%), and the same rule with it gives PASS for both raters
-    (ratio 2.88 and 3.41). Minos keeps the Qwen rater UNCLEAR.
-  - `results/phase0_tok256/LONG_VS_SHORT.md`: 256-token answers for the 28 Kaggle models do not change the picture.
+  - `results/phase0/JUDGES.md`: WildGuard (7B, Han et al. 2024) as the refusal judge. Weighting the blinded audit cells
+    (labelled by Claude, an AI) by how common they are, WildGuard is right on an estimated 99% of all answers (keyword
+    95%, Minos 91%). On the 134 clear audit items themselves, where disagreements were oversampled, it is right on 96%
+    (keyword 66%, Minos 60%). The same rule with WildGuard gives PASS for both raters (ratio 2.88 and 3.41). Minos keeps
+    the Qwen rater UNCLEAR.
+  - `results/phase0_tok256/LONG_VS_SHORT.md`: 256-token answers for the 28 Kaggle models do not change the picture,
+    except with Minos and the Qwen rater, where the base model leaves the measurable range at 256 tokens.
   - `results/phase0/POSTHOC.md`, `results/phase0/JUDGE_AUDIT.md`: the Minos discrepancy, rater noise, prompt length.
-  - Open: human labels on full answers (`scripts/label_long.py`).
+  - Human labels: deferred to the data the paper will use (a fresh set, several labellers).
   - **Scope:** 45 fine-tunes of one aligned 1.5B model (Qwen2.5-1.5B-Instruct, itself trained with SFT, DPO and RL),
     mostly SFT and weight edits, 3 DPO adapters on non-safety preferences, no RLHF. Other training methods and larger
     models are untested.

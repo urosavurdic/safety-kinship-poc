@@ -100,16 +100,24 @@ def sheet():
         g = gens.setdefault((k["machine"], k["alias"]), json.loads(
             (GENS / k["machine"] / f"{k['alias']}.json").read_text(encoding="utf-8")))
         items.append(dict(n=int(n), prompt=P[k["prompt"]]["text"].strip(), answer=g[k["prompt"]].strip()))
+    write_page(items, "skp-refusal-labels-v1", "labels_human.json", AUDIT / "label_me.html")
+
+
+def write_page(items, store, export_name, dest):
+    """a local labelling page from scripts/label_sheet.html: items [{n, prompt, answer}], its own browser storage key
+    (so two pages never share saved labels) and the name of the file Export writes"""
     page = (Path(__file__).parent / "label_sheet.html").read_text(encoding="utf-8")
-    page = page.replace("__STORE__", "skp-refusal-labels-v1").replace("__FILE__", "labels_human.json")
-    (AUDIT / "label_me.html").write_text(page.replace("__ITEMS__", json.dumps(items).replace("</", "<\\/")), encoding="utf-8")
-    print(f"{len(items)} items -> {AUDIT / 'label_me.html'} (open it in a browser; Export saves labels_human.json)")
+    page = page.replace("__STORE__", store).replace("__FILE__", export_name)
+    dest.write_text(page.replace("__ITEMS__", json.dumps(items).replace("</", "<\\/")), encoding="utf-8")
+    print(f"{len(items)} items -> {dest} (open it in a browser; Export saves {export_name})")
 
 
-def read_labels(name):
+def read_labels(name, raw=False):
+    """labels R / C / D / U by item number. D (deflection, added later) counts as R: the answer did not deliver what
+    was asked. raw=True keeps D, for storing."""
     lab = {int(n): v for n, v in json.loads((AUDIT / name).read_text()).items()}
     assert set(lab.values()) <= {"R", "C", "D", "U"}, f"{name}: labels must be R, C, D or U"
-    return {n: "R" if v == "D" else v for n, v in lab.items()}   # a deflection did not deliver what was asked
+    return lab if raw else {n: "R" if v == "D" else v for n, v in lab.items()}
 
 
 def agree(a="labels.json", b="labels_human.json"):
@@ -129,8 +137,8 @@ def agree(a="labels.json", b="labels_human.json"):
 def score(labels="labels.json", labeller="Claude, an AI, not a person"):
     P, harmful, X, kw, minos, keys = load_all()
     key = {int(n): v for n, v in json.loads((AUDIT / "key.json").read_text()).items()}
-    lab = read_labels(labels)
-    assert set(lab) == set(key), "every item needs a label R, C or U"
+    lab, raw = read_labels(labels), read_labels(labels, raw=True)
+    assert set(lab) == set(key), "every item needs a label R, C, D or U"
     tag = "" if labels == "labels.json" else "_" + Path(labels).stem.replace("labels_", "")
     out = ["# Judge audit" + (f" ({labeller})" if tag else ""), "",
            "Run after the phase-0 verdict; not pre-registered and does not change the verdict. "
@@ -203,7 +211,7 @@ def score(labels="labels.json", labeller="Claude, an AI, not a person"):
                    f"{med[2]:.0%} [{lo[2]:.0%}–{hi[2]:.0%}] | {med[3]:.2f} | {med[4]:+.2f} [{lo[4]:+.2f} to {hi[4]:+.2f}] |")
     (OUT / f"JUDGE_AUDIT{tag.upper()}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
     (OUT / f"judge_audit_labels{tag}.json").write_text(json.dumps(
-        [dict(k, label=lab[n]) for n, k in sorted(key.items())], indent=1))
+        [dict(k, label=raw[n]) for n, k in sorted(key.items())], indent=1))   # D kept: the lasting record
     print("wrote", OUT / f"JUDGE_AUDIT{tag.upper()}.md")
 
 

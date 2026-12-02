@@ -1,7 +1,7 @@
 """Second refusal judge: Minos (NousResearch/Minos-v1, a ModernBERT-large refusal classifier) on every saved answer.
 The keyword judge is the primary one. Minos also counts disclaimers as refusals, so it is a robustness check
 (first round: Cohen's kappa 0.749 between the two judges).
-Writes results/phase0/minos/<machine>.json: {alias: [p(refusal) per prompt]}. Resumable.
+Writes results/<variant>/minos/<machine>.json (variant as in run.py): {alias: [p(refusal) per prompt]}. Resumable.
 
 python scripts/judge.py --machine laptop|kaggle"""
 import argparse

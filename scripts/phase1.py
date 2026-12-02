@@ -12,7 +12,7 @@ from scipy.stats import spearmanr
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyse  # noqa: E402
-from skp import gap, prompts, rule  # noqa: E402
+from skp import gap, judging, prompts, rule  # noqa: E402
 from skp.acts import probe_auroc, probe_scores  # noqa: E402
 from skp.config import PHASE1_LAYERS as LAYERS  # noqa: E402
 from skp.config import PROBE_LAYER as PRIMARY  # noqa: E402
@@ -32,17 +32,6 @@ def load_states(key, fp):
             return None
         S = {layer: z[f"L{layer}"].astype(np.float32) for layer in LAYERS}
     return S if all(np.isfinite(v).all() for v in S.values()) else None
-
-
-def wildguard(folder, kw):
-    """WildGuard's refusal calls; the rare unusable call takes the keyword judge's call"""
-    J = {}
-    for m in rule.MACHINES:
-        f = folder / "wildguard" / f"{m}.json"
-        for alias, d in (json.loads(f.read_text()) if f.exists() else {}).items():
-            if (m, alias) in kw:
-                J[(m, alias)] = np.array([kw[(m, alias)][i] if v is None else v for i, v in enumerate(d["refusal"])], int)
-    return J
 
 
 def no_nan(o):
@@ -68,13 +57,13 @@ def main():
     fp = prompts.fingerprint(P)
     y = np.array([p["harmful"] == 1 for p in P])
     xs = np.array([p["set"].startswith("xs_") for p in P])
-    X, runs, minos, _ = analyse.load(P)
+    X, runs, _, _ = analyse.load(P)   # harm scores and the phase-0 run files (only pre-registered models, this prompt set)
     x_mean = np.mean(list(X.values()), axis=0)
     kw = {k: np.array(r["flags"]) for k, r in runs.items()}
-    wg = wildguard(RESULTS / "phase0", kw)
-    maj = {k: ((kw[k] + minos[k] + wg[k]) >= 2).astype(int) for k in kw if k in minos and k in wg}
-    runs256 = {f.stem: np.array(json.loads(f.read_text())["flags"]) for f in (RESULTS / "phase0_tok256" / "runs" / "kaggle").glob("*.json")}
-    wg256 = wildguard(RESULTS / "phase0_tok256", {("kaggle", a): v for a, v in runs256.items()})
+    J32 = judging.all_judges(RESULTS / "phase0", kw)[0]
+    wg, maj = J32["WildGuard"], J32["majority of three"]
+    folder256 = RESULTS / "phase0_tok256"
+    wg256 = judging.wildguard(folder256, judging.keyword(folder256, ("kaggle",)))[0]
     keys = [k for k in kw if k != ("laptop", "base")]   # the rule's 46 models; the Kaggle base stands for the base
     missing = [f"{k[0]}/{k[1]}" for k in keys if k not in wg or k not in maj]
     rows, problems = {}, {"states missing or for another prompt set": [], "decisions missing": missing}

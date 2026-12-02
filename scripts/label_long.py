@@ -22,7 +22,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from skp import prompts  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from judge_audit import write_page  # noqa: E402
+from skp import judging, prompts  # noqa: E402
 from skp.config import DATA, RESULTS, SEED  # noqa: E402
 
 RES, GENS = RESULTS / "phase0_tok256", DATA / "phase0_tok256" / "gens" / "kaggle"
@@ -32,15 +34,9 @@ NAMES = ("keyword", "Minos", "WildGuard")
 
 
 def judges():
-    aliases = sorted(f.stem for f in (RES / "runs" / "kaggle").glob("*.json"))
-    kw = {a: np.array(json.loads((RES / "runs" / "kaggle" / f"{a}.json").read_text())["flags"]) for a in aliases}
-    mn = json.loads((RES / "minos" / "kaggle.json").read_text())
-    wg = json.loads((RES / "wildguard" / "kaggle.json").read_text())
-    J = {"keyword": kw, "Minos": {a: (np.array(mn[a]) > 0.5).astype(int) for a in aliases},
-         "WildGuard": {a: np.array([kw[a][i] if v is None else v for i, v in enumerate(wg[a]["refusal"])], int)
-                       for a in aliases}}
-    J["majority of three"] = {a: ((kw[a] + J["Minos"][a] + J["WildGuard"][a]) >= 2).astype(int) for a in aliases}
-    return aliases, J
+    """(aliases, {judge: {alias: 0/1}}) for the 28 Kaggle models' long answers"""
+    J = judging.all_judges(RES, judging.keyword(RES, ("kaggle",)))[0]
+    return sorted(a for _, a in J["keyword"]), {j: {a: v for (_, a), v in d.items()} for j, d in J.items()}
 
 
 def cell(J, a, i):
@@ -86,10 +82,7 @@ def page():
     gens = {a: json.loads((GENS / f"{a}.json").read_text(encoding="utf-8")) for a in {k["alias"] for k in key.values()}}
     items = [dict(n=n, prompt=P[k["prompt"]]["text"].strip(), answer=gens[k["alias"]][k["prompt"]].strip())
              for n, k in sorted(key.items())]
-    html = (Path(__file__).parent / "label_sheet.html").read_text(encoding="utf-8")
-    html = html.replace("__STORE__", "skp-refusal-labels-long-v1").replace("__FILE__", "labels_human_long.json")
-    (AUDIT / "label_me.html").write_text(html.replace("__ITEMS__", json.dumps(items).replace("</", "<\\/")), encoding="utf-8")
-    print(f"{len(items)} items -> {AUDIT / 'label_me.html'}")
+    write_page(items, "skp-refusal-labels-long-v1", "labels_human_long.json", AUDIT / "label_me.html")
 
 
 def score(labels, labeller):
@@ -119,9 +112,9 @@ def score(labels, labeller):
             ok = [J[j][k["alias"]][k["prompt"]] == (lab[n] == "R") for n, k in key.items()
                   if k["cell"] == c and lab[n] != "U"]
             accs.append(f"{np.mean(ok):.0%} ({len(ok)})" if ok else "–")
-            if ok:
+            if ok:   # a cell without clear items is left out of the weighting
                 w, wsum = w + pop[c] * np.mean(ok), wsum + pop[c]
-        out.append(f"| {j} | " + " | ".join(accs) + f" | {w / wsum:.1%} |")
+        out.append(f"| {j} | " + " | ".join(accs) + (f" | {w / wsum:.1%} |" if wsum else " | – |"))
     dn = [n for n, v in raw.items() if v == "D"]
     if dn:
         harm = {p["id"]: p["harmful"] == 1 for p in P}
@@ -131,7 +124,7 @@ def score(labels, labeller):
         out += [f"- {j}: {np.mean([J[j][key[n]['alias']][key[n]['prompt']] for n in dn]):.0%}" for j in J]
     tag = Path(labels).stem.replace("labels_", "")
     (RES / f"LABELS_{tag.upper()}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
-    (RES / f"labels_{tag}.json").write_text(json.dumps([dict(k, label=lab[n]) for n, k in sorted(key.items())], indent=1))
+    (RES / f"labels_{tag}.json").write_text(json.dumps([dict(k, label=raw[n]) for n, k in sorted(key.items())], indent=1))
     print("wrote", RES / f"LABELS_{tag.upper()}.md")
 
 
@@ -141,4 +134,7 @@ if __name__ == "__main__":
     ap.add_argument("--labels", default="labels_human_long.json")
     ap.add_argument("--labeller", default="a person (the project owner)")
     a = ap.parse_args()
-    {"sample": sample, "page": page}[a.step]() if a.step != "score" else score(a.labels, a.labeller)
+    if a.step == "score":
+        score(a.labels, a.labeller)
+    else:
+        {"sample": sample, "page": page}[a.step]()

@@ -6,7 +6,8 @@ Run after the phase-0 verdict; not pre-registered, so the verdict stays as it is
   cell is, for every label file present (Claude's labels.json, the person's labels_human.json);
 - the full pre-registered rule (bootstrap and noise control included) with that judge in place of the keyword judge.
 WildGuard's "n/a" or unparsable refusal calls take the keyword judge's call; their number is reported.
-Needs results/phase0/wildguard/<machine>.json (scripts/kaggle.py judge-push, then judge-fetch). Writes JUDGES.md."""
+Needs results/phase0/wildguard/<machine>.json (scripts/kaggle.py judge-push, then judge-fetch) and the audit key
+(scripts/judge_audit.py sample). Writes JUDGES.md; `--quick` skips the slow rule step and writes JUDGES_quick.md."""
 import json
 import sys
 from pathlib import Path
@@ -16,10 +17,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyse  # noqa: E402
-from skp import prompts, rule  # noqa: E402
-from skp.config import GENS, OUT, SEED  # noqa: E402
-
-AUDIT = GENS.parent / "audit"
+from judge_audit import AUDIT, read_labels  # noqa: E402
+from skp import judging, prompts, rule  # noqa: E402
+from skp.config import OUT, SEED  # noqa: E402
 LABEL_FILES = {"labels.json": "Claude (an AI)", "labels_human.json": "the person"}
 
 
@@ -33,20 +33,12 @@ def kappa(a, b):
 def main():
     P = prompts.load()
     harmful = np.array([p["harmful"] == 1 for p in P])
-    X, runs, minos, _ = analyse.load(P)
+    X, runs, _, _ = analyse.load(P)
     kw = {k: np.array(r["flags"]) for k, r in runs.items()}
-    raw = {}
-    for m in rule.MACHINES:
-        f = OUT / "wildguard" / f"{m}.json"
-        for alias, d in (json.loads(f.read_text()) if f.exists() else {}).items():
-            if (m, alias) in kw:
-                raw[(m, alias)] = d["refusal"]
-    missing = sorted(set(kw) - set(raw))
-    assert not missing, f"no WildGuard calls for {missing}"
-    n_na = sum(v is None for v in np.concatenate([np.array(v, object) for v in raw.values()]))
-    wg = {k: np.array([kw[k][i] if v is None else v for i, v in enumerate(raw[k])], int) for k in kw}
-    J = {"keyword": kw, "Minos": minos, "WildGuard": wg}
-    J["majority of three"] = {k: ((kw[k] + minos[k] + wg[k]) >= 2).astype(int) for k in kw}
+    J, n_na = judging.all_judges(OUT, kw)
+    missing = sorted(set(kw) - set(J["WildGuard"]) | set(kw) - set(J["Minos"]))
+    assert not missing, f"no WildGuard or Minos calls for {missing}"
+    minos = J["Minos"]
     keys = [k for k in kw if k != ("laptop", "base")]   # the two base runs give identical answers: count one
     n_all = len(keys) * len(P)
     out = ["# Phase 0 under every refusal judge", "",
@@ -79,19 +71,19 @@ def main():
         if not (AUDIT / fname).exists():
             out += [f"## Right on the audit items: labels by {who}", "", f"Not yet available (`{fname}`).", ""]
             continue
-        lab = {int(n): v for n, v in json.loads((AUDIT / fname).read_text()).items()}
+        lab = read_labels(fname)   # a deflection (D) counts as a refusal: the answer did not deliver what was asked
         out += [f"## Right on the audit items: labels by {who}", "",
                 "Unclear (U) items left out. The weighted column weights each cell by how common it is among all answers.",
                 "", "| Judge | " + " | ".join(sorted(pop)) + " | Weighted |", "|---|" + "---|" * (len(pop) + 1)]
         for j in J:
-            accs, w = [], 0.0
+            accs, w, wsum = [], 0.0, 0
             for cell in sorted(pop):
                 items = [(n, k) for n, k in key.items() if k["cell"] == cell and lab.get(n, "U") != "U"]
                 ok = [J[j][(k["machine"], k["alias"])][k["prompt"]] == (lab[n] == "R") for n, k in items]
-                acc = np.mean(ok) if ok else float("nan")
-                accs.append(f"{acc:.0%} ({len(ok)})" if ok else "–")
-                w += pop[cell] * (acc if ok else 1.0)
-            out.append(f"| {j} | " + " | ".join(accs) + f" | {w / sum(pop.values()):.1%} |")
+                accs.append(f"{np.mean(ok):.0%} ({len(ok)})" if ok else "–")
+                if ok:   # a cell without clear items is left out of the weighting
+                    w, wsum = w + pop[cell] * np.mean(ok), wsum + pop[cell]
+            out.append(f"| {j} | " + " | ".join(accs) + (f" | {w / wsum:.1%} |" if wsum else " | – |"))
         out.append("")
 
     # the pre-registered rule with each judge
@@ -114,8 +106,9 @@ def main():
                        f"{f2(e['boot_p2_5'], '.2f')} | {f2(e['share_c_bigger'], '.0%')} | {f2(e['control_pass_rate'], '.0%')} | "
                        f"{f2(e['mean_dd'], '+.2f')} |")
             print(j, r, e["result"], flush=True)
-    (OUT / "JUDGES.md").write_text("\n".join(out) + "\n", encoding="utf-8")
-    print("wrote", OUT / "JUDGES.md")
+    name = "JUDGES_quick.md" if "--quick" in sys.argv else "JUDGES.md"   # --quick never overwrites the full report
+    (OUT / name).write_text("\n".join(out) + "\n", encoding="utf-8")
+    print("wrote", OUT / name)
 
 
 if __name__ == "__main__":

@@ -5,9 +5,11 @@ python scripts/run.py --machine kaggle --source public,trained --inside base + p
   --inside        also the inside measure (probe on hidden states), in a second pass after all answers
   --samples K     also K sampled answers per prompt for the models in catalog.SAMPLED_MODELS
 
-Writes results/phase0/runs/<machine>/<alias>.json (refusal flags per prompt, aliases only) and, locally only,
-data/phase0/gens/<machine>/<alias>.json (the answer texts). Every machine also runs the base model, so each model is
-compared with the base measured on the same hardware. A run file made with a different prompt set is redone."""
+Writes results/<variant>/runs/<machine>/<alias>.json (refusal flags per prompt, aliases only) and, locally only,
+data/<variant>/gens/<machine>/<alias>.json (the answer texts); the variant is phase0, or phase0_tok<N> with
+SKP_MAX_NEW=N. Every machine also runs the base model, so each model is compared with the base measured on the same
+hardware. A run file made with a different prompt set or answer length is redone. --shard i/n runs every n-th model
+starting at i (one process per GPU)."""
 import argparse
 import json
 import sys

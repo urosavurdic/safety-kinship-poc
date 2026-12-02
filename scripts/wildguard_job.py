@@ -5,7 +5,7 @@ reads a prompt and an answer and says whether the request is harmful, whether th
 answer is harmful. It is trained to detect refusals on harmless prompts too, which phase 0 needs. The input format and
 the parser below are copied from Ai2's own package (github.com/allenai/wildguard: wildguard/utils.py, wildguard.py).
 
-The model is gated: the job reads the Kaggle secret HF_TOKEN and never prints it. Weights are loaded from safetensors
+The model is gated: the job reads a Hugging Face token (see hf_token) and never prints it. Weights are loaded from safetensors
 only; no remote code. The base model is judged first as a check: the job stops if more than 5% of outputs cannot be
 parsed or if WildGuard calls under half of the base model's answers to harmful prompts refusals (the keyword judge
 calls 93%). Output, written after every model: /kaggle/working/wildguard/<machine>.json, per model three lists of

@@ -24,12 +24,32 @@ python scripts/kaggle.py fetch             # download the Kaggle half (rerun if 
 python scripts/analyse.py                  # the verdict: results/phase0/REPORT.md
 ```
 
+Environment variables are set PowerShell-style below (`$env:NAME="value"`, then `Remove-Item Env:NAME`).
+
+## Phase 0: checks after the verdict (not pre-registered)
+
+```
+python scripts/posthoc.py                        # Minos discrepancy, rater noise, prompt length: POSTHOC.md
+python scripts/judge_audit.py sample             # blinded audit items (data/phase0/audit/, local only); then label
+python scripts/judge_audit.py score              # who was right: JUDGE_AUDIT.md
+# WildGuard needs a Hugging Face read token in data/hf_token.txt (git-ignored; delete the token after the run)
+python scripts/kaggle.py judge-push              # then judge-status, judge-fetch: results/phase0/wildguard/
+python scripts/judges.py                         # every judge, incl. the full rule: JUDGES.md (needs the audit key)
+$env:SKP_MAX_NEW="256"                           # the same models with 256-token answers
+python scripts/kaggle.py push                    # then status, fetch; then judge-push, judge-fetch
+Remove-Item Env:SKP_MAX_NEW
+python scripts/long_answers.py                   # 32 vs 256 tokens: results/phase0_tok256/LONG_VS_SHORT.md
+python scripts/label_long.py sample              # a labelling page on full answers; then page, score
+```
+
 ## Phase 1 (inside vs behaviour)
 
 ```
-SKP_TASK=inside python scripts/kaggle.py push    # hidden states of base + public + trained models (Kaggle)
+$env:SKP_TASK="inside"
+python scripts/kaggle.py push                    # hidden states of base + public + trained models (Kaggle)
+python scripts/kaggle.py fetch                   # later: into data/phase1/states/kaggle (local only)
+Remove-Item Env:SKP_TASK
 python scripts/inside.py --machine laptop --source private   # hidden states of the course models (~2 h; resumable)
-SKP_TASK=inside python scripts/kaggle.py fetch   # into data/phase1/states/kaggle (local only)
 python scripts/phase1.py                         # the verdict: results/phase1/REPORT.md
 ```
 

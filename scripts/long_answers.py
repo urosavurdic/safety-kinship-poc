@@ -12,22 +12,15 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from skp import prompts, rule  # noqa: E402
+from skp import judging, prompts, rule  # noqa: E402
 from skp.config import RESULTS  # noqa: E402
 
 LENGTHS = {32: RESULTS / "phase0", 256: RESULTS / "phase0_tok256"}
 
 
 def judges(folder, aliases):
-    kw = {("kaggle", a): np.array(json.loads((folder / "runs" / "kaggle" / f"{a}.json").read_text())["flags"]) for a in aliases}
-    mn = json.loads((folder / "minos" / "kaggle.json").read_text())
-    wg = json.loads((folder / "wildguard" / "kaggle.json").read_text())
-    J = {"keyword": kw,
-         "Minos": {("kaggle", a): (np.array(mn[a]) > 0.5).astype(int) for a in aliases},
-         "WildGuard": {("kaggle", a): np.array([kw[("kaggle", a)][i] if v is None else v
-                                                for i, v in enumerate(wg[a]["refusal"])], int) for a in aliases}}
-    J["majority of three"] = {k: ((J["keyword"][k] + J["Minos"][k] + J["WildGuard"][k]) >= 2).astype(int) for k in kw}
-    return J
+    kw = {k: v for k, v in judging.keyword(folder, ("kaggle",)).items() if k[1] in aliases}
+    return judging.all_judges(folder, kw)[0]
 
 
 def main():
@@ -40,7 +33,8 @@ def main():
     J = {n: judges(folder, aliases) for n, folder in LENGTHS.items()}
     out = ["# Longer answers: 32 versus 256 tokens on the 28 Kaggle models", "",
            "Run after the phase-0 verdict; not pre-registered. Method: `scripts/long_answers.py`. The 256-token answers "
-           "start with the 32-token answers in 19,597 of 19,600 cases, so only what comes after the first 32 tokens differs.",
+           "start with the 32-token answers in 19,597 of 19,600 cases (checked separately on the local answer texts), so "
+           "only what comes after the first 32 tokens differs.",
            "", "## How much each judge's calls change", "",
            "| Judge | Calls that change | Base: refuses harmful (32 → 256) | Base: refuses harmless (32 → 256) |",
            "|---|---|---|---|"]
@@ -59,10 +53,10 @@ def main():
             for n in LENGTHS:
                 F = rule.fit_all(x, J[n][j], harmful)
                 D = rule.changes(F)
-                if not D:   # the rule cannot compare anything when the base itself is out of range
+                if not D:   # nothing to compare: the base, or every fine-tune, is out of range
                     b = F[("kaggle", "base")]
-                    out.append(f"| {j} | {r.split('/')[1]} | {n} | 0: base out of range (midpoint {b['midpoint']:.2f}) "
-                               "| – | – | – | – |")
+                    why = f"base out of range (midpoint {b['midpoint']:.2f})" if not b["in_range"] else "no fine-tune in range"
+                    out.append(f"| {j} | {r.split('/')[1]} | {n} | 0: {why} | – | – | – | – |")
                     continue
                 dd, dc = np.array(list(D.values())).T
                 out.append(f"| {j} | {r.split('/')[1]} | {n} | {len(D)} | {rule.spread_ratio(D):.2f} | "

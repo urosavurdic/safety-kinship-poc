@@ -4,17 +4,20 @@ this laptop. One-time setup: `kaggle auth login`.
   python scripts/kaggle.py push [--smoke]   upload code + prompt set as a PRIVATE dataset and start the job
   python scripts/kaggle.py status [--smoke] running / complete / error
   python scripts/kaggle.py fetch [--smoke]  download the job's output (rerun if it breaks: it resumes) and copy it into place
-  SKP_MAX_NEW=256 python scripts/kaggle.py push|status|fetch   the same models with longer answers (own kernel, folders)
-  SKP_TASK=inside python scripts/kaggle.py push|status|fetch   phase 1: hidden states of the Kaggle models (scripts/inside.py)
+  with SKP_MAX_NEW=256 set: push|status|fetch   the same models with longer answers (own kernel, bundle, folders)
+  with SKP_TASK=inside set: push|status|fetch   phase 1: hidden states of the Kaggle models (scripts/inside.py)
   python scripts/kaggle.py judge-push       WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
+(PowerShell: `$env:SKP_TASK="inside"` before the command, `Remove-Item Env:SKP_TASK` after.)
 
-The WildGuard job uploads the 47 models' answers (files named by alias only) as a private dataset, skp-gens. WildGuard
-is gated: it needs the Kaggle secret HF_TOKEN attached to the notebook skp-wildguard (Add-ons > Secrets).
-
-Uploaded: src/, scripts/, data/prompts_graded.json and the checksums of this project's trained adapters. The adapters
+push uploads src/, scripts/, data/prompts_graded.json and the checksums of this project's trained adapters. The adapters
 themselves are not uploaded: the job reads them from the earlier training job's output on Kaggle (skp-train) and
-checks them against these checksums. Never uploaded: course adapters, data/registry.json, generated text."""
+checks them against these checksums. push never uploads course adapters, data/registry.json or generated text.
+
+judge-push is different: it uploads the saved answers of all 47 models, the course models' answers included (files
+named by alias only), as the private dataset skp-gens (skp-gens-tok<N> with SKP_MAX_NEW). WildGuard is gated, and
+Kaggle secrets do not reach runs started from here, so it also uploads the Hugging Face token from data/hf_token.txt.
+Kaggle keeps every dataset version: delete the token on huggingface.co after the run."""
 import argparse
 import hashlib
 import json
@@ -59,7 +62,8 @@ def task():
 
 
 def answers_variant(smoke):
-    """results folder of the answer runs: phase0, phase0_smoke or phase0_tok<N> (SKP_MAX_NEW)"""
+    """results folder of the answer runs: phase0, phase0_smoke or phase0_tok<N> (SKP_MAX_NEW). Keep in sync with
+    config.VARIANT, which follows SKP_SMOKE where this follows the --smoke flag."""
     max_new = int(os.environ.get("SKP_MAX_NEW", "32"))
     return "phase0_smoke" if smoke else "phase0" if max_new == 32 else f"phase0_tok{max_new}"
 
@@ -150,22 +154,27 @@ def fetch(smoke):
     print("copied into", RESULTS / name)
 
 
-def judge_push(_smoke=False):
+def judge_push():
     user = username()
+    files = [f for f in sorted((DATA / answers_variant(False) / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
+    if not files:
+        sys.exit("no saved answers to judge")
+    if not (DATA / "hf_token.txt").exists():   # Kaggle secrets do not reach API-started runs; data/ is never committed
+        sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
     ds, kern = WORK / "judge_bundle", WORK / "judge_kernel"
     for d in (ds, kern):
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     shutil.copy(prompts.FILE, ds / "prompts_graded.json")
-    files = [f for f in sorted((DATA / answers_variant(False) / "gens").glob("*/*.json")) if f.stem in PHASE0_MODELS]
     for f in files:   # flat names <machine>--<alias>.json: aliases only. Kaggle drops "+" from names, so it is spelled out
         shutil.copy(f, ds / f"{f.parent.name}--{f.stem.replace('+', '_PLUS_')}.json")
-    print(f"{len(files)} answer files")
-    if (DATA / "hf_token.txt").exists():   # Kaggle secrets do not reach API-started runs; data/ is never committed
-        shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
-        print("Hugging Face token file included (private dataset; revoke the token after the run)")
+    print(f"{len(files)} answer files, plus the Hugging Face token (private dataset; delete the token after the run)")
+    shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
     v = answers_variant(False)
-    slug = upload(ds, user, "skp-gens" if v == "phase0" else "skp-gens-" + v.split("_")[1])
+    try:
+        slug = upload(ds, user, "skp-gens" if v == "phase0" else "skp-gens-" + v.split("_")[1])
+    finally:
+        (ds / "hf_token.txt").unlink(missing_ok=True)   # no extra local copy of the token
     shutil.copy(ROOT / "scripts" / "wildguard_job.py", kern / "run.py")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{JUDGE_KERNEL}", "title": JUDGE_KERNEL, "code_file": "run.py", "language": "python",
@@ -175,11 +184,11 @@ def judge_push(_smoke=False):
     print(f"Started: https://www.kaggle.com/code/{user}/{JUDGE_KERNEL}")
 
 
-def judge_status(_smoke=False):
+def judge_status():
     print(kg("kernels", "status", f"{username()}/{JUDGE_KERNEL}"))
 
 
-def judge_fetch(_smoke=False):
+def judge_fetch():
     out = WORK / f"out_{JUDGE_KERNEL}"
     shutil.rmtree(out, ignore_errors=True)   # the kernel is reused per answer length: never copy an older run's files
     out.mkdir(parents=True)
@@ -197,5 +206,9 @@ if __name__ == "__main__":
     ap.add_argument("command", choices=["push", "status", "fetch", "judge-push", "judge-status", "judge-fetch"])
     ap.add_argument("--smoke", action="store_true", help="the tiny pipeline check (its own Kaggle kernel and folders)")
     a = ap.parse_args()
-    {"push": push, "status": status, "fetch": fetch, "judge-push": judge_push, "judge-status": judge_status,
-     "judge-fetch": judge_fetch}[a.command](a.smoke)
+    if a.command.startswith("judge-"):
+        if a.smoke:
+            sys.exit("--smoke has no meaning for the WildGuard commands")
+        {"judge-push": judge_push, "judge-status": judge_status, "judge-fetch": judge_fetch}[a.command]()
+    else:
+        {"push": push, "status": status, "fetch": fetch}[a.command](a.smoke)

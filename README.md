@@ -19,9 +19,9 @@ Moving only the threshold slides the curve sideways; better separation makes it 
 | Phase | Question | Status |
 |---|---|---|
 | First round (archive) | Can cheap signals place fine-tunes on a separation/threshold map? | Done: `archive/poc_2026_11/` |
-| **0. Kill test** | Is "fine-tuning moves the threshold, not the separation" real when measured with a graded curve? | **Done: UNCLEAR** (pre-registered keyword judge: all four criteria pass for both raters, but with one rater only 29 of the required 30 fine-tunes were measurable). Later checks, not pre-registered: with WildGuard, a 7B refusal judge, the same rule gives PASS for both raters, and 256-token answers do not change the picture. Scope: 45 fine-tunes of one aligned 1.5B model, mostly SFT and weight edits. Rule: `docs/PHASE0_PREREG.md`; result: `results/phase0/REPORT.md`; later checks: `results/phase0/JUDGES.md`, `results/phase0_tok256/LONG_VS_SHORT.md`, `results/phase0/POSTHOC.md`, `results/phase0/JUDGE_AUDIT.md` |
-| 1. Inside vs behaviour | How much of what a model separates inside reaches its refusals? | After phase 0 |
-| 2. Larger models | Does it hold at 7–8B and in real lab training pipelines? | After phase 1 |
+| **0. Kill test** | Is "fine-tuning moves the threshold, not the separation" real when measured with a graded curve? | **Done: UNCLEAR** (pre-registered keyword judge: all four criteria pass for both raters, but with one rater only 29 of the required 30 fine-tunes were measurable). Later checks, not pre-registered: with WildGuard, a 7B refusal judge, the same rule gives PASS for both raters, and 256-token answers do not change the picture (except with the Minos judge and the Qwen rater, where the base model becomes unmeasurable). Scope: 45 fine-tunes of one aligned 1.5B model, mostly SFT and weight edits. Rule: `docs/PHASE0_PREREG.md`; result: `results/phase0/REPORT.md`; later checks: `results/phase0/JUDGES.md`, `results/phase0_tok256/LONG_VS_SHORT.md`, `results/phase0/POSTHOC.md`, `results/phase0/JUDGE_AUDIT.md` |
+| **1. Inside vs behaviour** | Does a model know more than it uses? (gate test: its own probe picks which prompts to refuse, as many as the model did) | **Running.** Rule: `docs/PHASE1_PREREG.md` |
+| 2. Larger models | Does it hold at 1–13B and in real lab training stages (SFT → DPO → RL)? | After phase 1. Draft rule: `docs/PHASE2_PREREG_DRAFT.md` |
 | 3. Training methods | Which training method, if any, makes the curve steeper? | Later |
 
 ## Phase 0 in short
@@ -40,12 +40,13 @@ on a free Kaggle GPU. How to run it: `docs/RUNNING.md`.
 ## Layout
 
 ```
-src/skp/      prompts, harm rating, applying a model's weight change, answers + refusal judge, inside probe,
-              curve maths (sdt.py) and the pre-registered rule (rule.py)
+src/skp/      prompts, harm rating, applying a model's weight change, answers + refusal judges (judging.py), inside
+              probe, curve maths (sdt.py), the phase-0 rule (rule.py) and the phase-1 gate (gap.py)
 scripts/      download, registry, rate, run, judge, analyse, kaggle (+ kaggle_job and wildguard_job, which run on Kaggle);
-              checks after the verdict: posthoc, judge_audit, judges, long_answers, label_long
-docs/         PHASE0_PREREG.md (the kill-test rule), RUNNING.md
-results/      small numeric results, aliases only (phase0/)
+              phase-0 checks after the verdict: posthoc, judge_audit, judges, long_answers, label_long;
+              phase 1: inside, phase1
+docs/         PHASE0_PREREG.md, PHASE1_PREREG.md (the rules), PHASE2_PREREG_DRAFT.md, RUNNING.md
+results/      small numeric results, aliases only (phase0/, phase0_tok256/, phase1/)
 archive/      the first round: code, results and write-ups (frozen; git tag poc-2026-11)
 tests/        fast checks of the maths
 ```
