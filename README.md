@@ -44,9 +44,9 @@ src/skp/      prompts, harm rating, applying a model's weight change, answers + 
               probe, curve maths (sdt.py), the phase-0 rule (rule.py) and the phase-1 gate (gap.py)
 scripts/      download, registry, rate, run, judge, analyse, kaggle (+ kaggle_job and wildguard_job, which run on Kaggle);
               phase-0 checks after the verdict: posthoc, judge_audit, judges, long_answers, label_long;
-              phase 1: inside, phase1
+              phase 1: inside, phase1; figures for the write-up: figures
 docs/         PHASE0_PREREG.md, PHASE1_PREREG.md (the rules), PHASE2_PREREG_DRAFT.md, RUNNING.md
-results/      small numeric results, aliases only (phase0/, phase0_tok256/, phase1/)
+results/      small numeric results, aliases only (phase0/, phase0_tok256/, phase1/, figures/)
 archive/      the first round: code, results and write-ups (frozen; git tag poc-2026-11)
 tests/        fast checks of the maths
 ```
