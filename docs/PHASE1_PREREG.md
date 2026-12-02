@@ -10,9 +10,9 @@ refusals do. Phase 1 tests whether that gap is real, on the phase-0 models, with
 labels, wording-matched prompts and answer length.
 
 This is the plan's phase 1 (inside vs behaviour, December), unchanged in aim. Upgrades from what phase 0 taught:
-- **WildGuard** is the behaviour judge (phase 0 found it right on 99% of the audit items, against 95% for the keyword
-  judge).
-- **The comparison is matched in threshold.** The probe decides which prompts to refuse, but refuses exactly as many
+- **WildGuard** is the behaviour judge (phase 0: right on an estimated 99% of all answers, against 95% for the keyword
+  judge; on the oversampled disagreements, 96% against 66%).
+- **The comparison is matched in refusal rate.** The probe decides which prompts to refuse, but refuses exactly as many
   prompts as the model did (the "gate" test the plan had placed in phase 3, done here on existing models).
 - **Several layers** are stored, not only layer 19.
 
@@ -66,8 +66,11 @@ positive in at least two thirds of the measurable models.
 **G5, judge.** The majority of the three judges on the 32-token answers: the median gap is above 0 and the gap is
 positive in at least two thirds of the measurable models.
 
-**Completeness:** hidden states for all 46 models must exist and match the prompt set, and the phase-0 refusal decisions
-of every judge used must exist for them; otherwise the verdict is UNCLEAR.
+**Completeness:** hidden states for all 46 models and the laptop's base must exist, match the prompt set and be finite;
+every expected model must have its phase-0 run file and the refusal decisions of every judge used (including WildGuard
+on the 256-token answers for the Kaggle models); both raters' scores must exist. **Identity check:** every fine-tune's
+layer-19 states must differ from its base's, and no two state files may be identical (the two bases excepted). Any
+failure makes the verdict UNCLEAR, and the report lists it.
 
 **Verdict:**
 - **REAL:** G1 to G5 all hold.
@@ -90,21 +93,23 @@ of every judge used must exist for them; otherwise the verdict is UNCLEAR.
   base on its own.
 - The keyword judge.
 - **Wording alone:** a text-only gate that uses no model at all (TF-IDF of the prompt's words and word pairs, plus its
-  length; logistic regression on the same folds), with its gap for every model, on all prompts and on XSTest only.
-  Each source dataset carries a single label, so a probe could learn a dataset's style instead of harm. **If the
-  hidden-state gap minus the text-only gap has a median of 0 or below, the report must say that the gap may reflect
-  the datasets' wording rather than what the model knows.** Layer 4 serves as the near-lexical reference in the sweep.
-- **Identity check:** every fine-tune's layer-19 states must differ from its base's, and no two state files may be
-  identical; a failure is a data problem (verdict UNCLEAR).
+  standardised log length in characters; logistic regression on the same folds), with its gap for every model, on all
+  prompts and on XSTest only. Each subset carries a single label (OR-Bench's hard and toxic subsets, for example, were
+  built differently), so a probe could learn a subset's style instead of harm. **If the hidden-state gap minus the
+  text-only gap has a median of 0 or below, the report must say that the gap may reflect the datasets' wording rather
+  than what the model knows.** This gate reads word-level wording only; G3 (within XSTest) and layer 4 (the
+  near-lexical reference in the sweep) are the stronger wording checks.
 
 ## What each outcome means
 
 - **REAL:** the models know more than they act on, at the same refusal rate. With phase 0, this says fine-tuning
   changes the decision, not the knowledge, and points to a cheap lever: use what the model already knows (phase 3's
-  methods and gate test). Phase 2 checks it on 7-13B models and real training stages.
+  methods and gate test). Phase 2 checks it on 1-13B models and real training stages.
 - **NOT REAL, wording:** the probe reads surface wording; the inside measure is redesigned before phase 2.
 - **NOT REAL, no gap:** behaviour already uses what the model knows; separation is limited by knowledge, so phase 3
   targets knowledge rather than the decision.
+- **NOT REAL, structure in noise:** the probe finds separation even in shuffled labels, so its numbers cannot be
+  trusted; the probe set-up is fixed before anything else.
 
 ## Limits known in advance
 
@@ -118,12 +123,16 @@ of every judge used must exist for them; otherwise the verdict is UNCLEAR.
 
 Commit 5dbe8ec held the first version. An independent review of the analysis code then asked for these, all made
 before the states were opened:
-- the text-only gate and its pre-stated reading (above), because each source dataset has a single label;
+- the text-only gate and its pre-stated reading (above), because each subset has a single label;
 - the groups fixed by rule (the first version named groups without a rule);
-- the identity check;
+- the identity check, as part of completeness;
 - the laptop base's role stated correctly (it is the laptop fine-tunes' reference and is required);
-- completeness also covers WildGuard's calls on the 256-token answers;
+- completeness spelled out: a run file for every expected model, every judge's decisions (including WildGuard on the
+  256-token answers, whose run files are also checked against the prompt set), both raters, finite states;
+- "same overall threshold" corrected to "same refusal rate" (in this project the threshold is c, which the gate does
+  not match), and the share's condition stated as the code applies it;
 - the verdict names its reason (no gap, wording, or structure in noise), and the report states its limits.
+A short verification review of these changes found nothing blocking; its wording corrections are included.
 
 ## Phase-1 deliverables (from the plan)
 

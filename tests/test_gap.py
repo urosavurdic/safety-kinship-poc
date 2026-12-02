@@ -52,7 +52,10 @@ def test_measurable_bounds():
 def test_verdict_branches():
     ok = dict(G1=True, G2=True, G3=True, G4=True, G5=True)
     assert gap.verdict(True, ok, 0.5, 0.4) == ("REAL", "")
-    assert gap.verdict(False, ok, 0.5, 0.4) == ("UNCLEAR", "incomplete data")
+    assert gap.verdict(False, ok, 0.5, 0.4) == ("UNCLEAR", "data problems (see report)")
+    assert gap.verdict(True, dict(ok, G1=False, G3=False), -0.1, -0.2) == ("NOT REAL", "no gap; wording")
+    nan = float("nan")   # no measurable model at all: the medians are undefined, so nothing is decided
+    assert gap.verdict(True, dict(ok, G1=False, G3=False), nan, nan) == ("UNCLEAR", "failed: G1, G3")
     assert gap.verdict(True, dict(ok, G1=False), -0.1, 0.4) == ("NOT REAL", "no gap")
     assert gap.verdict(True, dict(ok, G2=False), 0.5, 0.4) == ("NOT REAL", "the probe finds structure in noise")
     assert gap.verdict(True, dict(ok, G3=False), 0.5, -0.2) == ("NOT REAL", "wording")

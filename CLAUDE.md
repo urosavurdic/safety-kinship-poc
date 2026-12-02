@@ -24,7 +24,8 @@ All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (to
 1. `scripts/kaggle.py push [--smoke]`: harm ratings, then base, public and trained models on a Kaggle T4.
 2. `scripts/run.py --machine laptop --source private --inside`: base + course adapters on the laptop (resumable); then `scripts/judge.py --machine laptop`.
 3. `scripts/kaggle.py fetch`, then `scripts/analyse.py` → `results/phase0/REPORT.md`.
-4. Phase 1: `SKP_TASK=inside scripts/kaggle.py push|fetch` and `scripts/inside.py --machine laptop --source private`,
+4. Phase 1: `scripts/kaggle.py push|fetch` with SKP_TASK=inside set (PowerShell: `$env:SKP_TASK="inside"`) and
+   `scripts/inside.py --machine laptop --source private`,
    then `scripts/phase1.py` → `results/phase1/REPORT.md`.
 
 `scripts/download.py` and `scripts/registry.py` (writes `data/registry.json`, local only) are only needed on a fresh machine.

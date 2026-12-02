@@ -60,7 +60,7 @@ def text_scores(texts, y, seed=0):
 def verdict(complete, criteria, median_gap, median_gap_xstest):
     """(verdict, reason) as in docs/PHASE1_PREREG.md. criteria: {"G1": bool, ..., "G5": bool}"""
     if not complete:
-        return "UNCLEAR", "incomplete data"
+        return "UNCLEAR", "data problems (see report)"
     if all(criteria.values()):
         return "REAL", ""
     reasons = [why for why, hit in (("no gap", median_gap <= 0), ("the probe finds structure in noise", not criteria["G2"]),

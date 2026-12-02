@@ -1,4 +1,4 @@
-# Running phase 0
+# Running the phases
 
 All commands use the project's Python: `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (torch, CPU).
 Set `HF_HUB_DISABLE_XET=1` on this laptop: the Xet download path stalls here.

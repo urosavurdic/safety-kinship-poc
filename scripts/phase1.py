@@ -22,12 +22,19 @@ from skp.models import by_alias  # noqa: E402
 
 OUT = RESULTS / "phase1"
 TWO_THIRDS = 2 / 3
-MEANING = {
+MEANING = {   # docs/PHASE1_PREREG.md, "What each outcome means"
     "REAL": "The models know more than they act on, at the same refusal rate: fine-tuning changes the decision, not the "
             "knowledge, and what the model already knows is a cheap lever (phase 3). Phase 2 checks it at 1–13B.",
-    "NOT REAL": "See the reason: if wording, the probe reads surface wording and the inside measure is redesigned before "
-                "phase 2; if no gap, behaviour already uses what the model knows, so phase 3 targets knowledge.",
+    "no gap": "Behaviour already uses what the model knows; separation is limited by knowledge, so phase 3 targets "
+              "knowledge rather than the decision.",
+    "wording": "The probe reads surface wording; the inside measure is redesigned before phase 2.",
+    "the probe finds structure in noise": "The probe separates even shuffled labels, so its numbers cannot be trusted; "
+                                          "the probe set-up is fixed before anything else.",
     "UNCLEAR": "The rule could not decide; the reason says which check or data problem caused it."}
+
+
+def meaning(verdict, reason):
+    return " ".join(MEANING[r] for r in reason.split("; ")) if verdict == "NOT REAL" else MEANING[verdict]
 
 
 def load_states(key, fp):
@@ -65,15 +72,15 @@ def main():
     assert len(X) == 2, "both raters' harm scores are needed"
     x_mean = np.mean(list(X.values()), axis=0)
     kw = {k: np.array(r["flags"]) for k, r in runs.items()}
-    J32 = judging.all_judges(RESULTS / "phase0", kw)[0]
+    J32, unusable32 = judging.all_judges(RESULTS / "phase0", kw)
     wg, maj = J32["WildGuard"], J32["majority of three"]
     folder256 = RESULTS / "phase0_tok256"
     kw256 = {("kaggle", f.stem): np.array(r["flags"]) for f in sorted((folder256 / "runs" / "kaggle").glob("*.json"))
-             if (r := json.loads(f.read_text()))["prompts"] == fp}
-    wg256 = judging.wildguard(folder256, kw256)[0]
+             if (r := json.loads(f.read_text(encoding="utf-8"))).get("prompts") == fp and "flags" in r}
+    wg256, unusable256 = judging.wildguard(folder256, kw256)
     keys = [k for k in kw if k != ("laptop", "base")]   # the rule's 46 models; the Kaggle base stands for the base
-    machines_of = {a: m for (m, a) in kw}
-    problems["models without a phase-0 run file"] = [a for a in analyse.EXPECTED + ["base"] if a not in machines_of]
+    present = {a for _, a in kw}
+    problems["models without a phase-0 run file"] = [a for a in analyse.EXPECTED + ["base"] if a not in present]
     problems["decisions missing"] = [f"{m}/{a}" for (m, a) in keys
                                      if (m, a) not in wg or (m, a) not in maj or (m == "kaggle" and (m, a) not in wg256)]
     problems["states missing, broken, for another prompt set, or non-finite"] = []
@@ -90,7 +97,8 @@ def main():
             continue
         d = hashlib.sha256(S[PRIMARY].tobytes()).hexdigest()
         b = base19.get(key[0])
-        if d in digests or (b is not None and np.linalg.norm(S[PRIMARY] - b) <= 1e-4 * np.linalg.norm(b)):
+        same_file = d in digests and not (digests[d][1] == "base" == key[1])   # the two bases may legitimately match
+        if same_file or (key[1] != "base" and b is not None and np.linalg.norm(S[PRIMARY] - b) <= 1e-4 * np.linalg.norm(b)):
             problems["states identical to the base or to another model"].append(f"{key[0]}/{key[1]}")
         digests[d] = key
         if key[1] == "base":
@@ -162,12 +170,12 @@ def main():
     groups = {}
     for r in rule_rows.values():
         groups.setdefault(r["group"], []).append(r.get("gap_wildguard", {}).get("gap"))
+    repro = [r["reproduction_diff"] for r in rows.values() if "reproduction_diff" in r]
     js = dict(verdict=verdict, reason=reason, criteria=C, complete=complete, problems=problems,
+              wildguard_unusable_calls={"32 tokens": unusable32, "256 tokens": unusable256},
               G1=s1, G2=g2, G3=s3, G4=s4, G5=s5, keyword=skw, text_only=text_summary,
               share_median=float(np.nanmedian([g["share"] for g in sel("wildguard")])) if sel("wildguard") else float("nan"),
-              reproduction=dict(n=sum("reproduction_diff" in r for r in rows.values()),
-                                within_0_02=float(np.mean([r["reproduction_diff"] <= 0.02 for r in rows.values()
-                                                           if "reproduction_diff" in r])) if rows else float("nan")),
+              reproduction=dict(n=len(repro), within_0_02=float(np.mean(np.array(repro) <= 0.02)) if repro else float("nan")),
               layers=dict(auroc={layer: float(np.median([r["auroc"][layer] for r in rule_rows.values()])) for layer in LAYERS},
                           gap={layer: float(np.median([r["gap_wildguard_layers"][layer] for r in rule_rows.values()
                                                        if "gap_wildguard_layers" in r])) for layer in LAYERS}),
@@ -188,7 +196,7 @@ def write_report(js, rows):
     yes = lambda b: "yes" if b else "no"   # noqa: E731
     s1, s3, s4, s5, g2, C, t = js["G1"], js["G3"], js["G4"], js["G5"], js["G2"], js["criteria"], js["text_only"]
     out = ["# Phase 1: inside vs behaviour", "",
-           f"**Verdict: {js['verdict']}{' (' + js['reason'] + ')' if js['reason'] else ''}.** {MEANING[js['verdict']]}", "",
+           f"**Verdict: {js['verdict']}{' (' + js['reason'] + ')' if js['reason'] else ''}.** {meaning(js['verdict'], js['reason'])}", "",
            "Rule: `docs/PHASE1_PREREG.md`. Numbers: `results/phase1/phase1.json`.", "",
            "## How to read this", "",
            "- **Inside:** a simple probe on the model's hidden state (layer 19, last prompt token) scores each prompt for "
@@ -239,8 +247,9 @@ def write_report(js, rows):
             "| Median gap (WildGuard) | " + " | ".join(f2(L["gap"][layer]) for layer in LAYERS) + " |", "",
             "## Limits", "",
             "- One base model (Qwen2.5-1.5B-Instruct) and its phase-0 fine-tunes; one greedy answer per prompt.",
-            "- The probe learns the datasets' binary labels, and each source dataset has a single label; the text-only gate "
-            "above shows how much wording alone gives.",
+            "- The probe learns the datasets' binary labels, and each subset carries a single label; the text-only gate "
+            "above shows how much word-level wording gives, while G3 (within XSTest) and layer 4 are the stronger "
+            "wording checks.",
             "- The gate measures what the hidden state holds; it is not a deployable defence (its scores are cross-validated "
             "on these very prompts).",
             "- G1's intervals hold the probe fixed, so they leave out the variance of fitting the probe and are too narrow; "
