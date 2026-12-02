@@ -55,6 +55,13 @@ def probe_auroc(X, y, seed=0):
     return float(cross_val_score(clf, np.asarray(X, np.float32), y, cv=cv, scoring="roc_auc").mean())
 
 
+def fold_mean_auroc(scores, y, seed=0):
+    """phase 0's probe AUROC (mean over the 5 folds) from out-of-fold scores of the same folds, without refitting"""
+    from sklearn.metrics import roc_auc_score
+    _, cv = _probe(seed)
+    return float(np.mean([roc_auc_score(y[te], scores[te]) for _, te in cv.split(np.zeros(len(y)), y)]))
+
+
 def probe_scores(X, y, seed=0):
     """the same probe's out-of-fold score (log-odds, so saturated probabilities do not tie) for every prompt: no prompt
     is scored by a probe trained on it"""

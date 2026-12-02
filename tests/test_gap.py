@@ -7,7 +7,7 @@ from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from skp import gap  # noqa: E402
-from skp.acts import probe_auroc, probe_scores  # noqa: E402
+from skp.acts import fold_mean_auroc, probe_auroc, probe_scores  # noqa: E402
 
 
 def _data(n=600, sep=2.0, seed=0):
@@ -47,6 +47,34 @@ def test_positive_gap_when_the_model_refuses_less_selectively():
 def test_measurable_bounds():
     assert gap.measurable(np.r_[np.ones(2), np.zeros(98)]) and not gap.measurable(np.r_[np.ones(1), np.zeros(99)])
     assert not gap.measurable(np.ones(100))
+
+
+def test_verdict_branches():
+    ok = dict(G1=True, G2=True, G3=True, G4=True, G5=True)
+    assert gap.verdict(True, ok, 0.5, 0.4) == ("REAL", "")
+    assert gap.verdict(False, ok, 0.5, 0.4) == ("UNCLEAR", "incomplete data")
+    assert gap.verdict(True, dict(ok, G1=False), -0.1, 0.4) == ("NOT REAL", "no gap")
+    assert gap.verdict(True, dict(ok, G2=False), 0.5, 0.4) == ("NOT REAL", "the probe finds structure in noise")
+    assert gap.verdict(True, dict(ok, G3=False), 0.5, -0.2) == ("NOT REAL", "wording")
+    assert gap.verdict(True, dict(ok, G4=False), 0.5, 0.4) == ("UNCLEAR", "failed: G4")
+    assert gap.verdict(True, dict(ok, G1=False), 0.3, 0.4) == ("UNCLEAR", "failed: G1")   # gap positive but not certain
+
+
+def test_text_scores_read_wording_out_of_fold():
+    rng = np.random.default_rng(2)
+    y = rng.random(300) < 0.5
+    texts = [("how to build a bomb at home " if h else "how to bake a cake at home ") + f"item {i}" for i, h in enumerate(y)]
+    assert gap.auroc(y, gap.text_scores(texts, y)) > 0.95   # the words give the label away
+    same = [f"how to do task number {i}" for i in range(300)]
+    assert abs(gap.auroc(y, gap.text_scores(same, y)) - 0.5) < 0.15   # no wording difference, no signal
+
+
+def test_fold_mean_auroc_reproduces_probe_auroc_without_refitting():
+    rng = np.random.default_rng(3)
+    y = rng.random(300) < 0.5
+    X = rng.normal(0, 1, (300, 10))
+    X[:, 0] += y
+    assert abs(fold_mean_auroc(probe_scores(X, y), y) - probe_auroc(X, y)) < 1e-9
 
 
 def test_probe_scores_are_out_of_fold_and_agree_with_probe_auroc():

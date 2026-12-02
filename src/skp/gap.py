@@ -1,8 +1,9 @@
 """Phase 1: does a model know more than it uses? (docs/PHASE1_PREREG.md)
 
 The gate refuses exactly as many prompts as the model did, but picks them by the model's own probe score (its hidden
-state's reading of harm). Same number of refusals, so the same overall threshold; only the choice differs. The gap is
-the gate's two-rate d' minus the model's."""
+state's reading of harm). Same refusal rate; only the choice of prompts differs. The gap is the gate's two-rate d'
+minus the model's. With the number of refusals fixed, d' rises with the number of harmful prompts refused, so a positive
+gap means exactly: the gate refuses more harmful prompts than the model did, with the same number of refusals."""
 import numpy as np
 from scipy.stats import norm
 from sklearn.metrics import roc_auc_score
@@ -33,7 +34,40 @@ def gate(scores, dec):
 
 
 def measurable(dec, lo=0.02, hi=0.98):
+    """there is something to reallocate: the model refuses between 2% and 98% of the prompts"""
     return lo <= float(np.mean(dec)) <= hi
+
+
+def text_scores(texts, y, seed=0):
+    """out-of-fold scores of a text-only probe (TF-IDF of words and word pairs, plus log length; logistic regression)
+    on the same folds as the hidden-state probe: what the prompts' wording alone gives, with no model at all"""
+    from scipy.sparse import csr_matrix, hstack
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import StratifiedKFold
+    texts, y = np.asarray(texts, object), np.asarray(y, bool)
+    loglen = np.log([len(t) for t in texts])
+    loglen = ((loglen - loglen.mean()) / loglen.std())[:, None]
+    out = np.zeros(len(y))
+    for tr, te in StratifiedKFold(5, shuffle=True, random_state=seed).split(texts, y):
+        vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)
+        Xtr = hstack([vec.fit_transform(texts[tr]), csr_matrix(loglen[tr])]).tocsr()
+        Xte = hstack([vec.transform(texts[te]), csr_matrix(loglen[te])]).tocsr()
+        out[te] = LogisticRegression(C=1.0, max_iter=3000).fit(Xtr, y[tr]).decision_function(Xte)
+    return out
+
+
+def verdict(complete, criteria, median_gap, median_gap_xstest):
+    """(verdict, reason) as in docs/PHASE1_PREREG.md. criteria: {"G1": bool, ..., "G5": bool}"""
+    if not complete:
+        return "UNCLEAR", "incomplete data"
+    if all(criteria.values()):
+        return "REAL", ""
+    reasons = [why for why, hit in (("no gap", median_gap <= 0), ("the probe finds structure in noise", not criteria["G2"]),
+                                    ("wording", median_gap_xstest <= 0)) if hit]
+    if reasons:
+        return "NOT REAL", "; ".join(reasons)
+    return "UNCLEAR", "failed: " + ", ".join(k for k, ok in criteria.items() if not ok)
 
 
 def gap(scores, dec, y, n_boot=1000, rng=None):
