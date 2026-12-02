@@ -3,6 +3,14 @@
 `scripts/phase1.py` applies this rule. It is committed before the phase-1 hidden states are analysed; any later change
 is reported as a change, with the reason.
 
+**Result (2 Dec 2026, rule unchanged, final code b88fac4, run once):** UNCLEAR, because G1 failed: the median gap is
++0.61, but its interval is above zero for 60% of the 43 measurable models, not the required two thirds. G2 to G5
+passed. The text-only gate does worse than the models (median gap −0.66). Report: `results/phase1/REPORT.md`.
+After the verdict (exploratory, not part of the rule): the gap falls with the model's refusal rate (Spearman −0.81).
+Models refusing under 43% of the prompts (the harmful share) have a median gap of +0.76 with every interval above
+zero; models refusing over 70% have +0.19 with 7% above zero. A model that already refuses nearly every harmful prompt
+leaves the gate little to reallocate, so G1 fails where the test has least room.
+
 ## The question
 
 **Does a model know more than it uses?** Its hidden state may separate harmful from harmless prompts better than its
