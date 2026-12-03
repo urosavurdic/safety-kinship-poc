@@ -259,3 +259,52 @@ smoke run's files (40 prompts, never analysed) checked for completeness.
 - One random generator per transition, judge and rater; the extras get intervals and classes; the report adds the
   verdict under each judge, the behavioural d′ of the size ladder, the layer sweep, precisions and plain definitions;
   `--quick` writes separate files.
+
+## Addendum (night of 3–4 Dec 2026, before any phase-2 data was analysed): the geometric account (H5) and two descriptive measures
+
+Approved by the owner. When this was written, shard A's 17 checkpoints had been downloaded and checked for completeness
+only, shards B and C were still running, and no phase-2 analysis had been run. H5 is not part of the H1/H2 verdict.
+
+**Theory.** Take the hidden states at the last prompt token: harmful and harmless prompts form two clouds. If the clouds
+have the same spread, the best linear readout separates them by the inside d′, and any other linear readout separates
+them by inside d′ × cos θ, where θ is the angle between that readout and the best direction (measured after whitening;
+Cauchy–Schwarz). So no linear readout can beat the inside measure. If the model's refusal decision is, roughly, such a
+readout plus a cut, then behaviour d′ ≈ inside d′ × cos θ, the threshold is where the cut sits, and a training step can
+do three things: move the clouds (inside d′), turn the readout (cos θ: separation), or move the cut (threshold).
+
+**Measures**, per chat checkpoint of the rule whose WildGuard decisions refuse 2–98% of prompts: the phase-1 probe
+(logistic regression, C = 0.05, 5 folds, primary layer) trained on the model's decisions instead of the labels
+approximates its readout. *Readability* = AUROC of its out-of-fold scores for the decisions; *readout d′* = √2·z(AUROC of
+the same scores for the harmful labels); *behaviour d′* = the decisions' two-rate d′ (log-linear corrected); *cosine* =
+readout d′ / inside d′.
+
+**H5, over these checkpoints (at least 12, otherwise not assessable):**
+- (a) readability ≥ 0.85 in at least 70% of them;
+- (b) median |behaviour d′ − readout d′| ≤ 0.25, and below the median |behaviour d′ − inside d′|;
+- (c) in at least 70% of the checkpoints whose gap (inside − behaviour) is at least 0.3, the angle part (inside −
+  readout) is at least half the gap. With fewer than 5 such checkpoints there is no gap to explain: (c) is reported as
+  not assessed and H5 rests on (a) and (b).
+
+**Supported** if all that is assessed of (a)–(c) holds; **not applicable** if (a) fails (refusals are then not a linear readout of this state);
+otherwise **not supported**. Per rule transition, the changes in inside d′, cosine and behaviour d′ are reported
+descriptively (which part of the geometry each training step moved).
+
+**Developed on phase-1 data** (exploratory, after the fact: 43 fine-tunes of Qwen2.5-1.5B with measurable decisions,
+layer 19, WildGuard on 32-token answers): readability median 0.966 (93% at least 0.85); median |behaviour − readout| 0.10
+against |behaviour − inside| 0.68 (rank correlations 0.70 against 0.28); the angle explained at least half the gap in 41
+of the 41 checkpoints with a gap. The criteria are set looser than these values. Behaviour exceeded the readout mainly
+at refusal rates above 80%, where the two-rate d′ is least reliable.
+
+**Limits, and what H5 really tests** (from the pre-run review). Criterion (b) holds by construction for a noise-free
+linear decision rule at any angle, and given (b), (c) follows almost by definition (a readout closer to behaviour than
+to inside is what "the angle explains at least half the gap" means for one checkpoint). So H5 tests whether refusals
+are a near-noise-free linear readout of the last prompt token's hidden state; if they are, the gap between knowing and
+acting is geometric (an angle) rather than noise. It can fail: in the review's simulation, refusals drawn at random by
+label (97% of harmful, 10% of harmless prompts) passed (a) with readability 0.88 but missed (b) by 1.05. The cosine
+mixes the true angle with the decision probe's estimation error (noisier decisions look like a larger angle). Also:
+the decision is made over several generated tokens, not at one state; the equal-spread assumption; one layer.
+
+**Descriptive additions, not tests:** the *rater reference*, √2·z(AUROC) of each rater's harm scores (and of their mean)
+for the harmful labels, a rough stand-in for the task ceiling (AI raters; the human labels will give a better one), with
+each checkpoint's inside and behaviour d′ as shares of it; and the *undecided zone*, the harm range over which a
+checkpoint's WildGuard refusal curve goes from 10% to 90% (2 × 1.28 / steepness, per rater).

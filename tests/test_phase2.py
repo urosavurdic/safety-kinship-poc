@@ -141,3 +141,27 @@ def test_knowing_vs_acting_three_outcomes():
     assert table([TD] * 10, ["moved"] * 4 + ["unclear"] * 6) == "not supported"     # 60% at best: settled
     assert table([NC] * 6 + [TD] * 4, ["unclear"] * 10) == "not supported"          # behaviour alone rules it out
     assert table([TD] * 5 + [NM] * 5, ["stays"] * 10) == "not assessable"           # under 6 measurable
+
+
+def test_decision_probe_reads_out_a_linear_refusal_rule():
+    rng = np.random.default_rng(4)
+    harm_dir, other = np.r_[1.0, np.zeros(7)], np.r_[0.0, 1.0, np.zeros(6)]
+    S = rng.normal(0, 1, (700, 8)) + np.outer(Y * 2.0, harm_dir)
+    dec = (S @ (0.6 * harm_dir + 0.8 * other) > 0.8).astype(int)   # the model reads out at an angle to the harm direction
+    i = phase2.inside_measures({2: S}, 2, Y, np.zeros(700, bool), dec)
+    assert i["readability"] > 0.95 and i["d_readout"] < i["d"] and abs(i["d_beh"] - i["d_readout"]) < 0.3
+
+
+def test_geometric_account_outcomes():
+    rule_chat = [c.alias for c in stages.CHECKPOINTS if c.in_rule][:12]
+
+    def run(readability, readout, behaviour, inside=2.4):
+        return phase2.geometric_account({a: dict(d=inside, d_readout=readout, d_beh=behaviour, readability=readability)
+                                         for a in rule_chat})[2]
+    assert run(0.95, 1.5, 1.45) == "supported"           # behaviour follows the readout; the angle explains the gap
+    assert run(0.95, 2.3, 1.4) == "not supported"        # readout aimed well, yet behaviour lags: not the angle
+    assert run(0.70, 1.5, 1.45) == "not applicable"      # decisions not linearly readable
+    assert phase2.geometric_account({})[2] == "not assessable"
+    rows, crit, outcome = phase2.geometric_account({a: dict(d=1.5, d_readout=1.45, d_beh=1.4, readability=0.95)
+                                                    for a in rule_chat})
+    assert crit["angle"] is None and outcome == "supported"   # no gap to explain: H5 rests on (a) and (b)
