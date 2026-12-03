@@ -4,7 +4,9 @@ job.json names the shard (stages.SHARDS). Each step runs in its own process, so 
 1. the third harm rater (shards in stages.RATER_SHARDS);
 2. every checkpoint of the shard (scripts/stage_run.py, one retry); answers and hidden states are copied to the output
    after each one, and no new checkpoint starts when under two hours of the 12-hour session remain;
-3. a family whose stages ended at different precisions (fp16 fell back to 8-bit) is re-run in 8-bit throughout;
+3. a family whose rule stages (SFT, DPO/APO, final) ended at different precisions (fp16 fell back to 8-bit) is re-run in
+   8-bit throughout, base model and extras last, time permitting; a base model or extra checkpoint that fell back
+   alone does not trigger this (left at a different precision, it is excluded in phase2.py);
 4. WildGuard on this job's answers (scripts/wildguard_job.py; its Hugging Face token comes from the private dataset).
 Fails (non-zero exit) if a checkpoint, a WildGuard call set or the third rater is missing."""
 import importlib.util
@@ -84,7 +86,9 @@ def runs():
 
 for pipe in sorted({stages.BY_ALIAS[a].pipeline for a in shard}):   # one precision per family x size
     members = [a for a in shard if stages.BY_ALIAS[a].pipeline == pipe and a in runs()]
-    if any(runs()[a]["precision"] == "int8" for a in members):
+    members.sort(key=lambda a: not stages.BY_ALIAS[a].in_rule)   # the rule's stages first, then base and extras
+    # only a rule stage's fallback moves the family to 8-bit; a base model or extra that fell back is excluded on its own
+    if any(runs()[a]["precision"] == "int8" for a in members if stages.BY_ALIAS[a].in_rule):
         for a in members:
             if runs()[a]["precision"] != "int8" and time.time() - START < LIMIT_S - RESERVE_S:
                 run("scripts/stage_run.py", "--alias", a, "--precision", "int8")
@@ -100,7 +104,8 @@ problems = [f"no run: {a}" for a in shard if a not in done]
 problems += [f"no WildGuard calls for its answers: {a}" for a in shard if a in done and stages.BY_ALIAS[a].chat
              and wg.get(a, {}).get("answers_sha256") != done[a].get("answers_sha256")]
 for pipe in sorted({stages.BY_ALIAS[a].pipeline for a in done if a in shard}):
-    precisions = {done[a]["precision"] for a in done if a in shard and stages.BY_ALIAS[a].pipeline == pipe}
+    precisions = {done[a]["precision"] for a in done if a in shard and stages.BY_ALIAS[a].pipeline == pipe
+                  and stages.BY_ALIAS[a].in_rule}
     if len(precisions) > 1:
         problems.append(f"mixed precision in {pipe}: {sorted(precisions)}")
 if job["shard"] in stages.RATER_SHARDS and not granite_file.exists():

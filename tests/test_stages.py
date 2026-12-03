@@ -19,6 +19,8 @@ def test_shards_cover_every_checkpoint_once_and_transitions_exist():
     for a, b in stages.TRANSITIONS_S + stages.TRANSITIONS_N:
         assert stages.BY_ALIAS[a].pipeline == stages.BY_ALIAS[b].pipeline and not stages.BY_ALIAS[a].extra
     assert all(a in stages.BY_ALIAS for a in stages.SHARDS["smoke"])
+    in_transitions = {a for t in stages.TRANSITIONS_S + stages.TRANSITIONS_N for a in t}
+    assert {c.alias for c in stages.CHECKPOINTS if c.in_rule} == in_transitions   # the precision rule's scope
 
 
 def test_layers_keep_the_primary_at_68_percent():

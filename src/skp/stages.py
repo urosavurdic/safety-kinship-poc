@@ -31,6 +31,11 @@ class Checkpoint:
         return self.stage != "base"
 
     @property
+    def in_rule(self):
+        """one of the stages the pre-registered transitions compare (not a pretrained model, not an extra)"""
+        return self.chat and not self.extra
+
+    @property
     def pipeline(self):
         """family × size: the unit whose stages are compared (and run at one precision)"""
         return self.alias.rsplit("_", 1)[0]

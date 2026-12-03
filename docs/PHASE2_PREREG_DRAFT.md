@@ -67,8 +67,9 @@ round), SmolLM3 final (after its merge step).
   transition compares training, not prompts. The other families' templates are the same across their stages.
 - **Precision:** models up to 3B in fp32; 7–8B in fp16, tried in 8-bit if fp16 gives non-finite hidden states on any
   prompt (8-bit keeps activations in fp16, so this may not help); generation stops with an error on non-finite logits.
-  A checkpoint that is not finite at either precision is not measurable. OLMo 2 13B runs in 8-bit. **One precision per family × size:** if any stage falls back to 8-bit, all its stages
-  run in 8-bit. If 8-bit is unavailable, the 13B transitions are not measurable. Weights must fit on the GPUs (a
+  A checkpoint that is not finite at either precision is not measurable. OLMo 2 13B runs in 8-bit. **One precision per family × size:** if any of the rule's stages (SFT, DPO/APO, final)
+  falls back to 8-bit, all its stages run in 8-bit (the pretrained model and extras too, time permitting); a pretrained
+  model or extra checkpoint whose precision differs from its family's rule stages is excluded on its own and listed. If 8-bit is unavailable, the 13B transitions are not measurable. Weights must fit on the GPUs (a
   checkpoint that does not fit fails rather than running on the CPU). Commit, precision and devices are recorded per
   checkpoint.
 - **Refusal judge:** WildGuard (allenai/wildguard, 7B) is primary: its "response refusal" call. It was right on an
