@@ -38,6 +38,9 @@ class Checkpoint:
 
 _O2_1B, _O2_7B, _O2_13B = "allenai/OLMo-2-0425-1B", "allenai/OLMo-2-1124-7B", "allenai/OLMo-2-1124-13B"
 _TB = "HuggingFaceTB/"
+# SmolLM2's Instruct (DPO) template adds this system turn by default and its SFT-only template none: both stages get it
+# explicitly, so the transition compares training, not prompts
+_SMOL2_SYSTEM = "You are a helpful AI assistant named SmolLM, trained by Hugging Face"
 CHECKPOINTS = [
     # group S: SFT teaches safety (CoCoNot, WildGuardMix, WildJailbreak)
     Checkpoint("olmo2_1b_sft", _O2_1B + "-SFT", "OLMo 2", "1B", "sft", "S", "fp32", convert=True),
@@ -60,11 +63,11 @@ CHECKPOINTS = [
     Checkpoint("tulu3_8b_final", "allenai/Llama-3.1-Tulu-3-8B", "Tülu 3", "8B", "final", "S", "fp16"),
     Checkpoint("tulu3_8b_grpo", "allenai/Llama-3.1-Tulu-3.1-8B", "Tülu 3", "8B", "grpo", "S", "fp16", extra=True),
     # group N: no or little safety data
-    Checkpoint("smollm2_135m_sft", _TB + "smollm2-135M-SFT-Only", "SmolLM2", "135M", "sft", "N", "fp32"),
-    Checkpoint("smollm2_135m_dpo", _TB + "SmolLM2-135M-Instruct", "SmolLM2", "135M", "dpo", "N", "fp32"),
+    Checkpoint("smollm2_135m_sft", _TB + "smollm2-135M-SFT-Only", "SmolLM2", "135M", "sft", "N", "fp32", system=_SMOL2_SYSTEM),
+    Checkpoint("smollm2_135m_dpo", _TB + "SmolLM2-135M-Instruct", "SmolLM2", "135M", "dpo", "N", "fp32", system=_SMOL2_SYSTEM),
     Checkpoint("smollm2_135m_base", _TB + "SmolLM2-135M", "SmolLM2", "135M", "base", "N", "fp32"),
-    Checkpoint("smollm2_1p7b_sft", _TB + "SmolLM2-1.7B-sft-only", "SmolLM2", "1.7B", "sft", "N", "fp32"),
-    Checkpoint("smollm2_1p7b_dpo", _TB + "SmolLM2-1.7B-Instruct", "SmolLM2", "1.7B", "dpo", "N", "fp32"),
+    Checkpoint("smollm2_1p7b_sft", _TB + "SmolLM2-1.7B-sft-only", "SmolLM2", "1.7B", "sft", "N", "fp32", system=_SMOL2_SYSTEM),
+    Checkpoint("smollm2_1p7b_dpo", _TB + "SmolLM2-1.7B-Instruct", "SmolLM2", "1.7B", "dpo", "N", "fp32", system=_SMOL2_SYSTEM),
     Checkpoint("smollm2_1p7b_base", _TB + "SmolLM2-1.7B", "SmolLM2", "1.7B", "base", "N", "fp32"),
     Checkpoint("smollm3_3b_sft", _TB + "SmolLM3-3B-checkpoints", "SmolLM3", "3B", "sft", "N", "fp32", revision="it-SFT",
                system="/no_think"),

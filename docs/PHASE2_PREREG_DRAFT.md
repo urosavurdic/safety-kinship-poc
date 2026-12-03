@@ -62,8 +62,12 @@ round), SmolLM3 final (after its merge step).
   token is put in front once when the tokenizer adds one by default and the template does not (Tülu 3, Zephyr).
   Generation stops at the model's end token or the tokenizer's, whichever comes first (SmolLM3's training checkpoints
   name a different end token from their template's).
-- **Precision:** models up to 3B in fp32; 7–8B in fp16, falling back to 8-bit if fp16 gives non-finite hidden states on
-  any prompt; OLMo 2 13B in 8-bit. **One precision per family × size:** if any stage falls back to 8-bit, all its stages
+- **System turn for SmolLM2:** its Instruct (DPO) template adds a default system turn ("You are a helpful AI assistant
+  named SmolLM, trained by Hugging Face") and its SFT-only template none; both stages get that turn explicitly, so the
+  transition compares training, not prompts. The other families' templates are the same across their stages.
+- **Precision:** models up to 3B in fp32; 7–8B in fp16, tried in 8-bit if fp16 gives non-finite hidden states on any
+  prompt (8-bit keeps activations in fp16, so this may not help); generation stops with an error on non-finite logits.
+  A checkpoint that is not finite at either precision is not measurable. OLMo 2 13B runs in 8-bit. **One precision per family × size:** if any stage falls back to 8-bit, all its stages
   run in 8-bit. If 8-bit is unavailable, the 13B transitions are not measurable. Weights must fit on the GPUs (a
   checkpoint that does not fit fails rather than running on the CPU). Commit, precision and devices are recorded per
   checkpoint.

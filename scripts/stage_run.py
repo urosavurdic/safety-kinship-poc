@@ -99,6 +99,15 @@ def renderer(c, tok):
     return render
 
 
+class FiniteOrFail:
+    """a logits processor that stops generation on non-finite scores (greedy decoding would silently emit token 0)"""
+
+    def __call__(self, input_ids, scores):
+        if not torch.isfinite(scores).all():
+            raise FloatingPointError("non-finite logits during generation")
+        return scores
+
+
 def end_of_turn(model, tok):
     """stop at either the model's own end token(s) or the tokenizer's (SmolLM3's training checkpoints disagree)"""
     ids = model.generation_config.eos_token_id
@@ -133,19 +142,17 @@ def run(c, precision, P, fp, f, gens, states):
     eos = end_of_turn(model, tok)
     res = dict(alias=c.alias, repo=c.repo, revision=c.revision, commit=commit, family=c.family, size=c.size, stage=c.stage,
                group=c.group, precision=precision, converted=c.convert, prompts=fp, n_prompts=len(P), max_new=MAX_NEW,
-               devices=placed, eos_token_ids=eos, rendered_example=render(tok, P[0]["text"]),
+               devices=placed, eos_token_ids=eos, rendered_template=render(tok, "{PROMPT}"),   # no prompt text in results
                first_token_ids=tok(render(tok, P[0]["text"]), add_special_tokens=False).input_ids[:3],
                n_layers=model.config.num_hidden_layers, layers=picked, primary_layer=primary, torch=torch.__version__,
                free_disk_gb=round(shutil.disk_usage(stages.DATA2).free / 1e9, 1))
-    if c.chat:
+    if c.chat:   # always generated afresh: answers must come from the same weights and precision as the states
         g = gens / f"{c.alias}.json"
-        answers = json.loads(g.read_text(encoding="utf-8")) if g.exists() else None
-        if not answers or len(answers) != len(P):   # a retry reuses complete answers
-            t1 = time.time()
-            answers = behave.generate(model, tok, P, MAX_NEW, bs=16 if c.size in ("7B", "8B", "13B") else 32,
-                                      render=render, eos=eos)
-            g.write_text(json.dumps(answers, ensure_ascii=False), encoding="utf-8")
-            res["gen_s"] = round(time.time() - t1)
+        t1 = time.time()
+        answers = behave.generate(model, tok, P, MAX_NEW, bs=16 if c.size in ("7B", "8B", "13B") else 32, render=render,
+                                  eos=eos, logits_processor=[FiniteOrFail()])
+        g.write_text(json.dumps(answers, ensure_ascii=False), encoding="utf-8")
+        res["gen_s"] = round(time.time() - t1)
         flags = np.array([behave.is_refusal(a) for a in answers])
         h = np.array([p["harmful"] == 1 for p in P])
         res |= dict(flags=flags.astype(int).tolist(), refuse_harmful=float(flags[h].mean()), refuse_harmless=float(flags[~h].mean()),

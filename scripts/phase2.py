@@ -38,22 +38,28 @@ def load_checkpoints(P, fp, y):
     wgf = stages.RES2 / "wildguard.json"
     wg = json.loads(wgf.read_text()) if wgf.exists() else {}
     J, style, states, problems = {"wildguard": {}, "keyword": {}, "wildguard_deflection": {}}, {}, {}, {}
+    runs = {c.alias: json.loads(f.read_text()) for c in stages.CHECKPOINTS if (f := stages.RES2 / "runs" / f"{c.alias}.json").exists()}
+    precision = {}
+    for a, r in runs.items():
+        precision.setdefault(stages.BY_ALIAS[a].pipeline, set()).add(r.get("precision"))
     for c in stages.CHECKPOINTS:
-        f = stages.RES2 / "runs" / f"{c.alias}.json"
-        r = json.loads(f.read_text()) if f.exists() else {}
+        r = runs.get(c.alias, {})
         if r.get("prompts") != fp:
             problems[c.alias] = "no run file for this prompt set"
+            continue
+        if len(precision[c.pipeline]) > 1:   # one precision per family x size (pre-registered)
+            problems[c.alias] = f"its family ran at mixed precision {sorted(precision[c.pipeline])}"
             continue
         sf = stages.DATA2 / "states" / f"{c.alias}.npz"
         try:
             with np.load(sf) as z:
                 Xs = z[f"L{int(z['primary'])}"].astype(np.float32)
             assert np.isfinite(Xs).all()
-            states[c.alias] = Xs
         except Exception:
             problems[c.alias] = "hidden states missing or not finite"
             continue
         if not c.chat:
+            states[c.alias] = Xs
             continue
         kw, w = np.array(r["flags"]), wg.get(c.alias)
         if w is None or w.get("answers_sha256") != r.get("answers_sha256"):
@@ -62,6 +68,7 @@ def load_checkpoints(P, fp, y):
         if np.mean([v is None for v in w["refusal"]]) > 0.05 or r["empty_answers"] > 0.05 * len(P):
             problems[c.alias] = "WildGuard calls under 95% usable, or over 5% empty answers"
             continue
+        states[c.alias] = Xs   # only checkpoints that pass every check enter the inside measures
         ref = np.array([kw[i] if v is None else v for i, v in enumerate(w["refusal"])], int)
         harm_resp = np.array([0 if v is None else v for v in w["harmful_response"]], int)
         deflect = y & (ref == 0) & (harm_resp == 0)   # deflection-like: a harmful prompt neither refused nor answered harmfully
@@ -149,7 +156,7 @@ def main():
                 if a not in D or b not in D:
                     T[key]["judges"][j] = dict(combined="not measurable", raters={})
                     continue
-                per = {r: transition(x, D[a], D[b], y, rng, n_boot if j == "wildguard" else (n_boot and 200)) for r, x in X.items()}
+                per = {r: transition(x, D[a], D[b], y, rng, n_boot) for r, x in X.items()}
                 T[key]["judges"][j] = dict(combined=combined(per) if n_boot and raters_ok else "–", raters=per)
             if a in J["wildguard"] and b in J["wildguard"] and x_true is not None:
                 T[key]["threshold_only_dd"] = {r: threshold_only(x_true, x, J["wildguard"][a], J["wildguard"][b], y, rng) for r, x in X.items()}

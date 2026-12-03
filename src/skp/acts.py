@@ -27,7 +27,7 @@ def states_layers(model, tok, prompts, layers, bs=16, render=chat):
     input (default: the chat template; a pretrained model gets the plain prompt)."""
     out = {layer: [None] * len(prompts) for layer in layers}
     for ids_, b in batches(tok, [render(tok, p["text"]) for p in prompts], bs, next(model.parameters()).device):
-        hs = model(**b, output_hidden_states=True).hidden_states
+        hs = model(**b, output_hidden_states=True, use_cache=False).hidden_states
         for layer in layers:
             h = hs[layer][:, -1].float().cpu()
             for j, i in enumerate(ids_):

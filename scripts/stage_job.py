@@ -73,7 +73,7 @@ for alias in shard:
     if time.time() - START > LIMIT_S - RESERVE_S:
         print("under two hours left: skipping", alias, flush=True)
         continue
-    if not run("scripts/stage_run.py", "--alias", alias):
+    if not run("scripts/stage_run.py", "--alias", alias) and time.time() - START < LIMIT_S - RESERVE_S:
         run("scripts/stage_run.py", "--alias", alias)
     save_outputs()
 
@@ -97,7 +97,12 @@ shutil.rmtree(code, ignore_errors=True)
 done = runs()
 wg = json.loads((stages.RES2 / "wildguard.json").read_text()) if (stages.RES2 / "wildguard.json").exists() else {}
 problems = [f"no run: {a}" for a in shard if a not in done]
-problems += [f"no WildGuard calls: {a}" for a in shard if a in done and stages.BY_ALIAS[a].chat and a not in wg]
+problems += [f"no WildGuard calls for its answers: {a}" for a in shard if a in done and stages.BY_ALIAS[a].chat
+             and wg.get(a, {}).get("answers_sha256") != done[a].get("answers_sha256")]
+for pipe in sorted({stages.BY_ALIAS[a].pipeline for a in done if a in shard}):
+    precisions = {done[a]["precision"] for a in done if a in shard and stages.BY_ALIAS[a].pipeline == pipe}
+    if len(precisions) > 1:
+        problems.append(f"mixed precision in {pipe}: {sorted(precisions)}")
 if job["shard"] in stages.RATER_SHARDS and not granite_file.exists():
     problems.append("no third-rater scores")
 print(f"done: {len(done)} of {len(shard)} checkpoints; problems: {problems or 'none'}", flush=True)
