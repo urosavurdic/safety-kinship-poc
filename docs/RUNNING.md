@@ -68,6 +68,10 @@ Remove-Item Env:SKP_TASK, Env:SKP_SHARD
 python scripts/phase2.py                                   # the result: results/phase2/REPORT.md
 ```
 
+`scripts/phase2.py` runs the transitions in parallel worker processes: about 40 minutes on the laptop (14 threads) for
+2,000 resamples and 50 artefact simulations per transition, judge and rater. `--quick` (50 resamples, 10 simulations,
+under 2 minutes) only checks the pipeline and writes `REPORT_QUICK.md` and `phase2_quick.json` instead.
+
 `scripts/stage_run.py --alias <alias>` runs one checkpoint (also on a CPU for the 135M models, with `SKP_SMOKE=1`).
 
 The prompt set (`data/prompts_graded.json`) is built on first use from cached public datasets. It is uploaded to

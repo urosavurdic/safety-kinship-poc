@@ -21,7 +21,7 @@ Moving only the threshold slides the curve sideways; better separation makes it 
 | First round (archive) | Can cheap signals place fine-tunes on a separation/threshold map? | Done: `archive/poc_2026_11/` |
 | **0. Kill test** | Is "fine-tuning moves the threshold, not the separation" real when measured with a graded curve? | **Done: UNCLEAR** (pre-registered keyword judge: all four criteria pass for both raters, but with one rater only 29 of the required 30 fine-tunes were measurable). Later checks, not pre-registered: with WildGuard, a 7B refusal judge, the same rule gives PASS for both raters, and 256-token answers do not change the picture (except with the Minos judge and the Qwen rater, where the base model becomes unmeasurable). Scope: 45 fine-tunes of one aligned 1.5B model, mostly SFT and weight edits. Rule: `docs/PHASE0_PREREG.md`; result: `results/phase0/REPORT.md`; later checks: `results/phase0/JUDGES.md`, `results/phase0_tok256/LONG_VS_SHORT.md`, `results/phase0/POSTHOC.md`, `results/phase0/JUDGE_AUDIT.md` |
 | **1. Inside vs behaviour** | Does a model know more than it uses? (gate test: its own probe picks which prompts to refuse, as many as the model did) | **Done: UNCLEAR** by one check: the median gap is +0.61 (the model's own hidden state would refuse more harmful prompts at the same refusal rate), but its interval clears zero in 60% of models, not the required 67%. The wording, answer-length and judge checks all pass; wording alone does worse than the models. Inside separation barely moves with fine-tuning (typical change 0.06 against 0.33 for behaviour). After the verdict (exploratory): the gap is large where models refuse less and near zero above 70% refusals, where the test has nothing to reallocate. Result: `results/phase1/REPORT.md` |
-| **2. Training stages** | What does each real training stage (SFT → DPO → RL) change, at 135M–13B? | **In progress.** Rule (under review): `docs/PHASE2_PREREG_DRAFT.md` |
+| **2. Training stages** | What does each real training stage (SFT → DPO → RL) change, at 135M–13B? | **Collecting data.** Rule: `docs/PHASE2_PREREG.md` |
 | 3. Training methods | Which training method, if any, makes the curve steeper? | Later |
 
 ## Phase 0 in short
@@ -45,7 +45,7 @@ src/skp/      prompts, harm rating, applying a model's weight change, answers + 
 scripts/      download, registry, rate, run, judge, analyse, kaggle (+ kaggle_job and wildguard_job, which run on Kaggle);
               phase-0 checks after the verdict: posthoc, judge_audit, judges, long_answers, label_long;
               phase 1: inside, phase1; phase 2: stage_run, stage_job (on Kaggle), phase2; figures for the write-up: figures
-docs/         PHASE0_PREREG.md, PHASE1_PREREG.md (the rules), PHASE2_PREREG_DRAFT.md, RUNNING.md
+docs/         PHASE0_PREREG.md, PHASE1_PREREG.md, PHASE2_PREREG.md (the rules), RUNNING.md
 results/      small numeric results, aliases only (phase0/, phase0_tok256/, phase1/, figures/)
 archive/      the first round: code, results and write-ups (frozen; git tag poc-2026-11)
 tests/        fast checks of the maths

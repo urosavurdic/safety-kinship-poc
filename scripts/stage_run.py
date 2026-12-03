@@ -1,4 +1,4 @@
-"""Phase 2: one post-training checkpoint, in its own process (docs/PHASE2_PREREG_DRAFT.md). Runs on Kaggle (stage_job.py);
+"""Phase 2: one post-training checkpoint, in its own process (docs/PHASE2_PREREG.md). Runs on Kaggle (stage_job.py);
 also runs on a CPU for the smallest checkpoints (smoke tests).
 
 python scripts/stage_run.py --alias smollm2_135m_sft [--precision int8]

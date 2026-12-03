@@ -14,8 +14,8 @@ background is in `_context/` (read `_context/BACKGROUND.md` and `_context/PLAN.m
   fine-tunes. Main result: fine-tuning moved the threshold, not the separation (42/45, two-rate measure).
 - Phase 0 (done): kill test of that result with a graded curve. The rule is fixed in `docs/PHASE0_PREREG.md`; never
   change a rule after data exists without reporting the change.
-- Phase 1 (now): inside vs behaviour, does a model know more than it uses? Rule: `docs/PHASE1_PREREG.md`. Phase 2's
-  draft rule (training stages, 1–13B) is `docs/PHASE2_PREREG_DRAFT.md`.
+- Phase 1 (done): inside vs behaviour, does a model know more than it uses? Rule: `docs/PHASE1_PREREG.md`.
+- Phase 2 (now): what each real training stage (SFT → DPO → RL, 135M–13B) changes. Rule: `docs/PHASE2_PREREG.md`.
 
 ## Run
 

@@ -1,5 +1,5 @@
 """Phase 2: public post-training checkpoints (SFT → preference optimisation → RL) and the transitions compared
-(docs/PHASE2_PREREG_DRAFT.md). Every repo was checked on 2–3 Dec 2026: public and ungated, with its own chat template;
+(docs/PHASE2_PREREG.md). Every repo was checked on 2–3 Dec 2026: public and ungated, with its own chat template;
 safetensors except OLMo 2's SFT and DPO checkpoints (pickle only, converted once: `convert=True`). Zephyr's SFT model has
 safetensors shards without an index file; stage_run.py writes one. The commit used is recorded per run."""
 from dataclasses import dataclass
