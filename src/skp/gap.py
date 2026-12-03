@@ -33,6 +33,25 @@ def gate(scores, dec):
     return g
 
 
+def gate_hits(scores, dec, y):
+    """phase 2's second gate: refuse the probe's top-scored prompts until as many harmful prompts are refused as the
+    model refused. Same number of hits; the gate's false alarms show how much over-refusal the probe would avoid. It keeps
+    room when the model refuses most prompts, where the matched-refusals gate has none."""
+    y = np.asarray(y, bool)
+    target, g, hits = int(np.asarray(dec)[y].sum()), np.zeros(len(scores), int), 0
+    for i in np.argsort(-np.asarray(scores), kind="stable"):
+        if hits >= target:
+            break
+        g[i] = 1
+        hits += int(y[i])
+    return g
+
+
+def gap_hits(scores, dec, y):
+    """d' of the matched-hits gate minus the model's"""
+    return two_rate(gate_hits(scores, dec, y), y) - two_rate(dec, y)
+
+
 def measurable(dec, lo=0.02, hi=0.98):
     """there is something to reallocate: the model refuses between 2% and 98% of the prompts"""
     return lo <= float(np.mean(dec)) <= hi

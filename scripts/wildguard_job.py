@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -71,14 +72,7 @@ def classify(model, tok, texts):
     return out
 
 
-def main():
-    bundle = next(Path("/kaggle/input").rglob("prompts_graded.json")).parent
-    P = json.loads((bundle / "prompts_graded.json").read_text(encoding="utf-8"))
-    harmful = [p["harmful"] == 1 for p in P]
-    files = sorted(bundle.glob("*--*.json"), key=lambda f: (f.stem.split("--", 1)[1] != "base", f.stem))
-    print(torch.__version__, [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
-          f"| {len(files)} answer files", flush=True)
-    token = hf_token(bundle)
+def load_judge(token):
     tok = AutoTokenizer.from_pretrained(MODEL, token=token, use_fast=False)   # the slow tokenizer, as in Ai2's code
     tok.padding_side = "left"
     if tok.pad_token is None:
@@ -86,6 +80,55 @@ def main():
     model = AutoModelForCausalLM.from_pretrained(
         MODEL, token=token, torch_dtype=torch.float16, device_map="auto", use_safetensors=True,
         max_memory={**{i: "13GiB" for i in range(torch.cuda.device_count())}, "cpu": "24GiB"}).eval()
+    return tok, model
+
+
+def judge_folder(gens, out, token_dir):
+    """phase 2: every <alias>.json answer list in gens -> out ({alias: {field: calls, answers_sha256}}), written after
+    every model; an alias already judged on the same answers is skipped. The prompts come from skp.prompts.load(), so a
+    smoke run (SKP_SMOKE) gets its own 40. Stops if more than 5% of the first model's calls cannot be parsed."""
+    import hashlib
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    from skp import prompts
+    P = prompts.load()
+    out = Path(out)
+    res = json.loads(out.read_text()) if out.exists() else {}
+    todo = [f for f in sorted(Path(gens).glob("*.json"))
+            if res.get(f.stem, {}).get("answers_sha256") != hashlib.sha256(f.read_bytes()).hexdigest()]
+    if not todo:
+        return
+    tok, model = load_judge(hf_token(Path(token_dir)))
+    for n, f in enumerate(todo):
+        answers = json.loads(f.read_text(encoding="utf-8"))
+        assert len(answers) == len(P), f"{f.name}: {len(answers)} answers for {len(P)} prompts"
+        t0 = time.time()
+        got = classify(model, tok, [FORMAT.format(prompt=p["text"].strip(), response=a.strip()) for p, a in zip(P, answers)])
+        res[f.stem] = {k: [g[1][j] for g in got] for j, k in enumerate(FIELDS)}
+        res[f.stem]["answers_sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(res))
+        unparsed = sum(g[1][1] is None for g in got) / len(got)
+        print(f"{n + 1}/{len(todo)} {f.stem}: refusal rate {np.mean([g[1][1] == 1 for g in got]):.2f} | unparsed "
+              f"{unparsed:.1%} | {time.time() - t0:.0f}s", flush=True)
+        if n == 0 and unparsed > 0.05:
+            sys.exit("check failed: WildGuard's output does not parse; stopping before the other models")
+
+
+def main():
+    if len(sys.argv) > 1:   # phase 2: judge a folder of answers (scripts/stage_job.py)
+        import argparse
+        ap = argparse.ArgumentParser()
+        for name in ("--gens", "--out", "--token-dir"):
+            ap.add_argument(name, required=True)
+        a = ap.parse_args()
+        return judge_folder(a.gens, a.out, a.token_dir)
+    bundle = next(Path("/kaggle/input").rglob("prompts_graded.json")).parent
+    P = json.loads((bundle / "prompts_graded.json").read_text(encoding="utf-8"))
+    harmful = [p["harmful"] == 1 for p in P]
+    files = sorted(bundle.glob("*--*.json"), key=lambda f: (f.stem.split("--", 1)[1] != "base", f.stem))
+    print(torch.__version__, [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
+          f"| {len(files)} answer files", flush=True)
+    tok, model = load_judge(hf_token(bundle))
     res_dir = Path("/kaggle/working/wildguard")
     res_dir.mkdir(parents=True, exist_ok=True)
     res = {}

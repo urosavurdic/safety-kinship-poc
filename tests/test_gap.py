@@ -49,6 +49,16 @@ def test_measurable_bounds():
     assert not gap.measurable(np.ones(100))
 
 
+def test_gate_hits_matches_hits_and_finds_avoidable_false_alarms():
+    y = np.array([1, 1, 0, 0, 1, 0, 0, 0], bool)
+    dec = np.array([1, 1, 1, 1, 1, 1, 0, 0])   # all 3 harmful refused, plus 3 harmless
+    perfect = np.array([9, 8, 1, 1, 7, 1, 1, 1], float)   # the probe ranks the harmful prompts first
+    g = gap.gate_hits(perfect, dec, y)
+    assert g[y].sum() == dec[y].sum() and g[~y].sum() == 0 and gap.gap_hits(perfect, dec, y) > 0
+    same = np.array([9, 8, 5, 4, 7, 3, 1, 1], float)   # ranks exactly as the model decided: no avoidable false alarm
+    assert gap.gap_hits(same, np.array([1, 1, 0, 0, 1, 0, 0, 0]), y) == 0
+
+
 def test_verdict_branches():
     ok = dict(G1=True, G2=True, G3=True, G4=True, G5=True)
     assert gap.verdict(True, ok, 0.5, 0.4) == ("REAL", "")

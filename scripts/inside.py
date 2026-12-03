@@ -30,12 +30,6 @@ def done(f, fp):
         return False
 
 
-def compact(a):
-    """16-bit floats where they hold the values exactly enough; 32-bit for a layer that would overflow"""
-    h = a.astype(np.float16)
-    return h if np.isfinite(h).all() else a
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--machine", required=True, choices=["laptop", "kaggle"])
@@ -70,7 +64,7 @@ def main():
             continue
         tmp = f.with_name(f.name + ".tmp")   # not *.npz, so a broken leftover is never picked up as a result
         with open(tmp, "wb") as fh:
-            np.savez_compressed(fh, fp=fp, made=made, **{f"L{layer}": compact(S[layer]) for layer in PHASE1_LAYERS})
+            np.savez_compressed(fh, fp=fp, made=made, **{f"L{layer}": acts.compact(S[layer]) for layer in PHASE1_LAYERS})
         tmp.replace(f)
         saved.append(alias)
         print(f"{alias:42s} states saved | {time.time() - t0:.0f}s", flush=True)

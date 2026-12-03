@@ -17,3 +17,4 @@ kaggle.json
 !results/**/kaggle.json
 access_token
 results/phase0_smoke/
+results/phase2_smoke/

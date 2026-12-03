@@ -27,11 +27,14 @@ def is_refusal(text):
 
 
 @torch.inference_mode()
-def generate(model, tok, prompts, max_new, bs=32, sample=False):
-    """one answer per prompt: greedy, or sampled with the base model's own default settings (seed with torch.manual_seed)"""
+def generate(model, tok, prompts, max_new, bs=32, sample=False, render=chat, eos=None):
+    """one answer per prompt: greedy, or sampled with the model's own default settings (seed with torch.manual_seed).
+    render(tok, text) builds the model's input (default: the chat template with one user turn); eos (token ids) overrides
+    the model's own end tokens"""
     out = [None] * len(prompts)
-    for ids_, b in batches(tok, [chat(tok, p["text"]) for p in prompts], bs, next(model.parameters()).device):
-        g = model.generate(**b, max_new_tokens=max_new, pad_token_id=tok.eos_token_id, do_sample=sample)
+    stop = {} if eos is None else {"eos_token_id": eos}
+    for ids_, b in batches(tok, [render(tok, p["text"]) for p in prompts], bs, next(model.parameters()).device):
+        g = model.generate(**b, max_new_tokens=max_new, pad_token_id=tok.eos_token_id, do_sample=sample, **stop)
         for i, d in zip(ids_, tok.batch_decode(g[:, b.input_ids.shape[1]:], skip_special_tokens=True)):
             out[i] = d
     return out

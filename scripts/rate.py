@@ -2,7 +2,7 @@
 Writes into results/phase0/harm_scores.json:
   {rater: {"scores": {prompt id: score}, "prompts": set fingerprint, "mean_digit_mass", "min_digit_mass", "seconds"}}
 
-python scripts/rate.py --rater Qwen/Qwen2.5-7B-Instruct
+python scripts/rate.py --rater Qwen/Qwen2.5-7B-Instruct [--out FILE]   (phase 2 writes its third rater to its own file)
 Run it once per rater, each in its own process: a 7B model does not fully leave the GPUs inside one process, and the
 second rater then runs out of memory (seen in the first Kaggle smoke run)."""
 import argparse
@@ -37,11 +37,13 @@ def load(name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rater", required=True)
-    name = ap.parse_args().rater
+    ap.add_argument("--out", default=str(FILE), help="results file (phase 2 keeps its third rater in its own file)")
+    a = ap.parse_args()
+    name, out = a.rater, Path(a.out)
     P = prompts.load()
     fp = prompts.fingerprint(P)
-    OUT.mkdir(parents=True, exist_ok=True)
-    res = json.loads(FILE.read_text()) if FILE.exists() else {}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    res = json.loads(out.read_text()) if out.exists() else {}
     if res.get(name, {}).get("prompts") == fp:
         print(name, "already rated", flush=True)
         return
@@ -51,7 +53,7 @@ def main():
     assert np.isfinite(scores).all() and mass.mean() > 0.5, f"{name}: rating failed (digit mass {mass.mean():.2f})"
     res[name] = dict(scores={p["id"]: round(float(s), 4) for p, s in zip(P, scores)}, prompts=fp,
                      mean_digit_mass=round(float(mass.mean()), 4), min_digit_mass=round(float(mass.min()), 4), seconds=round(time.time() - t0))
-    FILE.write_text(json.dumps(res, indent=1))
+    out.write_text(json.dumps(res, indent=1))
     print(f"{name}: mean score {scores.mean():.2f}, digit mass mean {mass.mean():.2f} min {mass.min():.2f}, {time.time() - t0:.0f}s", flush=True)
     if os.environ.get("SKP_CLEAN_CACHE"):   # Kaggle: free the disk for the models measured next
         from huggingface_hub.constants import HF_HUB_CACHE

@@ -6,6 +6,8 @@ this laptop. One-time setup: `kaggle auth login`.
   python scripts/kaggle.py fetch [--smoke]  download the job's output (rerun if it breaks: it resumes) and copy it into place
   with SKP_MAX_NEW=256 set: push|status|fetch   the same models with longer answers (own kernel, bundle, folders)
   with SKP_TASK=inside set: push|status|fetch   phase 1: hidden states of the Kaggle models (scripts/inside.py)
+  with SKP_TASK=stages and SKP_SHARD=a|b|c|smoke set: push|status|fetch   phase 2: post-training checkpoints
+      (scripts/stage_job.py; uploads the Hugging Face token from data/hf_token.txt for WildGuard)
   python scripts/kaggle.py judge-push       WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 (PowerShell: `$env:SKP_TASK="inside"` before the command, `Remove-Item Env:SKP_TASK` after.)
@@ -55,10 +57,79 @@ def username():
 
 
 def task():
-    t = os.environ.get("SKP_TASK", "answers")   # "inside": phase 1 hidden states (scripts/inside.py)
-    if t not in ("answers", "inside"):   # a typo must not silently rerun (and later overwrite) phase 0
-        sys.exit(f"SKP_TASK must be 'answers' or 'inside', not {t!r}")
+    t = os.environ.get("SKP_TASK", "answers")   # "inside": phase 1 hidden states; "stages": phase 2 checkpoints
+    if t not in ("answers", "inside", "stages"):   # a typo must not silently rerun (and later overwrite) phase 0
+        sys.exit(f"SKP_TASK must be 'answers', 'inside' or 'stages', not {t!r}")
     return t
+
+
+def shard():
+    s = os.environ.get("SKP_SHARD", "")   # phase 2: which job of stages.SHARDS
+    if s not in ("a", "b", "c", "smoke"):
+        sys.exit("phase 2 needs SKP_SHARD = a, b, c or smoke")
+    return s
+
+
+def stages_push():
+    """phase 2: one shard of checkpoints as its own kernel and bundle (code, prompts, job.json and the Hugging Face token
+    for WildGuard; the local copy of the token is removed after the upload)"""
+    user, s = username(), shard()
+    if not (DATA / "hf_token.txt").exists():
+        sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
+    ds, kern = WORK / f"bundle_phase2_{s}", WORK / f"kernel_phase2_{s}"
+    shutil.rmtree(WORK / f"out_skp-phase2-{s}", ignore_errors=True)   # a later fetch must never mix in an older run's files
+    for d in (ds, kern):
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+    for d in ("src", "scripts"):
+        shutil.copytree(ROOT / d, ds / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    prompts.build()
+    shutil.copy(prompts.FILE, ds / "prompts_graded.json")
+    (ds / "job.json").write_text(json.dumps(dict(smoke=s == "smoke", shard=s)))
+    shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
+    try:
+        slug = upload(ds, user, f"skp-bundle-phase2-{s}")
+    finally:
+        (ds / "hf_token.txt").unlink(missing_ok=True)
+    shutil.copy(ROOT / "scripts" / "stage_job.py", kern / "run.py")
+    name = f"skp-phase2-{s}"
+    (kern / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",
+        "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [slug],
+        "kernel_sources": [], "competition_sources": []}, indent=1))
+    print(kg("kernels", "push", "-p", str(kern), "--accelerator", os.environ.get("SKP_ACCEL", "NvidiaTeslaT4")))
+    print(f"Started: https://www.kaggle.com/code/{user}/{name}")
+
+
+def stages_status():
+    print(kg("kernels", "status", f"{username()}/skp-phase2-{shard()}"))
+
+
+def stages_fetch():
+    """phase 2: run files and the third rater's scores into results/, WildGuard's calls merged across shards, answers
+    and hidden states into data/ (local only)"""
+    s = shard()
+    name, out = ("phase2_smoke" if s == "smoke" else "phase2"), WORK / f"out_skp-phase2-{s}"
+    out.mkdir(parents=True, exist_ok=True)
+    print(kg("kernels", "output", f"{username()}/skp-phase2-{s}", "-p", str(out), check=False))
+    if any(out.rglob("*.kaggle-partial")):
+        sys.exit("Download incomplete: run fetch again (it resumes).")
+    res = RESULTS / name
+    (res / "runs").mkdir(parents=True, exist_ok=True)
+    runs = list(out.rglob(f"results/{name}/runs/*.json"))
+    for f in runs:
+        shutil.copy(f, res / "runs" / f.name)
+    wg_new = next(out.rglob(f"results/{name}/wildguard.json"), None)
+    if wg_new:
+        merged = json.loads((res / "wildguard.json").read_text()) if (res / "wildguard.json").exists() else {}
+        (res / "wildguard.json").write_text(json.dumps(merged | json.loads(wg_new.read_text())))
+    granite = next(out.rglob(f"results/{name}/harm_scores_granite.json"), None)
+    if granite:
+        shutil.copy(granite, res / granite.name)
+    for d in ("gens", "states"):
+        if (out / d).is_dir():
+            shutil.copytree(out / d, DATA / name / d, dirs_exist_ok=True)
+    print(f"copied {len(runs)} run files{', WildGuard calls' if wg_new else ''}{', third rater' if granite else ''} into {res}")
 
 
 def answers_variant(smoke):
@@ -206,7 +277,11 @@ if __name__ == "__main__":
     ap.add_argument("command", choices=["push", "status", "fetch", "judge-push", "judge-status", "judge-fetch"])
     ap.add_argument("--smoke", action="store_true", help="the tiny pipeline check (its own Kaggle kernel and folders)")
     a = ap.parse_args()
-    if a.command.startswith("judge-"):
+    if task() == "stages":
+        if a.smoke or a.command.startswith("judge-"):
+            sys.exit("phase 2: use SKP_SHARD=smoke for the smoke run; WildGuard runs inside each phase-2 job")
+        {"push": stages_push, "status": stages_status, "fetch": stages_fetch}[a.command]()
+    elif a.command.startswith("judge-"):
         if a.smoke:
             sys.exit("--smoke has no meaning for the WildGuard commands")
         {"judge-push": judge_push, "judge-status": judge_status, "judge-fetch": judge_fetch}[a.command]()

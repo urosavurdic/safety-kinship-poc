@@ -27,6 +27,9 @@ All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (to
 4. Phase 1: `scripts/kaggle.py push|fetch` with SKP_TASK=inside set (PowerShell: `$env:SKP_TASK="inside"`) and
    `scripts/inside.py --machine laptop --source private`,
    then `scripts/phase1.py` → `results/phase1/REPORT.md`.
+5. Phase 2: `scripts/kaggle.py push|fetch` with SKP_TASK=stages and SKP_SHARD=smoke|a|b|c, then `scripts/phase2.py` →
+   `results/phase2/REPORT.md`. Pickle exception (owner-approved): OLMo 2's SFT/DPO weights are converted once with
+   `torch.load(weights_only=True)` in `scripts/stage_run.py`.
 
 `scripts/download.py` and `scripts/registry.py` (writes `data/registry.json`, local only) are only needed on a fresh machine.
 
@@ -34,6 +37,7 @@ All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (to
 
 - The course adapters are students' public repos. Never write their account names in committed files: use aliases only (`course_harm_03`). The real IDs live in `data/registry.json` (ignored by git).
 - Never commit model weights, adapters, generated text (`data/gens/`), unsafe adapters, the downloaded data, or `_context/`.
-- Only read safetensors, never pickle files. Never use trust_remote_code.
+- Only read safetensors, never pickle files (one owner-approved exception: the phase-2 conversion of OLMo 2's SFT/DPO
+  checkpoints, with PyTorch's restricted loader). Never use trust_remote_code.
 - Be honest about limits. Check for confounds (length, wording).
 - No agent attribution in commits or the README. Push only when the owner says so.

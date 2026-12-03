@@ -55,6 +55,21 @@ python scripts/phase1.py                         # the verdict: results/phase1/R
 
 Phase 1 reuses phase 0's refusal decisions and WildGuard's calls (`scripts/kaggle.py judge-push`, `judge-fetch`).
 
+## Phase 2 (training stages)
+
+WildGuard is gated: put a Hugging Face read token in `data/hf_token.txt` (git-ignored; delete the token afterwards).
+
+```
+$env:SKP_TASK="stages"
+$env:SKP_SHARD="smoke"; python scripts/kaggle.py push    # every code path on small models, 40 prompts
+python scripts/kaggle.py status; python scripts/kaggle.py fetch
+$env:SKP_SHARD="a"; python scripts/kaggle.py push         # then b (in parallel) and c; fetch each when complete
+Remove-Item Env:SKP_TASK, Env:SKP_SHARD
+python scripts/phase2.py                                   # the result: results/phase2/REPORT.md
+```
+
+`scripts/stage_run.py --alias <alias>` runs one checkpoint (also on a CPU for the 135M models, with `SKP_SMOKE=1`).
+
 The prompt set (`data/prompts_graded.json`) is built on first use from cached public datasets. It is uploaded to
 Kaggle, so both machines use the same file.
 
