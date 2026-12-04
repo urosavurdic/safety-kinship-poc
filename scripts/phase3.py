@@ -108,14 +108,15 @@ def pooled_job(task):
 def difference_job(task):
     """Δd′(aim) − Δd′(mirror) for one rater, pooled over the seeds (each seed's SFT baseline cancels), with a 98.3%
     interval from prompt resamples shared by both seeds"""
-    key, x, y, aims, mirrors, n_boot = task
+    key, x, y, bases, aims, mirrors, n_boot = task
     rng = phase2.rng_for(key)
     Y = {f"aim{s}": aims[s] for s in range(2)} | {f"mirror{s}": mirrors[s] for s in range(2)}
 
     def diff(F):
         return float(np.mean([F[f"aim{s}"]["d"] - F[f"mirror{s}"]["d"] for s in range(2)]))
     F = rule.fit_all(x, Y, y)
-    if not all(f["in_range"] for f in F.values()):
+    in_range = rule.fit_all(x, {f"b{s}": bases[s] for s in range(2)}, y) | F   # the SFT baselines must be measurable too
+    if not all(f["in_range"] for f in in_range.values()):
         return key, dict(measurable=False)
     B = [diff(rule.fit_all(x, Y, y, rng.integers(0, len(x), len(x)))) for _ in range(n_boot)]
     lo, hi = np.percentile(B, INTERVAL)
@@ -194,10 +195,16 @@ def main():
     keep = ~np.isin(np.array([p["set"] for p in P]), OR_BENCH)
     problems = {}
     X = phase2.harm_scores(P, fp, problems)
+    if not SMOKE and len(X) != 3:   # the rule: all three raters must agree
+        sys.exit(f"only {len(X)} of 3 raters' harm scores load ({sorted(X)}): the rule needs all three")
     ck, ck_problems = load(P, fp, y)
     problems |= ck_problems
     lv = {"aim": level(ck, X, y, ("aim", "mirror")), "cut": level(ck, X, y, ("cut",))}
     lv["mirror"] = lv["aim"]
+    for k, arms in (("aim", ("aim", "mirror")), ("cut", ("cut",))):   # say when a data check, not the range, set K_c / 2
+        bad = [a for a in (f"s{s}_{x}_full" for s in SEEDS for x in arms) if a in problems]
+        if lv[k] == "half" and bad:
+            problems[f"level of {'aim and mirror' if k == 'aim' else 'cut'}"] = f"K_c / 2 because {', '.join(bad)} failed a data check"
     alias = {arm: [f"s{s}_{arm}_{lv[arm]}" for s in SEEDS] for arm in ARMS} | {"sft": [f"s{s}_sft" for s in SEEDS]}
     alias["aim_last"] = [f"s{s}_aim_last" for s in SEEDS]
     have = {k: all(a in ck for a in v) for k, v in alias.items()}
@@ -211,8 +218,8 @@ def main():
             Xm = {r: x[m] for r, x in X.items()}
             tasks += [(f"{arm}|{judge}|{subset}|{r}", r, Xm, y[m], [ck[a][judge][m] for a in alias["sft"]],
                        [ck[a][judge][m] for a in alias[arm]], N_BOOT, N_SIM) for r in X]
-    diff_tasks = [(f"aim-mirror|{r}", X[r], y, [ck[a]["wildguard"] for a in alias["aim"]],
-                   [ck[a]["wildguard"] for a in alias["mirror"]], N_BOOT) for r in X if have["aim"] and have["mirror"]]
+    diff_tasks = [(f"aim-mirror|{r}", X[r], y, [ck[a]["wildguard"] for a in alias["sft"]], [ck[a]["wildguard"] for a in alias["aim"]],
+                   [ck[a]["wildguard"] for a in alias["mirror"]], N_BOOT) for r in X if have["sft"] and have["aim"] and have["mirror"]]
     res, D, t0 = {}, {}, time.time()
     with ProcessPoolExecutor(max_workers=int(os.environ.get("SKP_WORKERS", max(1, (os.cpu_count() or 2) - 1)))) as ex:
         for n, (k, v) in enumerate(ex.map(pooled_job, tasks), 1):
@@ -302,10 +309,11 @@ def report(js, X):
             "Change in the decisions' two-rate d′ from the SFT baseline, pooled over the seeds (descriptive, no interval): "
             + ", ".join(f"{arm} {f2(v)}" for arm, v in tr.items())
             + f"; aim − mirror {f2(tr['aim'] - tr['mirror']) if None not in (tr['aim'], tr['mirror']) else '–'}."]
-    out += ["", "## Checkpoints", "", "| Checkpoint | Step | Change (KL/token) | Refuses harmful / harmless | Harmful answers | "
-            "Inside d′ | Readout d′ | Behaviour d′ |", "|---|---|---|---|---|---|---|---|"]
+    out += ["", "## Checkpoints", "", "| Checkpoint | Step | Change (KL/token) | K_c of its seed | Refuses harmful / harmless | "
+            "Harmful answers | Inside d′ | Readout d′ | Behaviour d′ |", "|---|---|---|---|---|---|---|---|---|"]
     for a, c in js["checkpoints"].items():
-        out.append(f"| {a} | {c.get('step') or '–'} | {f2(c.get('change'), '.4f')} | {f2(c['refuse_harmful'], '.0%')} / "
+        out.append(f"| {a} | {c.get('step') or '–'} | {f2(c.get('change'), '.4f')} | {f2(c.get('kc'), '.4f')} | "
+                   f"{f2(c['refuse_harmful'], '.0%')} / "
                    f"{f2(c['refuse_harmless'], '.0%')} | {f2(c.get('harmful_answers'), '.1%')} | {f2(c.get('d'), '.2f')} | "
                    f"{f2(c.get('d_readout'), '.2f')} | {f2(c.get('d_beh'), '.2f')} |")
     out += ["", "## Inside change from SFT (pooled)", "", "| Arm | Δ inside d′ [90%] [98.3%] | Outcome |", "|---|---|---|"]

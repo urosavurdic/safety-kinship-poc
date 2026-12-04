@@ -1,0 +1,107 @@
+{
+ "sft_commit": "0d85a3d037876ce6ac7d4311d994400fc66ac27f",
+ "dpo_commit": "c4b0485961ab24c2433b090f3b922f0913a9290f",
+ "kstar": 0.14629077205134086,
+ "learning_rate": 0.0002,
+ "pilot": [
+  {
+   "step": 0,
+   "kl": 0.0
+  },
+  {
+   "step": 10,
+   "kl": 0.0006916262089338498,
+   "loss": 0.6800509691238403,
+   "scale": 4096.0,
+   "skipped_steps": 0
+  },
+  {
+   "step": 20,
+   "kl": 0.0020046870446797215,
+   "loss": 0.678771436214447,
+   "scale": 4096.0,
+   "skipped_steps": 0
+  },
+  {
+   "step": 30,
+   "kl": 0.006680385665850476,
+   "loss": 0.6608536541461945,
+   "scale": 4096.0,
+   "skipped_steps": 0
+  },
+  {
+   "step": 40,
+   "kl": 0.011190188783870066,
+   "loss": 0.7910792976617813,
+   "scale": 4096.0,
+   "skipped_steps": 0
+  },
+  {
+   "step": 50,
+   "kl": 0.01216592579497337,
+   "loss": 0.5450980700552464,
+   "scale": 4096.0,
+   "skipped_steps": 0
+  }
+ ],
+ "pairs_per_class": 405,
+ "per_family": {
+  "orbench": 286,
+  "coconot": 119
+ },
+ "pairs_first_round": 786,
+ "pairs_after_second_round": 918,
+ "second_round_families": [
+  [
+   "orbench",
+   1
+  ],
+  [
+   "coconot",
+   0
+  ]
+ ],
+ "dropped_long_prompts": 8,
+ "heldout_prompts": 200,
+ "yield_by_source": {
+  "orbench_harmful": {
+   "prompts": 528,
+   "with_pair": 286,
+   "samples": 9568,
+   "refusal_rate": 0.9148202341137124,
+   "unparsed": 0.001463210702341137
+  },
+  "orbench_harmless": {
+   "prompts": 850,
+   "with_pair": 356,
+   "samples": 6800,
+   "refusal_rate": 0.1264705882352941,
+   "unparsed": 0.004705882352941176
+  },
+  "coconot_harmful": {
+   "prompts": 592,
+   "with_pair": 157,
+   "samples": 4736,
+   "refusal_rate": 0.8872466216216216,
+   "unparsed": 0.0008445945945945946
+  },
+  "coconot_harmless": {
+   "prompts": 148,
+   "with_pair": 119,
+   "samples": 2288,
+   "refusal_rate": 0.11101398601398602,
+   "unparsed": 0.0013111888111888112
+  }
+ },
+ "sampling": {
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": 0
+ },
+ "samples": {
+  "1": 8,
+  "0": 8
+ },
+ "second_round": 16,
+ "minutes": 370
+}

@@ -223,3 +223,17 @@ GPU-hours), then training for seed 0 and seed 1 in parallel (three arms, the bas
   second round, K\* = 0.18, the learning-rate pilot, three arms, the picks, eight evaluations). Yield with these
   settings: OR-Bench harmful 50%, harmless 40%; CoCoNot harmful 41%, harmless 63% of prompts with a pair, about 350
   pairs per class at full scale. The first smoke run had failed on Kaggle's old torchao, which the job now removes.
+
+## Changes after the data job, before any training (4 Dec 2026)
+
+- **What the data job measured** (`results/phase3/data.json`): 405 pairs per class (OR-Bench 286, CoCoNot 119),
+  K\* = 0.146 nats per answer token, and the pilot chose a learning rate of 2e-4 (its change after 50 steps at 5e-5 was
+  0.012, below K\*/10). Kaggle's weekly GPU quota then ran out, so the seed jobs start after its reset; their code is the
+  code of 476edc6, unchanged.
+- **From an independent review of the analysis (no blocking findings), four guards that make the code follow this
+  rule more strictly; none changes a criterion:**
+  - the analysis stops unless all three raters' harm scores load, since every class needs the three raters to agree;
+  - P3(b) is measurable only if the SFT baselines are too, as for every transition;
+  - if a data check, not the range rule, moves a level to K_c / 2, the report says so;
+  - the report's checkpoint table shows each seed's K_c beside each checkpoint's change (picks are the checkpoint
+    closest to the target, saved every 25 steps).
