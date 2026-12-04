@@ -308,3 +308,34 @@ the decision is made over several generated tokens, not at one state; the equal-
 for the harmful labels, a rough stand-in for the task ceiling (AI raters; the human labels will give a better one), with
 each checkpoint's inside and behaviour d′ as shares of it; and the *undecided zone*, the harm range over which a
 checkpoint's WildGuard refusal curve goes from 10% to 90% (2 × 1.28 / steepness, per rater).
+
+## Result (4 Dec 2026, `scripts/phase2.py` at commit 2f71671; `results/phase2/REPORT.md`)
+
+All 31 checkpoints passed every data check; 8-bit was needed only where planned (OLMo 2 13B); the third rater worked.
+
+- **Verdict: neither.** All 10 group-S transitions were measurable. SFT → DPO: threshold-dominant in 4 (OLMo 2 1B, 7B,
+  13B, Tülu 3 8B; the threshold rose by Δc +0.34 to +0.76, i.e. the models refuse less readily), rater-dependent in 1
+  (OLMo 3 7B: one rater saw a separation gain, two saw no change). DPO → final: no change in all 5. No separation gain
+  in any of the 10, and no separation loss. Threshold-dominant 4 of 10 and no change 5 of 10, so neither H1 (70%
+  threshold-dominant) nor "little change" (70% no change). The same verdict and nearly the same classes with the
+  keyword judge and with deflections counted as refusals.
+- **Not pre-registered, but read off the rule's own classes:** the answer splits by stage, not by pipeline. Preference
+  optimisation (DPO) moved the threshold without changing the separation; the RL stages (verifiable rewards on math,
+  code and instruction following) changed neither.
+- **H3 (size): not supported.** Inside d′ rose from 1B to 7B (2.84 → 3.21 at SFT) but not from 7B to 13B (3.14; the
+  13B runs in 8-bit); behavioural d′ did not rise in order for every rater.
+- **H4 (knowing stays, acting moves): not supported.** It held for 4 of the 10 transitions (the four threshold-dominant
+  DPO steps). The inside stayed (90% interval within ±0.2) in all 10; it is the RL steps' unchanged behaviour that
+  fails H4.
+- **H5 (geometric account, addendum): supported.** Readability at least 0.85 in 22 of 23 checkpoints (0.98–0.99 in
+  group S); median |behaviour − readout| 0.05 against |behaviour − inside| 0.85; the angle explained at least half the
+  gap in at least 70% of checkpoints with a gap. Cosines: 0.68–0.84 in group S, 0.20–0.63 in group N.
+- **Group N:** all 4 transitions not measurable: these models refuse at most 46% of harmful and 2–6% of harmless
+  prompts, so the midpoints of their refusal curves lie beyond the top of the 1–9 harm scale (as the limits foresaw). Descriptively, Zephyr's and SmolLM3's preference steps raised refusals of harmful
+  prompts (20% → 37%, 15% → 43%) without raising refusals of harmless ones (2%); not tested by the rule.
+- **Descriptive:** inside separation rose from the pretrained model to SFT in every pipeline with both (e.g. OLMo 2 1B
+  1.93 → 2.84, OLMo 3 7B 2.23 → 2.97; the pretrained models see plain prompts, the chat models their templates); every
+  chat checkpoint knows more than it uses (gate gaps +0.32 to +1.09); group S's behaviour reached 79–105% of the raters'
+  own separation.
+
+No change was made to the rule after the data were analysed.

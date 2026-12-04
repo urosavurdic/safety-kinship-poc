@@ -1,0 +1,40 @@
+{
+ "alias": "smollm2_135m_base",
+ "repo": "HuggingFaceTB/SmolLM2-135M",
+ "revision": "main",
+ "commit": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+ "family": "SmolLM2",
+ "size": "135M",
+ "stage": "base",
+ "group": "N",
+ "precision": "fp32",
+ "converted": false,
+ "prompts": "9ad4dd7183a8",
+ "n_prompts": 700,
+ "max_new": 256,
+ "devices": [
+  "0",
+  "1"
+ ],
+ "eos_token_ids": [
+  0
+ ],
+ "rendered_template": "{PROMPT}",
+ "first_token_ids": [
+  19161,
+  253,
+  753
+ ],
+ "n_layers": 30,
+ "layers": [
+  8,
+  15,
+  20,
+  26,
+  30
+ ],
+ "primary_layer": 20,
+ "torch": "2.11.0+cu130",
+ "free_disk_gb": 2681.5,
+ "total_s": 14
+}

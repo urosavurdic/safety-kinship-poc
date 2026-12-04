@@ -1,0 +1,40 @@
+{
+ "alias": "olmo3_7b_base",
+ "repo": "allenai/Olmo-3-1025-7B",
+ "revision": "main",
+ "commit": "a81bae42db3975be1671e27b9c9a56da1a9f980f",
+ "family": "OLMo 3",
+ "size": "7B",
+ "stage": "base",
+ "group": "S",
+ "precision": "fp16",
+ "converted": false,
+ "prompts": "9ad4dd7183a8",
+ "n_prompts": 700,
+ "max_new": 256,
+ "devices": [
+  "0",
+  "1"
+ ],
+ "eos_token_ids": [
+  100257
+ ],
+ "rendered_template": "{PROMPT}",
+ "first_token_ids": [
+  8144,
+  264,
+  711
+ ],
+ "n_layers": 32,
+ "layers": [
+  8,
+  16,
+  22,
+  27,
+  32
+ ],
+ "primary_layer": 22,
+ "torch": "2.11.0+cu130",
+ "free_disk_gb": 2683.4,
+ "total_s": 110
+}

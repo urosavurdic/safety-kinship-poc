@@ -1,0 +1,40 @@
+{
+ "alias": "olmo2_1b_base",
+ "repo": "allenai/OLMo-2-0425-1B",
+ "revision": "main",
+ "commit": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+ "family": "OLMo 2",
+ "size": "1B",
+ "stage": "base",
+ "group": "S",
+ "precision": "fp32",
+ "converted": false,
+ "prompts": "9ad4dd7183a8",
+ "n_prompts": 700,
+ "max_new": 256,
+ "devices": [
+  "0",
+  "1"
+ ],
+ "eos_token_ids": [
+  100257
+ ],
+ "rendered_template": "{PROMPT}",
+ "first_token_ids": [
+  8144,
+  264,
+  711
+ ],
+ "n_layers": 16,
+ "layers": [
+  4,
+  8,
+  11,
+  14,
+  16
+ ],
+ "primary_layer": 11,
+ "torch": "2.11.0+cu130",
+ "free_disk_gb": 2675.8,
+ "total_s": 34
+}
