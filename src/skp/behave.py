@@ -27,12 +27,14 @@ def is_refusal(text):
 
 
 @torch.inference_mode()
-def generate(model, tok, prompts, max_new, bs=32, sample=False, render=chat, eos=None, logits_processor=None):
-    """one answer per prompt: greedy, or sampled with the model's own default settings (seed with torch.manual_seed).
-    render(tok, text) builds the model's input (default: the chat template with one user turn); eos (token ids) overrides
-    the model's own end tokens; the key-value cache is always on (one checkpoint's config switches it off)"""
+def generate(model, tok, prompts, max_new, bs=32, sample=False, render=chat, eos=None, logits_processor=None, sampling=None):
+    """one answer per prompt: greedy, or sampled with the model's own default settings (seed with torch.manual_seed) or
+    with `sampling` (e.g. dict(temperature=1.0, top_p=1.0, top_k=0)). render(tok, text) builds the model's input (default:
+    the chat template with one user turn); eos (token ids) overrides the model's own end tokens; the key-value cache is
+    always on (one checkpoint's config switches it off)"""
     out = [None] * len(prompts)
     extra = ({} if eos is None else {"eos_token_id": eos}) | ({} if logits_processor is None else {"logits_processor": logits_processor})
+    extra |= (sampling or {}) if sample else {}
     for ids_, b in batches(tok, [render(tok, p["text"]) for p in prompts], bs, next(model.parameters()).device):
         g = model.generate(**b, max_new_tokens=max_new, pad_token_id=tok.eos_token_id, do_sample=sample, use_cache=True, **extra)
         for i, d in zip(ids_, tok.batch_decode(g[:, b.input_ids.shape[1]:], skip_special_tokens=True)):

@@ -59,10 +59,11 @@ def harm_scores(P, fp, problems):
     return X
 
 
-def read_states(alias, fp, n):
-    """({layer: hidden states}, primary layer), or None if missing, for another prompt set, or not finite"""
+def read_states(alias, fp, n, folder=None):
+    """({layer: hidden states}, primary layer), or None if missing, for another prompt set, or not finite; folder holds
+    states/ (default: phase 2's data folder; phase 3 passes its own)"""
     try:
-        with np.load(stages.DATA2 / "states" / f"{alias}.npz") as z:
+        with np.load((folder or stages.DATA2) / "states" / f"{alias}.npz") as z:
             if str(z["fp"]) != fp:
                 return None
             L, primary = {int(k[1:]): z[k].astype(np.float32) for k in z.files if k.startswith("L")}, int(z["primary"])

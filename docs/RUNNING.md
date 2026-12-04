@@ -83,3 +83,18 @@ Every result file stores the prompt set's fingerprint; files made with another s
 
 One-time Kaggle setup: a phone-verified account, then `kaggle auth login`. Keep the laptop plugged in and awake
 (`powercfg /change standby-timeout-ac 0`) while the laptop half runs.
+
+## Phase 3 (preference training)
+
+```
+$env:SKP_TASK="p3"
+$env:SKP_SHARD="smoke"; python scripts/kaggle.py push     # every code path and the pair yield, on small inputs
+$env:SKP_SHARD="data"; python scripts/kaggle.py push      # pairs, K*, learning-rate pilot (about 7 h); fetch gets only its summary
+$env:SKP_SHARD="s0"; python scripts/kaggle.py push        # then s1, in parallel; each reads the data job's output on Kaggle
+python scripts/kaggle.py status; python scripts/kaggle.py fetch
+Remove-Item Env:SKP_TASK, Env:SKP_SHARD
+python scripts/phase3.py                                   # the result: results/phase3/REPORT.md (about 40 minutes)
+```
+
+The data job's sampled pairs (some harmful) stay on Kaggle; no adapter leaves the session. `SKP_WORKERS` limits the
+analysis's worker processes.

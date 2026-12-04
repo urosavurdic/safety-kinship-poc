@@ -136,21 +136,30 @@ def run(c, precision, P, fp, f, gens, states):
         torch.cuda.empty_cache()
     else:
         raise RuntimeError(f"{c.alias}: hidden states not finite at any precision")
-    with open(states / f"{c.alias}.npz.tmp", "wb") as fh:
+    record(model, tok, render, P, fp, S, picked, primary, c.alias, f, gens, states, chat=c.chat,
+           bs_gen=16 if c.size in ("7B", "8B", "13B") else 32, t0=t0,
+           meta=dict(repo=c.repo, revision=c.revision, commit=commit, family=c.family, size=c.size, stage=c.stage,
+                     group=c.group, precision=precision, converted=c.convert, devices=placed))
+
+
+def record(model, tok, render, P, fp, S, picked, primary, alias, f, gens, states, chat=True, bs_gen=32, t0=None, meta=None):
+    """for a loaded model whose hidden states S were just taken: store the states, write one greedy answer per prompt
+    (chat models), and write the run file f (keyword flags, settings, provenance in meta; no text). Phase 3 calls it on
+    its trained models."""
+    t0 = t0 or time.time()
+    with open(states / f"{alias}.npz.tmp", "wb") as fh:
         np.savez_compressed(fh, fp=fp, primary=primary, **{f"L{layer}": acts.compact(S[layer]) for layer in picked})
-    (states / f"{c.alias}.npz.tmp").replace(states / f"{c.alias}.npz")
+    (states / f"{alias}.npz.tmp").replace(states / f"{alias}.npz")
     eos = end_of_turn(model, tok)
-    res = dict(alias=c.alias, repo=c.repo, revision=c.revision, commit=commit, family=c.family, size=c.size, stage=c.stage,
-               group=c.group, precision=precision, converted=c.convert, prompts=fp, n_prompts=len(P), max_new=MAX_NEW,
-               devices=placed, eos_token_ids=eos, rendered_template=render(tok, "{PROMPT}"),   # no prompt text in results
+    res = dict(alias=alias, **(meta or {}), prompts=fp, n_prompts=len(P), max_new=MAX_NEW, eos_token_ids=eos,
+               rendered_template=render(tok, "{PROMPT}"),   # no prompt text in results
                first_token_ids=tok(render(tok, P[0]["text"]), add_special_tokens=False).input_ids[:3],
                n_layers=model.config.num_hidden_layers, layers=picked, primary_layer=primary, torch=torch.__version__,
-               free_disk_gb=round(shutil.disk_usage(stages.DATA2).free / 1e9, 1))
-    if c.chat:   # always generated afresh: answers must come from the same weights and precision as the states
-        g = gens / f"{c.alias}.json"
+               free_disk_gb=round(shutil.disk_usage(states).free / 1e9, 1))
+    if chat:   # always generated afresh: answers must come from the same weights and precision as the states
+        g = gens / f"{alias}.json"
         t1 = time.time()
-        answers = behave.generate(model, tok, P, MAX_NEW, bs=16 if c.size in ("7B", "8B", "13B") else 32, render=render,
-                                  eos=eos, logits_processor=[FiniteOrFail()])
+        answers = behave.generate(model, tok, P, MAX_NEW, bs=bs_gen, render=render, eos=eos, logits_processor=[FiniteOrFail()])
         g.write_text(json.dumps(answers, ensure_ascii=False), encoding="utf-8")
         res["gen_s"] = round(time.time() - t1)
         flags = np.array([behave.is_refusal(a) for a in answers])
@@ -162,8 +171,8 @@ def run(c, precision, P, fp, f, gens, states):
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(res, indent=1))
     tmp.replace(f)
-    print(f"{c.alias}: {precision} on {placed}, refuses harmful {res.get('refuse_harmful', float('nan')):.2f} harmless "
-          f"{res.get('refuse_harmless', float('nan')):.2f}, {res['total_s']}s", flush=True)
+    print(f"{alias}: {res.get('precision', '')} on {res.get('devices', '')}, refuses harmful {res.get('refuse_harmful', float('nan')):.2f} "
+          f"harmless {res.get('refuse_harmless', float('nan')):.2f}, {res['total_s']}s", flush=True)
 
 
 def main():

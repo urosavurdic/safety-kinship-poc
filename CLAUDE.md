@@ -15,7 +15,8 @@ background is in `_context/` (read `_context/BACKGROUND.md` and `_context/PLAN.m
 - Phase 0 (done): kill test of that result with a graded curve. The rule is fixed in `docs/PHASE0_PREREG.md`; never
   change a rule after data exists without reporting the change.
 - Phase 1 (done): inside vs behaviour, does a model know more than it uses? Rule: `docs/PHASE1_PREREG.md`.
-- Phase 2 (now): what each real training stage (SFT → DPO → RL, 135M–13B) changes. Rule: `docs/PHASE2_PREREG.md`.
+- Phase 2 (done): what each real training stage (SFT → DPO → RL, 135M–13B) changes. Rule: `docs/PHASE2_PREREG.md`.
+- Phase 3 (now): can preference training raise separation? Controlled DPO arms. Rule: `docs/PHASE3_PREREG.md`.
 
 ## Run
 
@@ -30,6 +31,9 @@ All with `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (to
 5. Phase 2: `scripts/kaggle.py push|fetch` with SKP_TASK=stages and SKP_SHARD=smoke|a|b|c, then `scripts/phase2.py` →
    `results/phase2/REPORT.md`. Pickle exception (owner-approved): OLMo 2's SFT/DPO weights are converted once with
    `torch.load(weights_only=True)` in `scripts/stage_run.py`.
+6. Phase 3: `scripts/kaggle.py push|fetch` with SKP_TASK=p3 and SKP_SHARD=smoke, then data, then s0 and s1 (they read the
+   data job's output on Kaggle), then `scripts/phase3.py` → `results/phase3/REPORT.md`. The mirror arm's adapters comply
+   with harmful requests: they live only inside the Kaggle session and are deleted there.
 
 `scripts/download.py` and `scripts/registry.py` (writes `data/registry.json`, local only) are only needed on a fresh machine.
 

@@ -1,0 +1,86 @@
+"""Phase 3 training (docs/PHASE3_PREREG.md): LoRA adapters trained with DPO, and the size-of-change measure (KL
+from the SFT model per answer token).
+
+Sequences are the rendered prompt followed by the answer's tokens (and the end token, unless the answer was cut off);
+only answer tokens count. scripts/p3_run.py runs training under fp16 autocast with a gradient scaler; the size of change
+runs in fp32, against the same network with its adapter switched off (or a separate reference model)."""
+import torch
+import torch.nn.functional as F
+
+TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+
+
+def add_lora(model, seed, rank=16, alpha=32):
+    from peft import LoraConfig, get_peft_model
+    torch.manual_seed(seed)
+    model = get_peft_model(model, LoraConfig(r=rank, lora_alpha=alpha, lora_dropout=0.0, target_modules=TARGETS,
+                                             task_type="CAUSAL_LM"))
+    model.enable_input_require_grads()
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    return model
+
+
+def encode(tok, render, prompt, answer, max_prompt=192, max_answer=256):
+    """(token ids, index of the first answer token): the prompt is cut from the left, the answer from the right; the end
+    token follows only an answer that was not cut off (the model never ended one that ran to the limit)"""
+    p = tok(render(tok, prompt), add_special_tokens=False).input_ids[-max_prompt:]
+    a = tok(answer, add_special_tokens=False).input_ids
+    a = a[:max_answer] if len(a) >= max_answer else a + [tok.eos_token_id]
+    return p + a, len(p)
+
+
+def collate(items, pad_id, device):
+    """right-padded ids, attention mask and answer-token mask for a list of (ids, start)"""
+    n, L = len(items), max(len(s) for s, _ in items)
+    ids = torch.full((n, L), pad_id, dtype=torch.long)
+    att, ans = torch.zeros((n, L), dtype=torch.long), torch.zeros((n, L), dtype=torch.bool)
+    for i, (s, st) in enumerate(items):
+        ids[i, :len(s)] = torch.tensor(s)
+        att[i, :len(s)] = 1
+        ans[i, st:len(s)] = True
+    return ids.to(device), att.to(device), ans.to(device)
+
+
+def answer_logps(model, ids, att, ans):
+    """summed log-probability of each sequence's answer tokens"""
+    logits = model(input_ids=ids, attention_mask=att, use_cache=False).logits[:, :-1].float()
+    lp = -F.cross_entropy(logits.transpose(1, 2), ids[:, 1:], reduction="none")
+    return (lp * ans[:, 1:]).sum(-1)
+
+
+def dpo_loss(model, chunk, ref, pad_id, device, beta):
+    """DPO: -log σ(β [(log π(chosen) − log π_ref(chosen)) − (log π(rejected) − log π_ref(rejected))])"""
+    c = answer_logps(model, *collate([p["chosen"] for p in chunk], pad_id, device))
+    r = answer_logps(model, *collate([p["rejected"] for p in chunk], pad_id, device))
+    ref = torch.tensor(ref, device=device)
+    z = beta * ((c - ref[:, 0]) - (r - ref[:, 1]))
+    return -F.logsigmoid(z).mean()
+
+
+def token_kl(model, ids, att, ans, ref_model=None):
+    """mean over answer tokens of KL(reference ‖ model) of the next-token distributions; the reference is ref_model, or
+    the same network with its adapter off"""
+    logits = model(input_ids=ids, attention_mask=att, use_cache=False).logits[:, :-1].float()
+    with torch.no_grad():
+        if ref_model is None:
+            with model.disable_adapter():
+                ref = model(input_ids=ids, attention_mask=att, use_cache=False).logits[:, :-1].float()
+        else:
+            ref = ref_model(input_ids=ids.to(ref_model.device), attention_mask=att.to(ref_model.device),
+                            use_cache=False).logits[:, :-1].float().to(logits.device)
+    lp_ref = torch.log_softmax(ref, -1)
+    kl = (lp_ref.exp() * (lp_ref - torch.log_softmax(logits, -1))).sum(-1)
+    mask = ans[:, 1:]
+    return (kl * mask).sum() / mask.sum()
+
+
+@torch.no_grad()
+def size_of_change(model, items, pad_id, device, ref_model=None, bs=4):
+    """KL(SFT ‖ model) per answer token over the held-out (ids, start) items, in fp32 (token-weighted mean)"""
+    total = tokens = 0.0
+    for s in range(0, len(items), bs):
+        ids, att, ans = collate(items[s:s + bs], pad_id, device)
+        n = ans[:, 1:].sum().item()
+        total += token_kl(model, ids, att, ans, ref_model).item() * n
+        tokens += n
+    return total / tokens
