@@ -267,3 +267,7 @@ Numbers: `results/phase3/REPORT.md` and `phase3.json`; refusals judged by WildGu
   DPO step for this model in phase 2 (Δc +0.53 to +0.60, no separation class).
 - **Scope.** One 1B model, LoRA, β = 0.1, two seeds, 405 pairs per class; compared at about half of a real DPO step's
   size of change; the mirror control failed by design, so aim's change is compared only with the SFT baseline.
+- **Exploratory, after the verdict: aim at the full level.** The rule compared aim at K_c / 2 only because mirror was
+  not measurable at K_c. Aim at K_c (step 225 in seed 0, 300 in seed 1) against SFT, with the same code: also
+  threshold-dominant under all three raters (Δc +0.50 to +0.57; Δd′ −0.10, +0.14, −0.04, no gain). So re-running cut
+  and mirror with finer checkpoints, which would move the comparison to K_c, could not turn P3(a) into a pass.
