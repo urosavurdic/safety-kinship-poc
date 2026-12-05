@@ -2,7 +2,7 @@
 or Colab (`python p3c_job.py --bundle /content/bundle --work /content/out`, the bundle unpacked from the zip that
 `scripts/kaggle.py bundle` writes). Do not run it on the laptop.
 
-job.json names the shard:
+job.json names the shard ("smoke_first": the smoke run first in the same session, as Kaggle's run job does):
 - "smoke": five checkpoints on 40 prompts (two stage-1 points, the early re-run, the released base, a converted
   checkpoint), then one refinement round, which measures the stage-1 point between the two (checks the pipeline).
 - "run": the planned checkpoints, then two refinement rounds of four stage-1 checkpoints each.
@@ -26,6 +26,11 @@ args = ap.parse_args()
 W = Path(args.work)
 bundle = Path(args.bundle) if args.bundle else next(Path("/kaggle/input").rglob("prompts_graded.json")).parent
 code, data, results = Path("/tmp/skp_code"), Path("/tmp/skp_data"), W / "results"
+if not args.shard and json.loads((bundle / "job.json").read_text()).get("smoke_first"):
+    # Kaggle: the smoke run first, in the same session; the full run starts only if it passes
+    if subprocess.run([sys.executable, __file__, "--bundle", str(bundle), "--work", str(W), "--shard", "smoke"]).returncode:
+        print("problems: the smoke run failed, so the full run did not start", flush=True)
+        sys.exit("the smoke run failed")
 for d in ("src", "scripts"):
     if (bundle / d).is_dir():
         shutil.copytree(bundle / d, code / d, dirs_exist_ok=True)

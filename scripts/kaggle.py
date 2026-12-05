@@ -288,7 +288,7 @@ def p3c_bundle_dir(dest, s=None):
         shutil.copytree(ROOT / d, dest / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     prompts.build()
     shutil.copy(prompts.FILE, dest / "prompts_graded.json")
-    (dest / "job.json").write_text(json.dumps(dict(shard=s)))
+    (dest / "job.json").write_text(json.dumps(dict(shard=s, smoke_first=s == "run")))   # Colab passes --shard itself
     return dest
 
 
