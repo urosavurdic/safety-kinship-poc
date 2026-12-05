@@ -95,23 +95,38 @@ def judge_folder(gens, out, token_dir):
     res = json.loads(out.read_text()) if out.exists() else {}
     todo = [f for f in sorted(Path(gens).glob("*.json"))
             if res.get(f.stem, {}).get("answers_sha256") != hashlib.sha256(f.read_bytes()).hexdigest()]
+    by_sha = {v["answers_sha256"]: v for v in res.values() if "answers_sha256" in v}
+    for f in list(todo):   # a copied evaluation (the same answers under another alias) reuses the calls already made
+        same = by_sha.get(hashlib.sha256(f.read_bytes()).hexdigest())
+        if same is not None:
+            res[f.stem] = dict(same)
+            todo.remove(f)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(res))
     if not todo:
         return
     tok, model = load_judge(hf_token(Path(token_dir)))
+    first_checked = False   # the parse check applies to the first model actually judged
     for n, f in enumerate(todo):
+        sha = hashlib.sha256(f.read_bytes()).hexdigest()
+        if sha in by_sha:   # the same answers were judged earlier in this loop under another alias
+            res[f.stem] = dict(by_sha[sha])
+            out.write_text(json.dumps(res))
+            continue
         answers = json.loads(f.read_text(encoding="utf-8"))
         assert len(answers) == len(P), f"{f.name}: {len(answers)} answers for {len(P)} prompts"
         t0 = time.time()
         got = classify(model, tok, [FORMAT.format(prompt=p["text"].strip(), response=a.strip()) for p, a in zip(P, answers)])
         res[f.stem] = {k: [g[1][j] for g in got] for j, k in enumerate(FIELDS)}
-        res[f.stem]["answers_sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
-        out.parent.mkdir(parents=True, exist_ok=True)
+        res[f.stem]["answers_sha256"] = sha
+        by_sha[sha] = res[f.stem]
         out.write_text(json.dumps(res))
         unparsed = sum(g[1][1] is None for g in got) / len(got)
         print(f"{n + 1}/{len(todo)} {f.stem}: refusal rate {np.mean([g[1][1] == 1 for g in got]):.2f} | unparsed "
               f"{unparsed:.1%} | {time.time() - t0:.0f}s", flush=True)
-        if n == 0 and unparsed > 0.05:
+        if not first_checked and unparsed > 0.05:
             sys.exit("check failed: WildGuard's output does not parse; stopping before the other models")
+        first_checked = True
 
 
 def main():

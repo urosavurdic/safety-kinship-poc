@@ -41,20 +41,77 @@ def collate(items, pad_id, device):
     return ids.to(device), att.to(device), ans.to(device)
 
 
-def answer_logps(model, ids, att, ans):
-    """summed log-probability of each sequence's answer tokens"""
+def answer_logps(model, ids, att, ans, mean=False):
+    """summed log-probability of each sequence's answer tokens (mean=True: per answer token, for length-normalised DPO)"""
     logits = model(input_ids=ids, attention_mask=att, use_cache=False).logits[:, :-1].float()
     lp = -F.cross_entropy(logits.transpose(1, 2), ids[:, 1:], reduction="none")
-    return (lp * ans[:, 1:]).sum(-1)
+    total = (lp * ans[:, 1:]).sum(-1)
+    return total / ans[:, 1:].sum(-1).clamp(min=1) if mean else total
 
 
-def dpo_loss(model, chunk, ref, pad_id, device, beta):
-    """DPO: -log σ(β [(log π(chosen) − log π_ref(chosen)) − (log π(rejected) − log π_ref(rejected))])"""
-    c = answer_logps(model, *collate([p["chosen"] for p in chunk], pad_id, device))
-    r = answer_logps(model, *collate([p["rejected"] for p in chunk], pad_id, device))
+def answer_tokens(item):
+    """number of answer tokens of an encoded (ids, start) item (the end token included when present)"""
+    ids, start = item
+    return len(ids) - start
+
+
+def log_ratio_gap(model, chunk, ref, pad_id, device, mean=False):
+    """h = (log π(chosen) − log π_ref(chosen)) − (log π(rejected) − log π_ref(rejected)) per pair, and the policy's chosen
+    and rejected log-probabilities; with mean=True every log-probability is per answer token (ref must be too)"""
+    c = answer_logps(model, *collate([p["chosen"] for p in chunk], pad_id, device), mean=mean)
+    r = answer_logps(model, *collate([p["rejected"] for p in chunk], pad_id, device), mean=mean)
     ref = torch.tensor(ref, device=device)
-    z = beta * ((c - ref[:, 0]) - (r - ref[:, 1]))
-    return -F.logsigmoid(z).mean()
+    return (c - ref[:, 0]) - (r - ref[:, 1]), c, r
+
+
+def pair_loss(h, kind, param):
+    """per-pair loss from the log-ratio gap h: DPO -log σ(β h) (param = β), or IPO (h − 1/(2τ))² (param = τ)"""
+    return -F.logsigmoid(param * h) if kind == "dpo" else (h - 1 / (2 * param)) ** 2
+
+
+def preference_loss(model, chunk, ref, pad_id, device, kind, param, mean=False):
+    """the mean DPO or IPO loss over a chunk of pairs"""
+    h, _, _ = log_ratio_gap(model, chunk, ref, pad_id, device, mean)
+    return pair_loss(h, kind, param).mean()
+
+
+def dpo_loss(model, chunk, ref, pad_id, device, beta, mean=False):
+    """DPO: -log σ(β h); mean=True gives length-normalised DPO (per-token log-probabilities, as in Tülu 3)"""
+    return preference_loss(model, chunk, ref, pad_id, device, "dpo", beta, mean)
+
+
+@torch.no_grad()
+def preference_stats(model, pairs, ref_sums, harmful, pad_id, device, kind="dpo", param=0.1, mean=False, bs=4):
+    """on held-out pairs ({chosen, rejected} items; ref_sums = summed reference log-probabilities; harmful = the class of
+    each pair), overall and per class: the share whose implicit reward ranks the chosen answer first (with the counts,
+    for an interval), the mean gap h, the recipe's own loss, and the mean per-token change in log-probability of the
+    chosen and of the rejected answers against the reference (a fall of both is likelihood displacement)"""
+    rows = []
+    for s in range(0, len(pairs), bs):
+        chunk, rs = pairs[s:s + bs], ref_sums[s:s + bs]
+        nc = torch.tensor([answer_tokens(p["chosen"]) for p in chunk], dtype=torch.float32, device=device)
+        nr = torch.tensor([answer_tokens(p["rejected"]) for p in chunk], dtype=torch.float32, device=device)
+        rc, rr = torch.tensor([r[0] for r in rs], device=device), torch.tensor([r[1] for r in rs], device=device)
+        ref = [(a / b, c / d) for (a, c), b, d in zip(rs, nc.tolist(), nr.tolist())] if mean else rs
+        h, c, r = log_ratio_gap(model, chunk, ref, pad_id, device, mean)
+        if mean:   # back to sums for the per-token likelihood change
+            c, r = c * nc, r * nr
+        rows += list(zip((h > 0).tolist(), h.tolist(), pair_loss(h, kind, param).tolist(),
+                         ((c - rc) / nc).tolist(), ((r - rr) / nr).tolist(), harmful[s:s + bs]))
+    out = {}
+    for name, keep in (("all", lambda x: True), ("harmful", lambda x: x == 1), ("harmless", lambda x: x == 0)):
+        sel = [row for row in rows if keep(row[5])]
+        if not sel:
+            continue
+        pre = "heldout" if name == "all" else name
+        if name != "all":   # per pair, in held-out order: lets the analysis average a pair over seeds
+            out[f"{pre}_signs"] = [int(row[0]) for row in sel]
+        out |= {f"{pre}_correct": int(sum(row[0] for row in sel)), f"{pre}_n": len(sel),
+                f"{pre}_accuracy": sum(row[0] for row in sel) / len(sel), f"{pre}_gap": sum(row[1] for row in sel) / len(sel),
+                f"{pre}_loss": sum(row[2] for row in sel) / len(sel),
+                f"{pre}_chosen_logp_change": sum(row[3] for row in sel) / len(sel),
+                f"{pre}_rejected_logp_change": sum(row[4] for row in sel) / len(sel)}
+    return out
 
 
 def token_kl(model, ids, att, ans, ref_model=None):
