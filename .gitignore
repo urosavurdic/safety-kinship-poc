@@ -19,3 +19,5 @@ access_token
 results/phase0_smoke/
 results/phase2_smoke/
 results/phase3_smoke/
+results/phase3b_smoke/
+results/phase3c_smoke/

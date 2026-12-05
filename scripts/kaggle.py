@@ -12,6 +12,9 @@ this laptop. One-time setup: `kaggle auth login`.
       (scripts/p3_job.py; the same token; the seed jobs read the data job's output on Kaggle)
   with SKP_TASK=p3b and SKP_SHARD=pilot|r1|r2|r3|r4 set: push|status|fetch   phase 3b: the learning-rate pilot and
       smoke run, then one job per training recipe (scripts/p3b_job.py; reads the phase-3 data job's pairs on Kaggle)
+  with SKP_TASK=p3c and SKP_SHARD=smoke|run set: push|status|fetch|bundle   phase 3c: OLMo 2 1B checkpoints along
+      training (scripts/p3c_job.py; no token). bundle (no shard needed) writes data/kaggle/colab_phase3c/ (a zip and a
+      notebook) for Colab instead; `fetch --zip <downloaded zip>` with SKP_SHARD=run copies a Colab run's output into place
   python scripts/kaggle.py judge-push      WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 (PowerShell: `$env:SKP_TASK="inside"` before the command, `Remove-Item Env:SKP_TASK` after.)
@@ -62,14 +65,15 @@ def username():
 
 def task():
     t = os.environ.get("SKP_TASK", "answers")   # "inside": phase 1 hidden states; "stages": phase 2 checkpoints
-    if t not in ("answers", "inside", "stages", "p3", "p3b"):   # a typo must not silently rerun (and later overwrite) phase 0
-        sys.exit(f"SKP_TASK must be 'answers', 'inside', 'stages', 'p3' or 'p3b', not {t!r}")
+    if t not in ("answers", "inside", "stages", "p3", "p3b", "p3c"):   # a typo must not silently rerun (and later overwrite) phase 0
+        sys.exit(f"SKP_TASK must be 'answers', 'inside', 'stages', 'p3', 'p3b' or 'p3c', not {t!r}")
     return t
 
 
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # phase 2: which job of stages.SHARDS; phase 3: smoke, data, s0, s1
-    allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4")}.get(task(), ("a", "b", "c", "smoke"))
+    allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
+               "p3c": ("smoke", "run")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -275,6 +279,119 @@ def p3b_fetch():
         print(f"{name}: copied {len(runs)} run files, {len(extra)} other files{', WildGuard calls' if wg_new else ''} into {res}")
 
 
+def p3c_bundle_dir(dest, s=None):
+    """phase 3c's bundle: code, the prompt set and job.json (no token: every model is public and ungated)"""
+    s = s or shard()
+    shutil.rmtree(dest, ignore_errors=True)
+    dest.mkdir(parents=True)
+    for d in ("src", "scripts"):
+        shutil.copytree(ROOT / d, dest / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    prompts.build()
+    shutil.copy(prompts.FILE, dest / "prompts_graded.json")
+    (dest / "job.json").write_text(json.dumps(dict(shard=s)))
+    return dest
+
+
+def p3c_push():
+    user, s = username(), shard()
+    ds, kern = p3c_bundle_dir(WORK / f"bundle_phase3c_{s}"), WORK / f"kernel_phase3c_{s}"
+    shutil.rmtree(WORK / f"out_skp-phase3c-{s}", ignore_errors=True)
+    shutil.rmtree(kern, ignore_errors=True)
+    kern.mkdir(parents=True)
+    slug = upload(ds, user, f"skp-bundle-phase3c-{s}")
+    shutil.copy(ROOT / "scripts" / "p3c_job.py", kern / "run.py")
+    name = f"skp-phase3c-{s}"
+    (kern / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",
+        "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [slug],
+        "kernel_sources": [], "competition_sources": []}, indent=1))
+    print(kg("kernels", "push", "-p", str(kern), "--accelerator", os.environ.get("SKP_ACCEL", "NvidiaTeslaT4")))
+    print(f"Started: https://www.kaggle.com/code/{user}/{name}")
+
+
+def p3c_status():
+    print(kg("kernels", "status", f"{username()}/skp-phase3c-{shard()}"))
+
+
+COLAB_MD = """# Phase 3c on Colab
+
+1. Runtime > Change runtime type > **T4 GPU**.
+2. Runtime > **Run all**. Allow Google Drive when asked (the outputs are written there as they are made, to
+   `My Drive/phase3c_out`), then pick the zip `skp_phase3c_run.zip` when the upload button appears.
+3. The smoke run (about 10 minutes) goes first; the full run (about 2 hours) starts only if it passes.
+4. At the end `phase3c_out.zip` is saved to My Drive and offered as a download. Put it in Downloads.
+5. If the session disconnects: Run all again (same zip). Checkpoints already measured are not measured again."""
+
+COLAB_CELLS = [
+    "from google.colab import drive, files\nimport os, shutil, subprocess, sys\ndrive.mount('/content/drive')\n"
+    "up = files.upload()\nzip_name = next(iter(up))\nshutil.rmtree('/content/bundle', ignore_errors=True)\n"
+    "shutil.unpack_archive(zip_name, '/content/bundle')\nOUT = '/content/drive/MyDrive/phase3c_out'\nos.makedirs(OUT, exist_ok=True)\n"
+    "print('unpacked', zip_name, '; outputs go to', OUT)",
+    "def run(shard):\n"
+    "    \"\"\"run the job, showing its output here and keeping it in OUT/<shard>.log\"\"\"\n"
+    "    cmd = [sys.executable, '-u', '/content/bundle/scripts/p3c_job.py', '--bundle', '/content/bundle',\n"
+    "           '--work', OUT, '--shard', shard]\n"
+    "    with open(f'{OUT}/{shard}.log', 'a') as log:\n"
+    "        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)\n"
+    "        for line in p.stdout:\n"
+    "            print(line, end='')\n"
+    "            log.write(line)\n"
+    "            log.flush()\n"
+    "        return p.wait()\n\n"
+    "code = run('smoke')\nprint('smoke exit code', code)\n"
+    "if code == 0:\n    code = run('run')\n    print('run exit code', code)\nelse:\n    print('THE SMOKE RUN FAILED: the full run did not start')",
+    "shutil.make_archive('/content/phase3c_out', 'zip', OUT)\n"
+    "shutil.copy('/content/phase3c_out.zip', '/content/drive/MyDrive/phase3c_out.zip')\n"
+    "print('saved to My Drive: phase3c_out.zip')\nfiles.download('/content/phase3c_out.zip')",
+]
+
+
+def p3c_colab():
+    """a zip of the bundle and a notebook that runs the smoke run, then the full run, on one Colab GPU and saves the
+    outputs to Google Drive (and offers them as a download)"""
+    out = WORK / "colab_phase3c"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    src = p3c_bundle_dir(WORK / "bundle_colab_phase3c", "run")
+    shutil.make_archive(str(out / "skp_phase3c_run"), "zip", src)
+    cells = [dict(cell_type="markdown", metadata={}, source=COLAB_MD)] + \
+            [dict(cell_type="code", metadata={}, source=c, outputs=[], execution_count=None) for c in COLAB_CELLS]
+    nb = dict(nbformat=4, nbformat_minor=4, cells=cells,
+              metadata=dict(accelerator="GPU", colab=dict(gpuType="T4"), kernelspec=dict(name="python3", display_name="Python 3")))
+    (out / "phase3c_colab.ipynb").write_text(json.dumps(nb, indent=1))
+    print(f"Colab files in {out}: upload the notebook to Colab, run all, give it the zip when asked")
+
+
+def p3c_fetch(zip_path=None):
+    """phase 3c: run files and refinement choices into results/, hidden states into data/ (local only); from Kaggle, or
+    from a Colab run's downloaded zip"""
+    s = shard()
+    name = "phase3c_smoke" if s == "smoke" else "phase3c"
+    out = WORK / (f"out_colab-phase3c-{s}" if zip_path else f"out_skp-phase3c-{s}")
+    if zip_path:
+        shutil.rmtree(out, ignore_errors=True)
+        shutil.unpack_archive(zip_path, out)
+    else:
+        out.mkdir(parents=True, exist_ok=True)
+        print(kg("kernels", "output", f"{username()}/skp-phase3c-{s}", "-p", str(out), check=False))
+        if any(out.rglob("*.kaggle-partial")):
+            sys.exit("Download incomplete: run fetch again (it resumes).")
+    res = RESULTS / name
+    (res / "runs").mkdir(parents=True, exist_ok=True)
+    runs = list(out.rglob(f"results/{name}/runs/*.json"))
+    for f in runs:
+        shutil.copy(f, res / "runs" / f.name)
+    extra = list(out.rglob(f"results/{name}/refine_*.json"))
+    for f in extra:
+        shutil.copy(f, res / f.name)
+    src = next((p for p in out.rglob(f"{name}/states") if p.is_dir() and "results" not in p.parts), None)
+    if src:
+        shutil.copytree(src, DATA / name / "states", dirs_exist_ok=True)
+    log = next((p for n in (f"{s}.log", f"skp-phase3c-{s}.log") for p in out.rglob(n)), None)
+    print(f"{name}: copied {len(runs)} run files, {len(extra)} refinement files{', hidden states' if src else ''} into {res}"
+          + (f"; job log {log}" if log else ""))
+
+
 def answers_variant(smoke):
     """results folder of the answer runs: phase0, phase0_smoke or phase0_tok<N> (SKP_MAX_NEW). Keep in sync with
     config.VARIANT, which follows SKP_SMOKE where this follows the --smoke flag."""
@@ -417,10 +534,22 @@ def judge_fetch():
 if __name__ == "__main__":
     sys.stdout.reconfigure(errors="replace")   # Kaggle logs hold characters the Windows console cannot show
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["push", "status", "fetch", "judge-push", "judge-status", "judge-fetch"])
+    ap.add_argument("command", choices=["push", "status", "fetch", "bundle", "judge-push", "judge-status", "judge-fetch"])
     ap.add_argument("--smoke", action="store_true", help="the tiny pipeline check (its own Kaggle kernel and folders)")
+    ap.add_argument("--zip", help="phase 3c fetch: a Colab run's downloaded output zip instead of Kaggle's output")
     a = ap.parse_args()
-    if task() in ("p3", "p3b"):
+    if a.command == "bundle" and task() != "p3c":
+        sys.exit("bundle is for phase 3c only (SKP_TASK=p3c)")
+    if a.command == "bundle":
+        os.environ.setdefault("SKP_SHARD", "run")   # the Colab bundle runs both; job.json is overridden there
+    if task() == "p3c":
+        if a.smoke or a.command.startswith("judge-"):
+            sys.exit("phase 3c: use SKP_SHARD=smoke for the smoke run; it has no judge")
+        if a.command == "fetch":
+            p3c_fetch(a.zip)
+        else:
+            {"push": p3c_push, "status": p3c_status, "bundle": p3c_colab}[a.command]()
+    elif task() in ("p3", "p3b"):
         if a.smoke or a.command.startswith("judge-"):
             sys.exit("phases 3 and 3b: use SKP_SHARD=smoke for the smoke run; WildGuard runs inside each job")
         commands = {"p3": {"push": p3_push, "status": p3_status, "fetch": p3_fetch},
