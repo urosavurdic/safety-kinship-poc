@@ -3,7 +3,8 @@ from the SFT model per answer token).
 
 Sequences are the rendered prompt followed by the answer's tokens (and the end token, unless the answer was cut off);
 only answer tokens count. scripts/p3_run.py runs training under fp16 autocast with a gradient scaler; the size of change
-runs in fp32, against the same network with its adapter switched off (or a separate reference model)."""
+is measured against the same network with its adapter switched off (or a separate reference model), in fp32 for every
+reported value (phase 3b tracks it during training under fp16 autocast, only to place checkpoints and picks)."""
 import torch
 import torch.nn.functional as F
 
@@ -133,7 +134,8 @@ def token_kl(model, ids, att, ans, ref_model=None):
 
 @torch.no_grad()
 def size_of_change(model, items, pad_id, device, ref_model=None, bs=4):
-    """KL(SFT ‖ model) per answer token over the held-out (ids, start) items, in fp32 (token-weighted mean)"""
+    """KL(SFT ‖ model) per answer token over the held-out (ids, start) items (token-weighted mean); fp32 unless called
+    under autocast"""
     total = tokens = 0.0
     for s in range(0, len(items), bs):
         ids, att, ans = collate(items[s:s + bs], pad_id, device)

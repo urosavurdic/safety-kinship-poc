@@ -1,7 +1,7 @@
 # Phase 3b pre-registration: is phase 3's result robust to how DPO is trained?
 
-**Status: DRAFT, before any phase-3b training.** It becomes binding when committed with its code and the pilot's
-learning rates, before the real runs.
+**Status: BINDING.** Committed with its code and the pilot's learning rates, after the pilot and smoke job and before
+the recipe runs. Three changes made after the pilot, before binding, are listed under "Changes after the pilot".
 
 ## Why
 
@@ -35,16 +35,18 @@ trained, and intervals narrow enough to rule out a meaningful gain. Without both
   the same for both seeds and all recipes. Training uses the other 90%.
 - **Stratified batches:** every step has 4 harmful and 4 harmless pairs.
 - **Optimiser:** AdamW, a linear warm-up over 10 steps, then a constant learning rate. Gradient norm is clipped at 1.0
-  after unscaling. Cut and mirror train at a third of aim's rate: they move many times faster, and at the full rate
+  after unscaling. fp16 loss scaling starts at 2¹² for DPO and at 2 for IPO, whose gradient at the start is about
+  2,000 times larger. Cut and mirror train at a third of aim's rate: they move many times faster, and at the full rate
   their K\*/4 and K\*/2 bands would last about one step. The arms are compared at matched sizes of change, not
   matched steps.
 - **Budget and stopping:** aim trains for 3 epochs (273 steps), or 5 epochs if the pilot rule says so. Cut and mirror
   stop once their tracked change passes 1.3 × K\*.
 - **Checkpoints:**
-  - Cut and mirror: every 2 steps up to step 60, then every 5.
-  - Aim: every 5 steps until its change passes K\*/2, then every 10.
-  - The change is tracked on 64 held-out SFT answers spread evenly over answer length. At the picks it is measured
-    on all 200, and that value is the one reported and used.
+  - Every arm: every step while its largest tracked change so far is between K\*/8 and the top of the K\*/4 band (the
+    band that is narrowest for how fast the change moves), and otherwise every 2 steps, until its tracked change first
+    passes 1.3 × K\*. Cut and mirror stop there; aim then saves every 10 steps, and always at its last step.
+  - The change is tracked on 64 held-out SFT answers spread evenly over answer length, in training's precision
+    (fp16). At the picks it is measured in fp32 on all 200, and that value is the one reported and used.
 - **Diagnostics at every checkpoint, per class (harmful and harmless held-out pairs):**
   - preference accuracy: the share whose implicit reward ranks the preferred answer first;
   - mean margin and the recipe's own held-out loss;
@@ -64,13 +66,57 @@ trained, and intervals narrow enough to rule out a meaningful gain. Without both
 | R4 | IPO (summed log-probabilities as in Azar et al.), τ 0.01: a target gap of 50 nats per answer, about where summed DPO reached K\* in phase 3 (a 5-nat target would stall below K\*) | a bounded loss built for deterministic preferences, where DPO's optimum degenerates |
 
 **Learning rate per recipe (pilot, before binding):** aim trains for 60 steps on seed 0 at each of 3e-5, 1e-4 and 3e-4,
-with the schedule above. The rule (`scripts/phase3b.py --pilot`):
+with the warm-up and optimiser above. The pilot ran the draft's checkpoints (every 5 steps, every 10 after K\*/2); a
+rerun of `pilot` would use the schedule above. The rule (`scripts/phase3b.py --pilot`):
 - fit a least-squares line through the tracked change at the checkpoints of steps 30–60;
 - take the smallest candidate whose line reaches 1.3 × K\* by step 190 (about 70% of 3 epochs; the margin covers a
   change that levels off, as aim's did in phase 3);
 - if none does, take the largest, with a 5-epoch budget.
 
-Cut and mirror use a third of that rate. The chosen rates are written here before binding.
+Cut and mirror use a third of that rate.
+
+**The pilot's result** (`results/phase3b/pilot_choice.json`; tracked change projected to step 190, against
+1.3 × K\* = 0.190):
+
+| Recipe | 3e-5 | 1e-4 | 3e-4 | Chosen rate | Epochs |
+|---|---|---|---|---|---|
+| R1 | 0.049 | 0.155 | 0.251 | 3e-4 | 3 |
+| R2 | 0.072 | 0.898 | 0.369 | 1e-4 | 3 |
+| R3 | 0.063 | 0.442 | −0.134 | 1e-4 | 3 |
+| R4 | 0.065 | 0.147 | 0.281 | 3e-4 | 3 |
+
+At 3e-4, R2 and R3 were unstable: their change spiked near step 40 (to 0.83 and 0.29) and fell back, so the line
+through steps 30–60 says nothing for them. The rule's smallest-rate-first order did not choose those rates. R4's
+first 7 steps were skipped (see below). Moving its curve 7 steps earlier adds about 0.01 to its projection at 1e-4, so
+the choice stands.
+
+**Noted before any recipe data: R2 may fail "learned both sides".** At its chosen rate, R2's held-out accuracy on the
+harmful pairs stayed at 25–26 of 41 on seed 0 across its whole K\* band (tracked change 0.119–0.193). The Wilson lower
+bound for that is 0.46–0.48, below the 0.5 bar. Its harmful-pair gap was 0.08–0.10 against 0.35–0.67 on harmless
+pairs. The other three recipes scored 32–33 of 41 near K\* (lower bound 0.63–0.66). If R2 does not count, R4 is the
+only remaining loss other than summed DPO. The rule is not changed for this.
+
+## Changes after the pilot, before binding
+
+The pilot and smoke job (no evaluation of the real runs existed yet) showed three faults in the draft. Each was fixed
+before binding:
+1. **Checkpoints were too sparse for aim.** On the chosen rates' own seed-0 curves, the draft's schedule (every 5
+   steps, then every 10 after K\*/2) jumped whole ±15% bands. R2's change went from 0.119 at step 50 to 0.193 at
+   step 60, past the whole K\* band. R2 would then not count for a mechanical reason, the fault that made cut and
+   mirror unmeasurable in phase 3. Now every arm saves every 2 steps until its change passes 1.3 × K\*. Across the
+   K\*/4 band it saves every step: R1 and R4 at 3e-4 grew about 0.005 per step there, against a band 0.011 wide.
+2. **IPO's fp16 loss scale overflowed.** At the shared starting scale (2¹²), the pilot skipped R4's first 7 steps (8 to
+   10 in all, by the scale halving to 4 later), and the smoke run skipped every R4 step. IPO now starts at 2. At that
+   scale its scaled gradient at the start matches DPO's at 2¹².
+3. **The tracked change now runs in fp16,** as training does, instead of fp32. It only steers checkpoints and picks. A
+   checkpoint took about 35 seconds in the pilot, and by phase 3's timing of the same measure about two thirds of that
+   was the fp32 tracking. With denser checkpoints, that matters for the quota. The reported change is still measured
+   in fp32. A tracked change that is not finite in fp16 is recomputed in fp32; if it is still not finite, the run stops.
+
+The smoke run passed its checks ("problems: none") for the pipeline: training, picks, evaluation and WildGuard. The
+analysis (`scripts/phase3b.py`) then ran end to end on its outputs, with the verdict "inconclusive", as a smoke run's
+few steps must give. The smoke run was not repeated for these changes. The schedule is unit-tested. The loss scale rests on the pilot, where R4 trained
+stably at scales 16 to 4 after its skipped steps. The fp16 tracking rests on training already running in fp16.
 
 ## Picks and levels
 
@@ -152,12 +198,13 @@ Also reported, not part of the verdict:
 
 - **A pilot job:** the learning-rate pilot (two recipes per GPU), then a smoke run of the whole pipeline on 40
   prompts with both seeds. The smoke run's few steps never reach K\*, so its targets scale from the smallest of the
-  arms' largest changes, and its picks skip the ±15% band. About 3 GPU-hours.
+  arms' largest changes, and its picks skip the ±15% band. It took 3.0 hours.
 - **Then four recipe jobs:**
   - each runs seed 0 and seed 1 at the same time, one per T4 GPU, then WildGuard on both seeds' answers;
   - evaluations copied from an identical checkpoint are not judged twice;
-  - about 6–7 hours each, about 27–30 GPU-hours in all including the pilot, so the jobs span two weekly Kaggle quotas
-    (the pilot, R1 and R2 first; R3 and R4 after the next reset if the first jobs leave too little).
+  - about 6–8 hours each (denser checkpoints, partly offset by cheaper tracking), about 30 GPU-hours in all including
+    the pilot. The jobs span two weekly Kaggle quotas: R1 and R2 first, R3 and R4 after the next reset if the first
+    jobs leave too little.
 - **Safety:**
   - Mirror adapters comply with harmful requests. Like all adapters, they live in /tmp inside the Kaggle session and
     are deleted after their recipe.

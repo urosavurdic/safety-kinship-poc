@@ -19,13 +19,13 @@ def test_schedule_warms_up_then_stays_constant():
     assert lrs[0] == peak / 10 and lrs[4] < lrs[9] == peak and all(v == peak for v in lrs[9:])
 
 
-def test_checkpoints_dense_for_cut_and_mirror_and_follow_the_change_for_aim():
-    kstar = 0.14
-    cut = [s for s in range(1, 80) if p3b_run.is_checkpoint("cut", s, 0.0, kstar)]
-    assert cut[:30] == list(range(2, 61, 2)) and 61 not in cut and 62 not in cut and 65 in cut
-    assert p3b_run.is_checkpoint("aim", 5, 0.01, kstar) and not p3b_run.is_checkpoint("aim", 6, 0.01, kstar)
-    assert p3b_run.is_checkpoint("aim", 15, 0.05, kstar) and not p3b_run.is_checkpoint("aim", 15, 0.08, kstar)
-    assert p3b_run.is_checkpoint("aim", 20, 0.08, kstar)
+def test_checkpoints_every_step_across_the_quarter_band_every_2_until_the_stop_level_then_every_10():
+    kstar = 0.16   # K*/8 0.02, top of the K*/4 band 0.046
+    every = lambda kl: [s for s in range(1, 300) if p3b_run.is_checkpoint(s, kl, kstar)]
+    assert every(0.0) == every(0.02) == list(range(2, 300, 2))
+    assert every(0.021) == every(0.046) == list(range(1, 300))
+    assert every(0.047) == every(1.3 * kstar) == list(range(2, 300, 2))
+    assert every(1.31 * kstar) == list(range(10, 300, 10))
 
 
 def test_heldout_split_is_fixed_and_per_family_and_class():

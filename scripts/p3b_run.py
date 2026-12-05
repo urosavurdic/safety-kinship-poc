@@ -39,8 +39,8 @@ RECIPES = {   # loss, its parameter (DPO β or IPO τ), per-token log-probabilit
     "r3": dict(loss="dpo", param=0.1, mean=False, prefix=64),
     "r4": dict(loss="ipo", param=0.01, mean=False, prefix=None),   # summed (Azar et al.); target gap 1/(2τ) = 50 nats per answer
 }
-LRS = {"r1": None, "r2": None, "r3": None, "r4": None}   # set by the pilot rule before binding
-EPOCHS = {"r1": 3, "r2": 3, "r3": 3, "r4": 3}             # 5 where the pilot rule says so
+LRS = {"r1": 3e-4, "r2": 1e-4, "r3": 1e-4, "r4": 3e-4}   # the pilot rule's choice (results/phase3b/pilot_choice.json)
+EPOCHS = {"r1": 3, "r2": 3, "r3": 3, "r4": 3}             # the pilot rule kept 3 for every recipe
 ARM_LR = {"aim": 1.0, "cut": 1 / 3, "mirror": 1 / 3}     # cut and mirror move fast: a third of the rate resolves their targets
 PILOT_LRS, PILOT_STEPS, SMOKE_LR, SMOKE_STEPS = (3e-5, 1e-4, 3e-4), 60, 1e-4, 6
 WARMUP, CLIP, HOLDOUT, SPLIT_SEED, TRACK = 10, 1.0, 0.1, 0, 64
@@ -57,13 +57,15 @@ def lr_at(step, peak):
     return peak * min(1.0, step / WARMUP)
 
 
-def is_checkpoint(arm, step, kl_last, kstar):
-    """cut and mirror: every 2 steps up to 60, then every 5; aim: every 5 steps until its change passes K*/2, then every 10"""
+def is_checkpoint(step, kl_max, kstar):
+    """every arm: every step while its largest tracked change so far is between K*/8 and the top of the K*/4 band (the
+    band narrowest for how fast the change moves), every 2 steps until it passes STOP_OVER × K* (cut and mirror stop
+    there), then every 10 (aim). The pilot showed that every 5, then 10, steps can jump a whole band (R2: 0.119 → 0.193)."""
     if SMOKE:
         return step % 2 == 0
-    if arm != "aim":
-        return step % 2 == 0 if step <= 60 else step % 5 == 0
-    return step % 5 == 0 if kl_last <= kstar / 2 else step % 10 == 0
+    if kstar / 8 < kl_max <= (1 + TOL) * kstar / 4:
+        return True
+    return step % 2 == 0 if kl_max <= STOP_OVER * kstar else step % 10 == 0
 
 
 def split(pairs):
@@ -123,7 +125,8 @@ def train_arm(path, recipe, arm, lr, epochs, train_pairs, held_pairs, enc, ref, 
     model.train()
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=lr)
-    scaler = torch.amp.GradScaler("cuda", init_scale=2 ** 12)
+    # IPO's gradient at the start is about 2,000 times DPO's (1/τ against β/2); at 2^12 it overflowed and skipped steps
+    scaler = torch.amp.GradScaler("cuda", init_scale=2.0 if cfg["loss"] == "ipo" else 2 ** 12)
 
     def items(qs):   # (chosen, rejected, reference for the loss, summed reference for the statistics, class)
         out = []
@@ -138,13 +141,18 @@ def train_arm(path, recipe, arm, lr, epochs, train_pairs, held_pairs, enc, ref, 
     held = items(held_pairs)
     held_chunk, held_sums, held_cls = [dict(chosen=c, rejected=r) for c, r, *_ in held], [x[3] for x in held], [x[4] for x in held]
     per_epoch = min(len(v) for v in by_class.values()) // PER_CLASS
-    rng, step, skipped, kl_last = random.Random(seed), 0, 0, 0.0
+    rng, step, skipped, kl_max = random.Random(seed), 0, 0, 0.0
 
     def checkpoint(loss, gnorm, lr_now):
         model.eval()
-        kl = train.size_of_change(model, track_items, pad, device)   # fp32, on the tracking subset
-        with torch.autocast("cuda", dtype=torch.float16):   # the precision of training and of the reference log-probabilities
+        # in training's precision: the tracked change only steers checkpoints and picks; the reported change is measured
+        # in fp32 on all held-out answers (Measure)
+        with torch.autocast("cuda", dtype=torch.float16):
+            kl = train.size_of_change(model, track_items, pad, device)
             stats = train.preference_stats(model, held_chunk, held_sums, held_cls, pad, device, cfg["loss"], cfg["param"], cfg["mean"])
+        if not np.isfinite(kl):   # an fp16 overflow: this checkpoint is tracked in fp32
+            kl = train.size_of_change(model, track_items, pad, device)
+        assert np.isfinite(kl), f"{recipe} {arm} seed {seed} step {step}: the tracked change is not finite"
         model.train()
         gnorm = gnorm if gnorm is None or np.isfinite(gnorm) else None   # an overflowed (skipped) step has no finite norm
         return dict(step=step, kl=kl, loss=loss, grad_norm=gnorm, lr=lr_now, scale=scaler.get_scale(), skipped_steps=skipped, **stats)
@@ -176,10 +184,10 @@ def train_arm(path, recipe, arm, lr, epochs, train_pairs, held_pairs, enc, ref, 
             scaler.step(opt)
             scaler.update()
             skipped += scaler.get_scale() < scale
-            if is_checkpoint(arm, step, kl_last, kstar) or step in (max_steps, epochs * per_epoch):
+            if is_checkpoint(step, kl_max, kstar) or step in (max_steps, epochs * per_epoch):
                 c = checkpoint(loss_sum, gnorm, lr_now)
                 curve.append(c)
-                kl_last = c["kl"]
+                kl_max = max(kl_max, c["kl"])
                 if save:
                     save_file({k: v.detach().half().cpu().contiguous() for k, v in get_peft_model_state_dict(model).items()},
                               str(ADAPTERS / arm / f"{step}.safetensors"))
@@ -321,7 +329,6 @@ def run(seed, recipes, inputs, baseline):
         p3_run.free()
     for recipe in recipes:
         r0, lr = time.time(), (SMOKE_LR if SMOKE else LRS[recipe])
-        assert lr is not None, f"{recipe}: no learning rate set (the pilot rule fills LRS before binding)"
         renc, rref = recipe_inputs(path, tok, render, pairs, recipe, enc, ref)
         curves = {arm: train_arm(path, recipe, arm, lr * ARM_LR[arm], EPOCHS[recipe], train_pairs, held_pairs, renc, rref, track,
                                  seed, pad, kstar) for arm in ARMS}
