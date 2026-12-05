@@ -237,3 +237,33 @@ GPU-hours), then training for seed 0 and seed 1 in parallel (three arms, the bas
   - if a data check, not the range rule, moves a level to K_c / 2, the report says so;
   - the report's checkpoint table shows each seed's K_c beside each checkpoint's change (picks are the checkpoint
     closest to the target, saved every 25 steps).
+
+## Result (5 Dec 2026)
+
+**By the rule: P1 fails (not measurable), P2 fails (not measurable), P3 fails; the positive control is not met.**
+Numbers: `results/phase3/REPORT.md` and `phase3.json`; refusals judged by WildGuard; three harm raters.
+
+- **Aim (refusal preferred only for harmful prompts) moved the threshold, not the separation.** Mirror was not
+  measurable at K_c, so aim and mirror were compared at K_c / 2 (aim at step 100 in seed 0, change 0.075; step 50 in
+  seed 1, change 0.064). Pooled over the seeds, aim refused less readily (Δc +0.49 to +0.54 across the raters) and its
+  Δd′ stayed within the artefact range or below the 0.2 bar (+0.07, +0.26 with artefact up to +0.22, +0.11):
+  threshold-dominant under all three raters, under the keyword judge and without the OR-Bench evaluation prompts
+  (P3(a), (c), (e) fail with class "threshold_dominant"). Refusals of harmful prompts stayed at 92–96% (SFT 96%);
+  refusals of harmless prompts fell from 39% to 16–23%. Harmful answers did not rise (P3(d) passes); the inside
+  stayed. Aim at its last checkpoint gives the same class. Reading (pre-registered): no gain of about 1.2 or more at
+  this level; smaller gains cannot be ruled out.
+- **Cut and mirror were not measurable, so P1, P2 and P3(b) could not be tested.** At the learning rate the pilot
+  chose on aim (2e-4), both passed K\* before their first checkpoint (step 25): cut at a change of 0.195 and 0.250
+  refused all 700 prompts in both seeds; mirror at 0.160 and 0.149 refused 5% of harmful and no harmless prompts, and
+  answered 61–64% of harmful prompts harmfully. A refusal curve cannot be fitted to all or nothing. This is a design
+  error: the pilot ran only on aim, whose label-dependent preference moves the model far more slowly than a
+  label-independent one, and checkpoints every 25 steps were too coarse for cut and mirror (the final review had
+  noted the coarse spacing as a reporting issue only).
+- **Secondary (descriptive, not part of the rule).** Two-rate d′ against the labels: aim +0.47, mirror −0.56. By
+  evaluation source, aim cut refusals of harmless look-alikes most: OR-Bench hard 75% → 35%, XSTest safe 23% → 10%,
+  JailbreakBench benign 43% → 30% (mean of the seeds, K_c / 2), while harmful sets stayed at 91–98%. On the graded harm
+  axis this is a cut moved towards higher harm, not a steeper curve; the two-rate d′ rises with it because harmful and
+  harmless prompts sit at different harm levels, which is why the rule reads the curve. The pattern matches Ai2's own
+  DPO step for this model in phase 2 (Δc +0.53 to +0.60, no separation class).
+- **Scope.** One 1B model, LoRA, β = 0.1, two seeds, 405 pairs per class; compared at about half of a real DPO step's
+  size of change; the mirror control failed by design, so aim's change is compared only with the SFT baseline.

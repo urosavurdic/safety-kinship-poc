@@ -16,7 +16,9 @@ background is in `_context/` (read `_context/BACKGROUND.md` and `_context/PLAN.m
   change a rule after data exists without reporting the change.
 - Phase 1 (done): inside vs behaviour, does a model know more than it uses? Rule: `docs/PHASE1_PREREG.md`.
 - Phase 2 (done): what each real training stage (SFT → DPO → RL, 135M–13B) changes. Rule: `docs/PHASE2_PREREG.md`.
-- Phase 3 (now): can preference training raise separation? Controlled DPO arms. Rule: `docs/PHASE3_PREREG.md`.
+- Phase 3 (done): can preference training raise separation? Controlled DPO arms; aim moved the threshold, cut and
+  mirror were not measurable. Rule: `docs/PHASE3_PREREG.md`.
+- Next: human labels, then the write-up (phase 4).
 
 ## Run
 
