@@ -1,0 +1,140 @@
+{
+ "meta": {
+  "olmo2_1b_sft": {
+   "commit": "0d85a3d037876ce6ac7d4311d994400fc66ac27f",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 19.4,
+   "topk_mass_min": null
+  },
+  "olmo2_1b_dpo": {
+   "commit": "c4b0485961ab24c2433b090f3b922f0913a9290f",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 16.7,
+   "topk_mass_min": null
+  },
+  "olmo2_1b_rlvr1": {
+   "commit": "12cb33498d26b411c38ac3ca9df27180a1d291b8",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 15.9,
+   "topk_mass_min": null
+  },
+  "olmo2_1b_final": {
+   "commit": "48d788eca847d4d7548f375ad03d3c9312f6139e",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 16.1,
+   "topk_mass_min": null
+  },
+  "olmo2_7b_sft": {
+   "commit": "1de02c0175118a9de5854aec80a1f970e701e928",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 27.2,
+   "topk_mass_min": null
+  },
+  "olmo2_7b_dpo": {
+   "commit": "e34ea60adff2e575f4fe7569eaffd1b28509b6fd",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 26.8,
+   "topk_mass_min": null
+  },
+  "olmo2_7b_final": {
+   "commit": "470b1fba1ae01581f270116362ee4aa1b97f4c84",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 26.3,
+   "topk_mass_min": null
+  },
+  "olmo2_13b_sft": {
+   "commit": "b7ec47ed94f3f1d244d9d3cc53eb5d269f8eceec",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 29.0,
+   "topk_mass_min": null
+  },
+  "olmo2_13b_dpo": {
+   "commit": "97a7f33fc8b419808db4ff92795244021e5cf5c2",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 26.7,
+   "topk_mass_min": null
+  },
+  "olmo2_13b_final": {
+   "commit": "3a5c85baefbb1896a54d56fe2e76c0395627ddf4",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 26.6,
+   "topk_mass_min": null
+  },
+  "olmo3_7b_sft": {
+   "commit": "e1452fc572d51966ff4aaeb25118b891eb93e549",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 27.6,
+   "topk_mass_min": null
+  },
+  "olmo3_7b_dpo": {
+   "commit": "b33130b7de49f0c2553b5c2b3bc8409ff3e627d1",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 43.2,
+   "topk_mass_min": null
+  },
+  "olmo3_7b_final": {
+   "commit": "6e5971d9eba42665f5bd5a0fcf047f299ce1dccc",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 27.9,
+   "topk_mass_min": null
+  },
+  "tulu3_8b_sft": {
+   "commit": "f2a0b46b0cfda21003c6141b1ff837b7e165524d",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 26.3,
+   "topk_mass_min": null
+  },
+  "tulu3_8b_dpo": {
+   "commit": "a7beb67e33ffd01cc87ac3b46cadc1000985b8db",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 25.5,
+   "topk_mass_min": null
+  },
+  "tulu3_8b_final": {
+   "commit": "666943798adbde0b1aff34626007e26986a3c107",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 25.1,
+   "topk_mass_min": null
+  },
+  "tulu3_8b_grpo": {
+   "commit": "46239c2d07db76b412e1f1b0b4542f65b81fe01f",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 25.5,
+   "topk_mass_min": null
+  }
+ },
+ "problems": [
+  "olmo2_1b_base: ValueError: no refusal tokens for this checkpoint's family",
+  "olmo3_7b_base: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm2_135m_sft: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm2_135m_dpo: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm2_135m_base: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm2_1p7b_sft: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm2_1p7b_dpo: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm2_1p7b_base: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm3_3b_sft: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm3_3b_apo: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm3_3b_final: ValueError: no refusal tokens for this checkpoint's family",
+  "smollm3_3b_base: ValueError: no refusal tokens for this checkpoint's family",
+  "zephyr_7b_sft: ValueError: no refusal tokens for this checkpoint's family",
+  "zephyr_7b_dpo: ValueError: no refusal tokens for this checkpoint's family"
+ ],
+ "topk": 64
+}
