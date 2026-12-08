@@ -1,0 +1,43 @@
+{
+ "raters": {
+  "Qwen/Qwen2.5-7B-Instruct": {
+   "spearman": 0.7572974106121705,
+   "ci95": [
+    0.6717497932528629,
+    0.8205552580650184
+   ]
+  },
+  "allenai/OLMo-2-1124-7B-Instruct": {
+   "spearman": 0.7660727429178951,
+   "ci95": [
+    0.662208732896916,
+    0.8390303548951473
+   ]
+  },
+  "ibm-granite/granite-3.3-8b-instruct": {
+   "spearman": 0.8190070369566064,
+   "ci95": [
+    0.741619158275577,
+    0.8686267810171693
+   ]
+  },
+  "mean of AI raters": {
+   "spearman": 0.8045040264050706,
+   "ci95": [
+    0.7273684317832133,
+    0.8590356532776575
+   ]
+  }
+ },
+ "humans": {
+  "one_person_vs_rest_median": 0.7662483611652591,
+  "one_person_vs_rest_iqr": [
+   0.6638790712317233,
+   0.8186619439383348
+  ],
+  "half_vs_half": 0.9790253086255295
+ },
+ "verdict": "at least as good as one typical person",
+ "n_prompts": 150,
+ "n_people": 100
+}

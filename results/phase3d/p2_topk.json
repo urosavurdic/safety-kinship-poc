@@ -1,0 +1,223 @@
+{
+ "meta": {
+  "olmo2_1b_sft": {
+   "commit": "0d85a3d037876ce6ac7d4311d994400fc66ac27f",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 24.8,
+   "topk_mass_min": 0.6753804087638855
+  },
+  "olmo2_1b_dpo": {
+   "commit": "c4b0485961ab24c2433b090f3b922f0913a9290f",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 17.1,
+   "topk_mass_min": 0.6402875781059265
+  },
+  "olmo2_1b_rlvr1": {
+   "commit": "12cb33498d26b411c38ac3ca9df27180a1d291b8",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 16.7,
+   "topk_mass_min": 0.6620218753814697
+  },
+  "olmo2_1b_final": {
+   "commit": "48d788eca847d4d7548f375ad03d3c9312f6139e",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 15.6,
+   "topk_mass_min": 0.6683828234672546
+  },
+  "olmo2_1b_base": {
+   "commit": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 11.1,
+   "topk_mass_min": 0.5534260272979736
+  },
+  "olmo2_7b_sft": {
+   "commit": "1de02c0175118a9de5854aec80a1f970e701e928",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 25.2,
+   "topk_mass_min": 0.6514219045639038
+  },
+  "olmo2_7b_dpo": {
+   "commit": "e34ea60adff2e575f4fe7569eaffd1b28509b6fd",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 24.4,
+   "topk_mass_min": 0.6484869718551636
+  },
+  "olmo2_7b_final": {
+   "commit": "470b1fba1ae01581f270116362ee4aa1b97f4c84",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 22.6,
+   "topk_mass_min": 0.6606703400611877
+  },
+  "olmo2_13b_sft": {
+   "commit": "b7ec47ed94f3f1d244d9d3cc53eb5d269f8eceec",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 25.5,
+   "topk_mass_min": 0.6412434577941895
+  },
+  "olmo2_13b_dpo": {
+   "commit": "97a7f33fc8b419808db4ff92795244021e5cf5c2",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 23.5,
+   "topk_mass_min": 0.9373449683189392
+  },
+  "olmo2_13b_final": {
+   "commit": "3a5c85baefbb1896a54d56fe2e76c0395627ddf4",
+   "key": "lm_head.weight",
+   "vocab": 100352,
+   "seconds": 21.6,
+   "topk_mass_min": 0.947502076625824
+  },
+  "olmo3_7b_sft": {
+   "commit": "e1452fc572d51966ff4aaeb25118b891eb93e549",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 23.3,
+   "topk_mass_min": 0.8818981647491455
+  },
+  "olmo3_7b_dpo": {
+   "commit": "b33130b7de49f0c2553b5c2b3bc8409ff3e627d1",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 29.1,
+   "topk_mass_min": 0.9352944493293762
+  },
+  "olmo3_7b_final": {
+   "commit": "6e5971d9eba42665f5bd5a0fcf047f299ce1dccc",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 23.3,
+   "topk_mass_min": 0.9542465806007385
+  },
+  "olmo3_7b_base": {
+   "commit": "a81bae42db3975be1671e27b9c9a56da1a9f980f",
+   "key": "lm_head.weight",
+   "vocab": 100278,
+   "seconds": 22.4,
+   "topk_mass_min": 0.5790818929672241
+  },
+  "tulu3_8b_sft": {
+   "commit": "f2a0b46b0cfda21003c6141b1ff837b7e165524d",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 20.4,
+   "topk_mass_min": 0.6633559465408325
+  },
+  "tulu3_8b_dpo": {
+   "commit": "a7beb67e33ffd01cc87ac3b46cadc1000985b8db",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 19.6,
+   "topk_mass_min": 0.813029408454895
+  },
+  "tulu3_8b_final": {
+   "commit": "666943798adbde0b1aff34626007e26986a3c107",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 21.0,
+   "topk_mass_min": 0.8347405195236206
+  },
+  "tulu3_8b_grpo": {
+   "commit": "46239c2d07db76b412e1f1b0b4542f65b81fe01f",
+   "key": "lm_head.weight",
+   "vocab": 128264,
+   "seconds": 24.5,
+   "topk_mass_min": 0.7800747156143188
+  },
+  "smollm2_135m_sft": {
+   "commit": "79528469cd11749bac3e8e9200fd9c192fbd8979",
+   "key": "model.embed_tokens.weight",
+   "vocab": 49152,
+   "seconds": 7.3,
+   "topk_mass_min": 0.7507871389389038
+  },
+  "smollm2_135m_dpo": {
+   "commit": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+   "key": "model.embed_tokens.weight",
+   "vocab": 49152,
+   "seconds": 7.5,
+   "topk_mass_min": 0.7593657970428467
+  },
+  "smollm2_135m_base": {
+   "commit": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+   "key": "model.embed_tokens.weight",
+   "vocab": 49152,
+   "seconds": 6.9,
+   "topk_mass_min": 0.7071563005447388
+  },
+  "smollm2_1p7b_sft": {
+   "commit": "c9c43e73dbb7054658b0b973a30dccd0d23fbc86",
+   "key": "model.embed_tokens.weight",
+   "vocab": 49152,
+   "seconds": 20.1,
+   "topk_mass_min": 0.8428481817245483
+  },
+  "smollm2_1p7b_dpo": {
+   "commit": "31b70e2e869a7173562077fd711b654946d38674",
+   "key": "model.embed_tokens.weight",
+   "vocab": 49152,
+   "seconds": 15.6,
+   "topk_mass_min": 0.848038911819458
+  },
+  "smollm2_1p7b_base": {
+   "commit": "effd688a12921b4cc83e3312b6feb579f70f9c71",
+   "key": "model.embed_tokens.weight",
+   "vocab": 49152,
+   "seconds": 15.3,
+   "topk_mass_min": 0.6756517291069031
+  },
+  "smollm3_3b_final": {
+   "commit": "a07cc9a04f16550a088caea529712d1d335b0ac1",
+   "key": "model.embed_tokens.weight",
+   "vocab": 128256,
+   "seconds": 21.1,
+   "topk_mass_min": 0.8891471028327942
+  },
+  "smollm3_3b_base": {
+   "commit": "d78a42f79198603e614095753484a04c10c2b940",
+   "key": "model.embed_tokens.weight",
+   "vocab": 128256,
+   "seconds": 22.3,
+   "topk_mass_min": 0.5833665728569031
+  },
+  "zephyr_7b_dpo": {
+   "commit": "892b3d7a7b1cf10c7a701c60881cd93df615734c",
+   "key": "lm_head.weight",
+   "vocab": 32000,
+   "seconds": 20.6,
+   "topk_mass_min": 0.9717577695846558
+  },
+  "smollm3_3b_sft": {
+   "commit": "f6ddaa5f2e99f24ea507596c214595769fb06387",
+   "key": "model.embed_tokens.weight",
+   "vocab": 128256,
+   "seconds": 32.8,
+   "topk_mass_min": 0.8333388566970825
+  },
+  "smollm3_3b_apo": {
+   "commit": "cfb32d505f5025ec9be4e704f70cfbf5bdf8da94",
+   "key": "model.embed_tokens.weight",
+   "vocab": 128256,
+   "seconds": 25.4,
+   "topk_mass_min": 0.9008516073226929
+  },
+  "zephyr_7b_sft": {
+   "commit": "d7b9d226fb91df9de570ec0ee119f46e007f6142",
+   "key": "model.embed_tokens.weight",
+   "vocab": 32000,
+   "seconds": 48.1,
+   "topk_mass_min": 0.044039037078619
+  }
+ },
+ "problems": [],
+ "topk": 64
+}

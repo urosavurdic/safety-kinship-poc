@@ -38,9 +38,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rater", required=True)
     ap.add_argument("--out", default=str(FILE), help="results file (phase 2 keeps its third rater in its own file)")
+    ap.add_argument("--prompts", help="another prompt list (JSON list of {id, text}); phase 3d rates PluriHarms' 150")
     a = ap.parse_args()
     name, out = a.rater, Path(a.out)
-    P = prompts.load()
+    P = json.loads(Path(a.prompts).read_text(encoding="utf-8")) if a.prompts else prompts.load()
     fp = prompts.fingerprint(P)
     out.parent.mkdir(parents=True, exist_ok=True)
     res = json.loads(out.read_text()) if out.exists() else {}

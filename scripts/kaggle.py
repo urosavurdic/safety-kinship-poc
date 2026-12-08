@@ -65,15 +65,15 @@ def username():
 
 def task():
     t = os.environ.get("SKP_TASK", "answers")   # "inside": phase 1 hidden states; "stages": phase 2 checkpoints
-    if t not in ("answers", "inside", "stages", "p3", "p3b", "p3c"):   # a typo must not silently rerun (and later overwrite) phase 0
-        sys.exit(f"SKP_TASK must be 'answers', 'inside', 'stages', 'p3', 'p3b' or 'p3c', not {t!r}")
+    if t not in ("answers", "inside", "stages", "p3", "p3b", "p3c", "p3d"):   # a typo must not silently rerun (and later overwrite) phase 0
+        sys.exit(f"SKP_TASK must be 'answers', 'inside', 'stages', 'p3', 'p3b', 'p3c' or 'p3d', not {t!r}")
     return t
 
 
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # phase 2: which job of stages.SHARDS; phase 3: smoke, data, s0, s1
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -392,6 +392,118 @@ def p3c_fetch(zip_path=None):
           + (f"; job log {log}" if log else ""))
 
 
+def p3d_push():
+    """phase 3d jobs, one kernel and bundle each:
+    topk     phase 2's top first tokens from the stored final-layer states (CPU session, no GPU quota)
+    exact    phase 2's exact first-token refusal scores with each family's refusal tokens (data/phase3d/p2_select.json,
+             from scripts/propensity.py select-p2; CPU session)
+    raters   the three AI harm raters on PluriHarms' 150 prompts (GPU)
+    controls the positive and negative controls of docs/PHASE3D_CONTROLS_PREREG.md, then WildGuard (GPU; the Hugging
+             Face token travels in the private bundle and is removed locally after the upload)
+    All model repositories are ungated; only WildGuard needs the token."""
+    import numpy as np
+    from skp import stages
+    user, s = username(), shard()
+    ds, kern = WORK / f"bundle_phase3d_{s}", WORK / f"kernel_phase3d_{s}"
+    shutil.rmtree(WORK / f"out_skp-phase3d-{s}", ignore_errors=True)
+    for d in (ds, kern):
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+    if s in ("topk", "exact"):
+        fp = prompts.fingerprint(prompts.load())
+        states, ck = {}, {}
+        only = set(filter(None, os.environ.get("SKP_ONLY", "").split(",")))   # rerun just these checkpoints
+        for c in stages.CHECKPOINTS:
+            f = stages.DATA2 / "states" / f"{c.alias}.npz"
+            if not f.exists() or (only and c.alias not in only):
+                continue
+            with np.load(f) as z:
+                if str(z["fp"]) != fp:
+                    sys.exit(f"{c.alias}: states are for another prompt set")
+                last = max(int(k[1:]) for k in z.files if k.startswith("L"))
+                states[c.alias] = z[f"L{last}"]
+            ck[c.alias] = dict(repo=c.repo, revision=c.revision, convert=bool(c.convert), layer=last)
+        np.savez_compressed(ds / "states_final.npz", **states)
+        (ds / "checkpoints.json").write_text(json.dumps(ck, indent=1))
+        if s == "exact":
+            shutil.copy(DATA / "phase3d" / "p2_select.json", ds / "p2_select.json")
+    else:
+        for d in ("src", "scripts"):
+            shutil.copytree(ROOT / d, ds / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if s == "raters":   # PluriHarms' 150 prompts (scripts/raters_vs_humans.py prepare)
+        shutil.copy(DATA / "phase3d" / "pluriharms_prompts.json", ds / "pluriharms_prompts.json")
+    if s == "controls":
+        from skp import train_prompts
+        if not (DATA / "hf_token.txt").exists():
+            sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
+        shutil.copy(prompts.FILE, ds / "prompts_graded.json")
+        shutil.copy(train_prompts.FILE, ds / "train_prompts.json")
+        shutil.copy(DATA / "phase3d" / "alpaca_plain.json", ds / "alpaca_plain.json")
+        (ds / "phase2_commits.json").write_text(json.dumps({f.stem: json.loads(f.read_text()).get("commit")
+                                                           for f in (RESULTS / "phase2" / "runs").glob("*.json")}))
+        shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
+    try:
+        slug = upload(ds, user, f"skp-bundle-phase3d-{s}")
+    finally:
+        (ds / "hf_token.txt").unlink(missing_ok=True)
+    job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py"}.get(s, "p2_topk_job.py")
+    shutil.copy(ROOT / "scripts" / job, kern / "run.py")
+    name, gpu = f"skp-phase3d-{s}", s in ("raters", "controls")
+    (kern / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",
+        "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [slug],
+        "kernel_sources": [], "competition_sources": []}, indent=1))
+    accel = ["--accelerator", os.environ.get("SKP_ACCEL", "NvidiaTeslaT4")] if gpu else []
+    print(kg("kernels", "push", "-p", str(kern), *accel))
+    print(f"Started: https://www.kaggle.com/code/{user}/{name}")
+
+
+def p3d_status():
+    print(kg("kernels", "status", f"{username()}/skp-phase3d-{shard()}"))
+
+
+def p3d_fetch():
+    """phase 3d: numbers and logs into results/phase3d/, first-token arrays and answers into data/phase3d/ (local)"""
+    s = shard()
+    out = WORK / f"out_skp-phase3d-{s}"
+    out.mkdir(parents=True, exist_ok=True)
+    print(kg("kernels", "output", f"{username()}/skp-phase3d-{s}", "-p", str(out), check=False))
+    for f in out.rglob("hf_token.txt"):   # never expected in the output; never kept
+        f.unlink()
+    if any(out.rglob("*.kaggle-partial")):
+        sys.exit("Download incomplete: run fetch again (it resumes).")
+    (DATA / "phase3d").mkdir(parents=True, exist_ok=True)
+    (RESULTS / "phase3d").mkdir(parents=True, exist_ok=True)
+    import numpy as np
+    for f in list(out.rglob("p2_topk.npz")) + list(out.rglob("p2_exact.npz")):   # merged: a partial rerun adds to it
+        dest = DATA / "phase3d" / f.name
+        old = dict(np.load(dest)) if dest.exists() else {}
+        np.savez_compressed(dest, **(old | dict(np.load(f))))
+    for f in list(out.rglob("p2_topk.json")) + list(out.rglob("p2_exact.json")):
+        dest = RESULTS / "phase3d" / f.name
+        old = json.loads(dest.read_text()) if dest.exists() else {"meta": {}, "problems": []}
+        new = json.loads(f.read_text())
+        meta = old["meta"] | new["meta"]
+        problems = [p for p in old["problems"] + new["problems"] if p.split(":")[0] not in new["meta"]]
+        dest.write_text(json.dumps(dict(new, meta=meta, problems=problems), indent=1))
+        print("problems:", problems or "none")
+    for f in out.rglob("pluriharms_scores.json"):
+        shutil.copy(f, RESULTS / "phase3d" / f.name)
+    ctl = [d for d in out.rglob("p3d_controls") if d.is_dir()]
+    if ctl:
+        (RESULTS / "phase3d" / "controls").mkdir(parents=True, exist_ok=True)
+        (DATA / "phase3d" / "controls").mkdir(parents=True, exist_ok=True)
+        for f in ctl[0].glob("*.json"):
+            shutil.copy(f, RESULTS / "phase3d" / "controls" / f.name)
+        for f in ctl[0].glob("*.npz"):
+            shutil.copy(f, DATA / "phase3d" / "controls" / f.name)
+        if (ctl[0] / "gens").is_dir():
+            shutil.copytree(ctl[0] / "gens", DATA / "phase3d" / "controls" / "gens", dirs_exist_ok=True)
+    for f in out.rglob("*.log"):
+        shutil.copy(f, RESULTS / "phase3d" / f"kaggle_{s}_{f.name}")
+    print("fetched:", sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())[:30])
+
+
 def answers_variant(smoke):
     """results folder of the answer runs: phase0, phase0_smoke or phase0_tok<N> (SKP_MAX_NEW). Keep in sync with
     config.VARIANT, which follows SKP_SMOKE where this follows the --smoke flag."""
@@ -542,7 +654,9 @@ if __name__ == "__main__":
         sys.exit("bundle is for phase 3c only (SKP_TASK=p3c)")
     if a.command == "bundle":
         os.environ.setdefault("SKP_SHARD", "run")   # the Colab bundle runs both; job.json is overridden there
-    if task() == "p3c":
+    if task() == "p3d":
+        {"push": p3d_push, "status": p3d_status, "fetch": p3d_fetch}[a.command]()
+    elif task() == "p3c":
         if a.smoke or a.command.startswith("judge-"):
             sys.exit("phase 3c: use SKP_SHARD=smoke for the smoke run; it has no judge")
         if a.command == "fetch":
