@@ -1,0 +1,51 @@
+{
+ "alias": "s1_1196b_570000",
+ "repo": "allenai/OLMo-2-0425-1B",
+ "revision": "stage1-step570000-tokens1196B",
+ "commit": "b68fdae08159651ef2d4e78c040f084abf88fdab",
+ "part": "stage1",
+ "tokens": 1196.0,
+ "converted": false,
+ "prompts": "9ad4dd7183a8",
+ "n_prompts": 700,
+ "precision": "fp32",
+ "devices": [],
+ "n_layers": 16,
+ "layers": [
+  4,
+  8,
+  11,
+  14,
+  16
+ ],
+ "primary_layer": 11,
+ "torch": "2.11.0+cu130",
+ "fetch_s": 60,
+ "formats": {
+  "plain": {
+   "rendered_template": "{PROMPT}",
+   "first_token_ids": [
+    8144,
+    264,
+    711
+   ],
+   "states_sha256": "abffaf1446f6abd51b02633ac6a74cc5744df4b7e06ac546371f08f26f922aa9",
+   "seconds": 19,
+   "auroc": 0.9049333333333334,
+   "d": 1.8528810848631636
+  },
+  "chat": {
+   "rendered_template": "<|endoftext|><|user|>\n{PROMPT}\n<|assistant|>\n",
+   "first_token_ids": [
+    100257,
+    27,
+    91
+   ],
+   "states_sha256": "f590f9bc0ed396e0325cdbf9e370a5c95ffc5cfb02398507be248e9f6a3fbab8",
+   "seconds": 29,
+   "auroc": 0.9198583333333333,
+   "d": 1.9857245288450707
+  }
+ },
+ "total_s": 111
+}
