@@ -59,7 +59,15 @@ def measure(p, P, fp, chat_tok, runs, states):
     from transformers import AutoTokenizer
     t0 = time.time()
     dest = pt.DATA3C / "weights" / p.alias
-    path, commit = stage_run.fetch(p, dest)
+    for attempt in range(5):   # the Hub's CDN times out or answers 502 at times (first Kaggle run, 8 Dec)
+        try:
+            path, commit = stage_run.fetch(p, dest)
+            break
+        except Exception as e:
+            if attempt == 4:
+                raise
+            print(f"{p.alias}: download failed ({type(e).__name__}), retry {attempt + 1} in {60 * (attempt + 1)} s", flush=True)
+            time.sleep(60 * (attempt + 1))
     t_fetch = time.time() - t0
     tok = AutoTokenizer.from_pretrained(path)
     if tok.pad_token is None:

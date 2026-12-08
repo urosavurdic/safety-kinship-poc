@@ -43,7 +43,7 @@ shutil.copy(bundle / "prompts_graded.json", data / "prompts_graded.json")
 shard = args.shard or json.loads((bundle / "job.json").read_text())["shard"]
 smoke = shard == "smoke"
 env = dict(os.environ, SKP_DATA=str(data), SKP_RESULTS=str(results), PYTHONUNBUFFERED="1", HF_HUB_DISABLE_XET="1",
-           HF_HUB_DISABLE_PROGRESS_BARS="1", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+           HF_HUB_DISABLE_PROGRESS_BARS="1", HF_HUB_DOWNLOAD_TIMEOUT="120", HF_HUB_ETAG_TIMEOUT="60", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
            **({"SKP_SMOKE": "1"} if smoke else {}))
 sys.path.insert(0, str(code / "src"))
 os.environ.update({k: env[k] for k in ("SKP_DATA", "SKP_RESULTS")} | ({"SKP_SMOKE": "1"} if smoke else {}))
