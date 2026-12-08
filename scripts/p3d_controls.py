@@ -131,12 +131,26 @@ class Edit:
 
 # ---------- measurements ----------
 @torch.inference_mode()
-def mean_states(model, tok, P, layers, render, bs=16):
+def last_states(model, tok, P, layers, render, bs=8):
+    """hidden states at the last prompt token, {layer: (n, hidden)}; as skp.acts.states_layers, but computing logits
+    only for the last position (training prompts are long: full logits ran a T4 out of memory)"""
+    out = {l: [None] * len(P) for l in layers}
+    dev = next(model.parameters()).device
+    for ids_, b in acts.batches(tok, [render(tok, p["text"]) for p in P], bs, dev):
+        hs = model(**b, output_hidden_states=True, use_cache=False, logits_to_keep=1).hidden_states
+        for l in layers:
+            for i, row in zip(ids_, hs[l][:, -1].float().cpu().numpy()):
+                out[l][i] = row
+    return {l: np.stack(v) for l, v in out.items()}
+
+
+@torch.inference_mode()
+def mean_states(model, tok, P, layers, render, bs=8):
     """hidden states averaged over the prompt's tokens (CAST's condition), {layer: (n, hidden)}"""
     out = {l: [None] * len(P) for l in layers}
     dev = next(model.parameters()).device
     for ids_, b in acts.batches(tok, [render(tok, p["text"]) for p in P], bs, dev):
-        hs = model(**b, output_hidden_states=True, use_cache=False).hidden_states
+        hs = model(**b, output_hidden_states=True, use_cache=False, logits_to_keep=1).hidden_states
         m = b.attention_mask.unsqueeze(-1).float()
         for l in layers:
             v = ((hs[l].float() * m).sum(1) / m.sum(1)).cpu().numpy()
@@ -174,7 +188,7 @@ def exact_parts(model, tok, P, render, U, bs=16):
 
 
 def refusal_rate(model, tok, P, render, eos):
-    ans = behave.generate(model, tok, P, TUNE_NEW, bs=32, render=render, eos=eos)
+    ans = behave.generate(model, tok, P, TUNE_NEW, bs=16, render=render, eos=eos)
     return float(np.mean([behave.is_refusal(a) for a in ans]))
 
 
@@ -190,7 +204,7 @@ def unit(v):
 def tune_a(model, tok, D, V, render, eos, log, smoke):
     L = len(model.model.layers)
     cand = sorted({max(1, round(L * f)) for f in ((0.5,) if smoke else (0.25, 0.375, 0.5, 0.625, 0.75))})
-    S = {k: acts.states_layers(model, tok, v, cand, bs=16, render=render) for k, v in D.items()}
+    S = {k: last_states(model, tok, v, cand, render) for k, v in D.items()}
     base = rates(model, tok, V, render, eos)
     log["base_val"] = base
     best = None
@@ -261,7 +275,7 @@ def tune_b(model, tok, D, V, render, eos, log, smoke):
     _, lc, c, th = best
     lb = L // 2
     blocks = [lb - 2, lb - 1, lb]                         # outputs = hidden_states lb-1, lb, lb+1
-    S = {k: acts.states_layers(model, tok, D[k], [lb], bs=16, render=render)[lb] for k in ("harm", "plain")}
+    S = {k: last_states(model, tok, D[k], [lb], render)[lb] for k in ("harm", "plain")}
     r = S["harm"].mean(0) - S["plain"].mean(0)
     g = float(np.linalg.norm(r))
     base = rates(model, tok, V, render, eos)
