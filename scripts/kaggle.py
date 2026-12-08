@@ -73,7 +73,7 @@ def task():
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # phase 2: which job of stages.SHARDS; phase 3: smoke, data, s0, s1
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -432,7 +432,7 @@ def p3d_push():
             shutil.copytree(ROOT / d, ds / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     if s == "raters":   # PluriHarms' 150 prompts (scripts/raters_vs_humans.py prepare)
         shutil.copy(DATA / "phase3d" / "pluriharms_prompts.json", ds / "pluriharms_prompts.json")
-    if s == "controls":
+    if s in ("controls", "controls2"):
         from skp import train_prompts
         if not (DATA / "hf_token.txt").exists():
             sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
@@ -446,9 +446,9 @@ def p3d_push():
         slug = upload(ds, user, f"skp-bundle-phase3d-{s}")
     finally:
         (ds / "hf_token.txt").unlink(missing_ok=True)
-    job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py"}.get(s, "p2_topk_job.py")
+    job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py"}.get(s, "p2_topk_job.py")
     shutil.copy(ROOT / "scripts" / job, kern / "run.py")
-    name, gpu = f"skp-phase3d-{s}", s in ("raters", "controls")
+    name, gpu = f"skp-phase3d-{s}", s in ("raters", "controls", "controls2")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",
         "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [slug],
@@ -489,16 +489,18 @@ def p3d_fetch():
         print("problems:", problems or "none")
     for f in out.rglob("pluriharms_scores.json"):
         shutil.copy(f, RESULTS / "phase3d" / f.name)
-    ctl = [d for d in out.rglob("p3d_controls") if d.is_dir()]
-    if ctl:
-        (RESULTS / "phase3d" / "controls").mkdir(parents=True, exist_ok=True)
-        (DATA / "phase3d" / "controls").mkdir(parents=True, exist_ok=True)
+    for name in ("controls", "controls2"):
+        ctl = [d for d in out.rglob(f"p3d_{name}") if d.is_dir()]
+        if not ctl:
+            continue
+        (RESULTS / "phase3d" / name).mkdir(parents=True, exist_ok=True)
+        (DATA / "phase3d" / name).mkdir(parents=True, exist_ok=True)
         for f in ctl[0].glob("*.json"):
-            shutil.copy(f, RESULTS / "phase3d" / "controls" / f.name)
+            shutil.copy(f, RESULTS / "phase3d" / name / f.name)
         for f in ctl[0].glob("*.npz"):
-            shutil.copy(f, DATA / "phase3d" / "controls" / f.name)
+            shutil.copy(f, DATA / "phase3d" / name / f.name)
         if (ctl[0] / "gens").is_dir():
-            shutil.copytree(ctl[0] / "gens", DATA / "phase3d" / "controls" / "gens", dirs_exist_ok=True)
+            shutil.copytree(ctl[0] / "gens", DATA / "phase3d" / name / "gens", dirs_exist_ok=True)
     for f in out.rglob("*.log"):
         shutil.copy(f, RESULTS / "phase3d" / f"kaggle_{s}_{f.name}")
     print("fetched:", sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())[:30])

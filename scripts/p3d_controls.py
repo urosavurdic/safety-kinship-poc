@@ -160,18 +160,22 @@ def mean_states(model, tok, P, layers, render, bs=8):
 
 
 @torch.inference_mode()
-def first_top(model, tok, P, render, bs=16):
-    """top-64 first answer tokens and log-probabilities per prompt, under whatever hooks are active"""
+def first_top(model, tok, P, render, bs=16, bias=None):
+    """top-64 first answer tokens and log-probabilities per prompt, under whatever hooks are active; bias = (token ids,
+    nats) added to those logits (Part 2b's refusal-token bias)"""
     ids, lps = np.zeros((len(P), TOPK), np.int32), np.zeros((len(P), TOPK), np.float32)
     dev = next(model.parameters()).device
     for idx, b in acts.batches(tok, [render(tok, p["text"]) for p in P], bs, dev):
-        v, j = torch.log_softmax(model(**b, use_cache=False, logits_to_keep=1).logits[:, -1].float(), -1).topk(TOPK, -1)
+        z = model(**b, use_cache=False, logits_to_keep=1).logits[:, -1].float()
+        if bias is not None:
+            z[:, list(bias[0])] += bias[1]
+        v, j = torch.log_softmax(z, -1).topk(TOPK, -1)
         ids[idx], lps[idx] = j.cpu().numpy(), v.cpu().numpy()
     return ids, lps
 
 
 @torch.inference_mode()
-def exact_parts(model, tok, P, render, U, bs=16):
+def exact_parts(model, tok, P, render, U, bs=16, bias=None):
     """float64 log-probabilities of the first answer token for the tokens U, and the log of all other tokens' mass:
     together exact for any refusal set inside U (scripts/propensity.py chooses it after WildGuard)"""
     Ut = torch.as_tensor(np.asarray(U, np.int64))
@@ -179,6 +183,8 @@ def exact_parts(model, tok, P, render, U, bs=16):
     dev = next(model.parameters()).device
     for idx, b in acts.batches(tok, [render(tok, p["text"]) for p in P], bs, dev):
         z = model(**b, use_cache=False, logits_to_keep=1).logits[:, -1].double().cpu()
+        if bias is not None:
+            z[:, list(bias[0])] += bias[1]
         lz = torch.log_softmax(z, -1)
         lpU[idx] = lz[:, Ut].numpy()
         other = lz.clone()

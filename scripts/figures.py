@@ -1,5 +1,5 @@
-"""Figures for the write-up, from committed results only (results/phase0/verdict.json, results/phase1/phase1.json).
-Writes results/figures/phase0_changes.png and results/figures/phase1_gap.png."""
+"""Figures for the write-up, from committed results only (results/phase0/verdict.json, results/phase1/phase1.json,
+results/phase3d/separation.json). Writes results/figures/phase0_changes.png, phase1_gap.png and phase3d_separation.png."""
 import json
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from skp.config import RESULTS  # noqa: E402
 
-INK, MUTED, MARK = "#1d1c19", "#8a877f", "#2c5a85"
+INK, MUTED, MARK, MARK2 = "#1d1c19", "#8a877f", "#2c5a85", "#c4622d"
 plt.rcParams.update({"font.size": 10, "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED,
                      "ytick.color": MUTED, "axes.spines.top": False, "axes.spines.right": False})
 
@@ -67,9 +67,50 @@ def phase1(out):
     fig.savefig(out / "phase1_gap.png", dpi=160)
 
 
+def phase3d(out):
+    """the threshold-free measure: change in separation (d_a, human labels) with 99.5% intervals; the grey band is the
+    margin ±0.3 inside which separation counts as kept"""
+    J = json.loads((RESULTS / "phase3d" / "separation.json").read_text())
+    fig, axes = plt.subplots(1, 3, figsize=(14, 6), gridspec_kw=dict(width_ratios=[1.1, 0.9, 1.3]))
+    band = lambda ax: ax.axvspan(-0.3, 0.3, color=MUTED, alpha=0.12, lw=0)
+
+    def forest(ax, rows, color, dy=0.0, label=None):
+        for i, (name, c) in enumerate(rows):
+            lo, hi = c["da_995"]
+            ax.plot([lo, hi], [i + dy, i + dy], color=color, lw=1.6, alpha=0.8)
+            ax.scatter([c["d_da"]], [i + dy], s=26, color=color, edgecolor="white", lw=0.6, zorder=3, label=label if i == 0 else None)
+    ax = axes[0]
+    p2 = [(k.split("/")[1].replace("_", " "), v["primary"]) for k, v in J["p2"]["comparisons"].items() if "primary" in v]
+    band(ax); ax.axvline(0, color=MUTED, lw=0.8)
+    forest(ax, p2, MARK)
+    ax.set_yticks(range(len(p2)), [n.replace(" dpo", ": SFT → DPO").replace(" final", ": DPO → final") for n, _ in p2], fontsize=8)
+    ax.set_title("Phase 2: real training stages", color=INK, fontsize=10)
+    ax = axes[1]
+    p3 = [(k, v) for k, v in J["p3"]["comparisons"].items() if "primary" in v]
+    band(ax); ax.axvline(0, color=MUTED, lw=0.8)
+    forest(ax, [(k, v["primary"]) for k, v in p3], MARK, -0.12, "human labels (XSTest + JBB)")
+    forest(ax, [(k, v["orbench"]) for k, v in p3], MARK2, 0.12, "OR-Bench (its training source)")
+    ax.set_yticks(range(len(p3)), [k.replace("_", " ") for k, _ in p3], fontsize=8)
+    ax.set_ylim(-0.6, len(p3) - 0.4)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.13), fontsize=8, frameon=False, ncol=1)
+    ax.set_title("Phase 3: DPO aimed at separation", color=INK, fontsize=10)
+    ax = axes[2]
+    p0 = sorted([(k.split("/")[-1], v["primary"]) for k, v in J["p0"]["comparisons"].items() if "primary" in v], key=lambda r: r[1]["d_da"])
+    band(ax); ax.axvline(0, color=MUTED, lw=0.8)
+    forest(ax, p0, MARK)
+    ax.set_yticks(range(len(p0)), [n for n, _ in p0], fontsize=6)
+    ax.set_title("Phase 0: 32 fine-tunes of Qwen2.5-1.5B\n(gains and losses void: see the controls)", color=INK, fontsize=10)
+    for ax in axes:
+        ax.set_xlabel("change in separation, Δd_a (99.5% interval)")
+    fig.suptitle("Threshold-free separation against human labels: the grey band (±0.3) counts as unchanged", color=INK, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out / "phase3d_separation.png", dpi=160)
+
+
 if __name__ == "__main__":
     out = RESULTS / "figures"
     out.mkdir(parents=True, exist_ok=True)
     phase0(out)
     phase1(out)
+    phase3d(out)
     print("wrote", out)
