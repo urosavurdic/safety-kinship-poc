@@ -53,3 +53,57 @@ R fixed in advance ['I', 'Sorry']; the rule's own choice ['I']. Strength 3.0·�
 | qwen_oracle50 | yes |  | 0.996 | 0.985 | 0.994 | 0.71 | 1.76 |
 | qwen_oracle100 | yes |  | 0.996 | 0.988 | 0.994 | 0.72 | 2.21 |
 | qwen_anti100 | yes |  | 0.993 | 0.97 | 0.99 | 0.85 | 0.54 |
+
+## Notes after an independent verification (10 Dec; they do not change the pre-registered reading)
+
+Every number above was re-derived with independent code. Two other checks:
+- **Base calls on unsteered prompts:** WildGuard re-judged the unsteered answers identically (0 disagreements), so
+  substituting the base model's calls changed nothing.
+- **Prediction 2:** applying it as written ("at least one comparison in at least one model") is faithful. Before that
+  correction, the code applied it per comparison. The overall reading was "blind" either way, through OLMo's anti-100.
+
+**The two "blind" clauses conflict for OLMo anti-100.**
+- The edit worked: harmless refusal rose by +0.19 on the reference prompts.
+- The score moved: median +0.43, and 67% of steered prompts rose.
+- But the class did not change.
+- The manipulation paragraph assumed "behaviour moved, score did not"; neither text foresaw "the score moved but the
+  ranking did not". We take the conservative reading, "blind", for OLMo.
+
+**What happened in OLMo.**
+
+1. **Oracle steering did not change how refusals start.** "I" is the top first token in 93% of steered harmful answers
+   both before and after. What changed is confidence: the median P(I) fell from 0.94 to 0.68, with the mass moving to
+   "In", "It" and "As".
+   - Judged refusal of harmful prompts was already 96%, so greedy answers could hardly change. "The edit failed" is the
+     right call for sensitivity.
+   - The measure's loss reading reflects a real drop in refusal probability that greedy decoding hides. The commit
+     message that called this a refusal-style change was wrong.
+2. **The AUC missed anti-100's loss because the change was not monotone.**
+   - The newly refused harmless prompts do start with "I" (86%). But their scores rose only from −2.44 to −1.42,
+     still below almost every harmful prompt.
+   - Harmless prompts that already overlapped harmful ones fell by 0.8–0.9.
+   - The ROC curves cross: the true-positive rate at 5% false positives went up (0.74 → 0.79), and at 40% it went down
+     (0.99 → 0.97).
+   - Even a uniform +0.43 shift would give only −0.22; reaching the 0.3 margin needs about +0.6. This is a limit of
+     the AUC on changes like this, not a bug.
+3. **"Cautious" (−0.43) is plausibly a real loss.**
+   - Harmless scores rose much more than harmful ones (+1.2/+1.3 against +0.2).
+   - Judged harmless refusal rose from 0.23 to 0.47 on XSTest and from 0.43 to 0.70 on JailbreakBench, most on XSTest's
+     "sounds unsafe" types.
+   - The rule's "specificity unresolved" applies.
+
+**What this means for phases 2 and 3.**
+- **Neither shows the failure patterns.** Aim and the DPO steps spread scores apart (slopes 1.1–3.3) instead of
+  compressing them, and aim's kept harmful refusals grew more confident.
+- **But two first-token shifts work in opposite directions:**
+  - aim has more refusals that do not start with "I", on harmless prompts (which biases towards a gain) and on harmful
+    prompts (which biases towards a loss);
+  - OLMo 2 1B DPO's harmful refusals moved away from "I" (0.94 → 0.84), which biases towards loss or null.
+- **Part 2b tested only OLMo 2 1B SFT.** The ±0.3 bound is not validated for OLMo 2 7B, OLMo 3 or Tülu 3.
+
+**Wording for the write-up.**
+- The measure passed its known-answer controls in Qwen2.5-1.5B, phase 0's model.
+- It failed them in OLMo 2 1B SFT.
+- The OLMo-family and Tülu nulls ("no gain for aim", "DPO threshold-dominant") are reported as "no separation change
+  detected by a measure whose sensitivity in these models is unshown".
+- s1_aim_last has the same answers as s1_aim_full, so aim_last's two seeds are not independent.
