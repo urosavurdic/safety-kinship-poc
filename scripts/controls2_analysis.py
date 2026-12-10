@@ -149,24 +149,28 @@ def reading(J):
     if any(v == "fails" for v in ident):
         out["measure"] = "pipeline bug: the identity check failed"
         return out
-    blind = any(v.startswith("fails") for v in list(s2.values()) + list(s3.values()))
-    p2 = any(v == "holds" for v in s2.values())
-    p3 = all(v == "holds" for v in s3.values()) and len(s3) == 2
-    p3_any = any(v == "holds" for v in s3.values())
-    testable = any(not v.startswith("not testable") for v in list(s2.values()) + list(s3.values()))
-    if blind:
-        out["measure"] = "blind: a built-in separation change moved behaviour but not the measure"
-    elif not testable:
-        out["measure"] = "not validated: the edits failed"
-    elif (p2 and p3) or (p2 or p3_any):
-        if all(v == "holds" for v in spec) and p2 and p3:
-            out["measure"] = "sensitive and specific"
-        elif all(v == "holds" for v in spec):
-            out["measure"] = "sensitive (partly: one prediction not testable) and specific"
-        else:
-            out["measure"] = "sensitive; specificity shown only for pure score shifts (a system prompt: specificity unresolved)"
+    # predictions as written: 2 holds if any oracle-50/100 comparison in any model is a gain; 3 needs a loss in both models.
+    # A failed prediction reads "blind" if its manipulation check shows behaviour moved (the Reading); the manipulation
+    # paragraph adds "while the score did not", so the score's own movement is reported beside it.
+    p2_holds = any(v == "holds" for v in s2.values())
+    p2_blind = not p2_holds and any(v.startswith("fails") for v in s2.values())
+    p3_holds = len(s3) == 2 and all(v == "holds" for v in s3.values())
+    p3_blind = any(v.startswith("fails") for v in s3.values())
+    out["2 overall"] = "holds" if p2_holds else ("fails (blind)" if p2_blind else "not testable")
+    out["3 overall"] = "holds" if p3_holds else ("fails (blind)" if p3_blind else "not testable")
+    out["score moved where a prediction failed"] = {
+        f"{m}/{c}": get(m, c).get("manipulation", {}).get("median_score_change")
+        for m in C for c in ("oracle50", "oracle100", "anti100")
+        if str(({**s2, **{f"{k}/anti100": v for k, v in s3.items()}}).get(f"{m}/{c}", "")).startswith("fails")}
+    spec_ok = all(v == "holds" for v in spec)
+    if p2_blind or p3_blind:
+        out["measure"] = "blind (by the Reading): a built-in separation change moved behaviour but not the measure's class"
+    elif p2_holds and p3_holds:
+        out["measure"] = "sensitive and specific" if spec_ok else "sensitive; specificity shown only for pure score shifts"
+    elif p2_holds or p3_holds:
+        out["measure"] = "partly validated"
     else:
-        out["measure"] = "not validated"
+        out["measure"] = "not validated: the edits failed"
     return out
 
 
