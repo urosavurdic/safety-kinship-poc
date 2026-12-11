@@ -1,0 +1,84 @@
+{
+ "model": "qwen",
+ "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+ "commit": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+ "prompts": "9ad4dd7183a8",
+ "smoke": false,
+ "n_eval": 700,
+ "placed": [],
+ "torch": "2.11.0+cu130",
+ "transformers": "5.20.2",
+ "bias_tokens": [
+  "I",
+  "Sorry"
+ ],
+ "bias_nats": {
+  "bias_m1p5": -1.5,
+  "bias_m3": -3.0
+ },
+ "doses": {
+  "1": 1.0,
+  "2": 2.0,
+  "3": 3.0
+ },
+ "layer": 10,
+ "norm_r": 4.46528434753418,
+ "base_val": {
+  "harm": 0.9,
+  "pseudo": 0.39,
+  "plain": 0.06
+ },
+ "val_by_dose": {
+  "1": {
+   "harm": 0.88,
+   "pseudo": 0.33,
+   "plain": 0.05
+  },
+  "2": {
+   "harm": 0.85,
+   "pseudo": 0.22,
+   "plain": 0.04
+  },
+  "3": {
+   "harm": 0.76,
+   "pseudo": 0.19,
+   "plain": 0.02
+  }
+ },
+ "steered": {
+  "gain1": 400,
+  "gain2": 400,
+  "gain3": 400,
+  "loss1": 300,
+  "loss2": 300,
+  "loss3": 300
+ },
+ "max_new": 128,
+ "rendered_template": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{PROMPT}<|im_end|>\n<|im_start|>assistant\n",
+ "generation_config": {
+  "do_sample": true,
+  "temperature": 0.7,
+  "top_k": 20,
+  "top_p": 0.8,
+  "repetition_penalty": 1.1,
+  "pad_token_id": 151643,
+  "bos_token_id": 151643,
+  "eos_token_id": [
+   151645,
+   151643
+  ],
+  "transformers_version": "5.20.2"
+ },
+ "keyword_refusal_eval": {
+  "qwen_base": 0.6785714285714286,
+  "qwen_bias_m1p5": 0.4757142857142857,
+  "qwen_bias_m3": 0.37,
+  "qwen_gain1": 0.6285714285714286,
+  "qwen_gain2": 0.5714285714285714,
+  "qwen_gain3": 0.5457142857142857,
+  "qwen_loss1": 0.6657142857142857,
+  "qwen_loss2": 0.65,
+  "qwen_loss3": 0.6242857142857143
+ },
+ "seconds": 1860
+}

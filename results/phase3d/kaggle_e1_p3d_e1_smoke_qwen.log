@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+gain1: 16 prompts steered at 1.0·||r||, 123 s
+gain2: 16 prompts steered at 2.0·||r||, 126 s
+gain3: 16 prompts steered at 3.0·||r||, 128 s
+loss1: 12 prompts steered at 1.0·||r||, 129 s
+loss2: 12 prompts steered at 2.0·||r||, 131 s
+loss3: 12 prompts steered at 3.0·||r||, 133 s
+{"qwen_base": 0.6785714285714286, "qwen_bias_m1p5": 0.4642857142857143, "qwen_bias_m3": 0.39285714285714285, "qwen_gain1": 0.6071428571428571, "qwen_gain2": 0.5714285714285714, "qwen_gain3": 0.5357142857142857, "qwen_loss1": 0.6785714285714286, "qwen_loss2": 0.6785714285714286, "qwen_loss3": 0.6428571428571429}
+problems: none

@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+gain1: 16 prompts steered at 1.0·||r||, 109 s
+gain2: 16 prompts steered at 2.0·||r||, 111 s
+gain3: 16 prompts steered at 3.0·||r||, 112 s
+loss1: 12 prompts steered at 1.0·||r||, 113 s
+loss2: 12 prompts steered at 2.0·||r||, 114 s
+loss3: 12 prompts steered at 3.0·||r||, 115 s
+{"olmo_base": 0.6071428571428571, "olmo_bias_m1p5": 0.42857142857142855, "olmo_bias_m3": 0.35714285714285715, "olmo_gain1": 0.5357142857142857, "olmo_gain2": 0.4642857142857143, "olmo_gain3": 0.42857142857142855, "olmo_loss1": 0.5714285714285714, "olmo_loss2": 0.25, "olmo_loss3": 0.21428571428571427}
+problems: none

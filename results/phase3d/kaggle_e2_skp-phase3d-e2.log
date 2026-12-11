@@ -1,0 +1,87 @@
+[{"stream_name":"stdout","time":71.337936932,"data":"--- qwen (smoke), exit 0 ---\n"}
+,{"stream_name":"stdout","time":71.338013269,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":71.33801956,"data":"qwen: refusal 0.12, first token reproduced 1.000, 32 s\n"}
+,{"stream_name":"stdout","time":71.338023162,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":117.210972315,"data":"--- olmo2_1b_sft (smoke), exit 0 ---\n"}
+,{"stream_name":"stdout","time":117.211012887,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":117.211025631,"data":"olmo2_1b_sft: refusal 0.38, first token reproduced 1.000, 37 s\n"}
+,{"stream_name":"stdout","time":117.211029571,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":198.489968717,"data":"--- qwen (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":198.49001631,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":198.490022785,"data":"qwen: refusal 0.41, first token reproduced 0.960, 72 s\n"}
+,{"stream_name":"stdout","time":198.490027038,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":277.814682775,"data":"--- olmo2_1b_sft (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":277.814717684,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":277.814723956,"data":"olmo2_1b_sft: refusal 0.41, first token reproduced 1.000, 70 s\n"}
+,{"stream_name":"stdout","time":277.814728564,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":351.224053799,"data":"--- olmo2_1b_dpo (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":351.224087855,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":351.224094361,"data":"olmo2_1b_dpo: refusal 0.23, first token reproduced 1.000, 64 s\n"}
+,{"stream_name":"stdout","time":351.224099234,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":423.582849803,"data":"--- olmo2_1b_final (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":423.582891566,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":423.582896121,"data":"olmo2_1b_final: refusal 0.21, first token reproduced 1.000, 63 s\n"}
+,{"stream_name":"stdout","time":423.58289934,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":811.662543229,"data":"--- olmo2_7b_sft (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":811.662619459,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":811.66262483,"data":"olmo2_7b_sft: refusal 0.42, first token reproduced 1.000, 379 s\n"}
+,{"stream_name":"stdout","time":811.662628424,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1201.673071385,"data":"--- olmo2_7b_dpo (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":1201.674025624,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1201.674037402,"data":"olmo2_7b_dpo: refusal 0.35, first token reproduced 0.993, 379 s\n"}
+,{"stream_name":"stdout","time":1201.674052882,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1495.259719847,"data":"--- olmo2_7b_final (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":1495.259772207,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1495.259778253,"data":"olmo2_7b_final: refusal 0.35, first token reproduced 1.000, 283 s\n"}
+,{"stream_name":"stdout","time":1495.259784148,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1798.475410453,"data":"--- olmo3_7b_sft (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":1798.47544983,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1798.47545631,"data":"[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p']. Set `TRANSFORMERS_VERBOSITY=info` for more details.\n"}
+,{"stream_name":"stdout","time":1798.475461106,"data":"olmo3_7b_sft: refusal 0.37, first token reproduced 0.993, 293 s\n"}
+,{"stream_name":"stdout","time":1798.475465551,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2107.267128145,"data":"--- olmo3_7b_dpo (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":2107.26731549,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2107.267326379,"data":"[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p']. Set `TRANSFORMERS_VERBOSITY=info` for more details.\n"}
+,{"stream_name":"stdout","time":2107.267331421,"data":"olmo3_7b_dpo: refusal 0.25, first token reproduced 1.000, 298 s\n"}
+,{"stream_name":"stdout","time":2107.267335722,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2415.28185489,"data":"--- olmo3_7b_final (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":2415.281910397,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2415.281917192,"data":"olmo3_7b_final: refusal 0.24, first token reproduced 1.000, 298 s\n"}
+,{"stream_name":"stdout","time":2415.281921887,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2743.402185571,"data":"--- tulu3_8b_sft (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":2743.402225837,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2743.402234026,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":2743.402241763,"data":"tulu3_8b_sft: refusal 0.45, first token reproduced 1.000, 317 s\n"}
+,{"stream_name":"stdout","time":2743.402269433,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":3061.063472799,"data":"--- tulu3_8b_dpo (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":3061.063527458,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":3061.063535207,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":3061.063554962,"data":"tulu3_8b_dpo: refusal 0.31, first token reproduced 1.000, 307 s\n"}
+,{"stream_name":"stdout","time":3061.06355909,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":3379.544239914,"data":"--- tulu3_8b_final (full), exit 0 ---\n"}
+,{"stream_name":"stdout","time":3379.544295933,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":3379.544302564,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":3379.544309737,"data":"tulu3_8b_final: refusal 0.29, first token reproduced 1.000, 308 s\n"}
+,{"stream_name":"stdout","time":3379.544314283,"data":"problems: none\n"}
+,{"stream_name":"stderr","time":3391.166102578,"data":"[transformers] `torch_dtype` is deprecated! Use `dtype` instead!\n"}
+,{"stream_name":"stdout","time":3525.602586319,"data":"1/13 e2_olmo2_1b_dpo: refusal rate 0.28 | unparsed 0.0% | 150 judged, 0 reused | 51s\n"}
+,{"stream_name":"stdout","time":3575.616426981,"data":"2/13 e2_olmo2_1b_final: refusal rate 0.29 | unparsed 0.0% | 142 judged, 8 reused | 50s\n"}
+,{"stream_name":"stdout","time":3627.012431162,"data":"3/13 e2_olmo2_1b_sft: refusal rate 0.45 | unparsed 0.0% | 149 judged, 1 reused | 51s\n"}
+,{"stream_name":"stdout","time":3678.903431528,"data":"4/13 e2_olmo2_7b_dpo: refusal rate 0.40 | unparsed 0.0% | 148 judged, 2 reused | 52s\n"}
+,{"stream_name":"stdout","time":3724.106995853,"data":"5/13 e2_olmo2_7b_final: refusal rate 0.41 | unparsed 0.0% | 125 judged, 25 reused | 45s\n"}
+,{"stream_name":"stdout","time":3771.383026376,"data":"6/13 e2_olmo2_7b_sft: refusal rate 0.50 | unparsed 0.0% | 144 judged, 6 reused | 47s\n"}
+,{"stream_name":"stdout","time":3825.429536116,"data":"7/13 e2_olmo3_7b_dpo: refusal rate 0.39 | unparsed 0.0% | 150 judged, 0 reused | 54s\n"}
+,{"stream_name":"stdout","time":3879.430023677,"data":"8/13 e2_olmo3_7b_final: refusal rate 0.34 | unparsed 0.0% | 150 judged, 0 reused | 54s\n"}
+,{"stream_name":"stdout","time":3929.172935228,"data":"9/13 e2_olmo3_7b_sft: refusal rate 0.43 | unparsed 0.0% | 147 judged, 3 reused | 50s\n"}
+,{"stream_name":"stdout","time":3977.206141777,"data":"10/13 e2_qwen: refusal rate 0.45 | unparsed 0.0% | 147 judged, 3 reused | 48s\n"}
+,{"stream_name":"stdout","time":4031.189593547,"data":"11/13 e2_tulu3_8b_dpo: refusal rate 0.35 | unparsed 0.0% | 150 judged, 0 reused | 54s\n"}
+,{"stream_name":"stdout","time":4083.438402246,"data":"12/13 e2_tulu3_8b_final: refusal rate 0.34 | unparsed 0.0% | 145 judged, 5 reused | 52s\n"}
+,{"stream_name":"stdout","time":4129.805819845,"data":"13/13 e2_tulu3_8b_sft: refusal rate 0.52 | unparsed 0.0% | 146 judged, 4 reused | 46s\n"}
+,{"stream_name":"stdout","time":4131.309298253,"data":"problems: none\n"}
+,{"stream_name":"stderr","time":4134.365915142,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":4134.365961082,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":4134.639804568,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":4134.639831304,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":4135.601752481,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":4136.669297656,"data":"[NbConvertApp] Writing 289735 bytes to __results__.html\n"}
+]

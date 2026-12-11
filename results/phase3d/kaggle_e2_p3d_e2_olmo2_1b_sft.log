@@ -1,0 +1,3 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+olmo2_1b_sft: refusal 0.41, first token reproduced 1.000, 70 s
+problems: none

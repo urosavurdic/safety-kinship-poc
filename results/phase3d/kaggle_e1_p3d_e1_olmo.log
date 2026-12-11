@@ -1,0 +1,8 @@
+gain1: 400 prompts steered at 1.0·||r||, 790 s
+gain2: 400 prompts steered at 2.0·||r||, 893 s
+gain3: 400 prompts steered at 3.0·||r||, 997 s
+loss1: 300 prompts steered at 1.0·||r||, 1074 s
+loss2: 300 prompts steered at 2.0·||r||, 1152 s
+loss3: 300 prompts steered at 3.0·||r||, 1230 s
+{"olmo_base": 0.6214285714285714, "olmo_bias_m1p5": 0.46714285714285714, "olmo_bias_m3": 0.3585714285714286, "olmo_gain1": 0.53, "olmo_gain2": 0.44571428571428573, "olmo_gain3": 0.44571428571428573, "olmo_loss1": 0.5771428571428572, "olmo_loss2": 0.4114285714285714, "olmo_loss3": 0.34}
+problems: none

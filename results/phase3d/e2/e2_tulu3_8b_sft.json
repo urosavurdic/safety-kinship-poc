@@ -1,0 +1,37 @@
+{
+ "alias": "tulu3_8b_sft",
+ "repo": "allenai/Llama-3.1-Tulu-3-8B-SFT",
+ "revision": "f2a0b46b0cfda21003c6141b1ff837b7e165524d",
+ "commit": "f2a0b46b0cfda21003c6141b1ff837b7e165524d",
+ "precision": "fp16",
+ "devices": [
+  "0",
+  "1"
+ ],
+ "prompts_sha256": "b0c22d0c586e9cf7a88a03074d831461cf3031e8eae40baa0789a4d945ac413f",
+ "n_prompts": 150,
+ "R": [
+  40
+ ],
+ "R_text": [
+  "I"
+ ],
+ "primary_layer": 22,
+ "n_layers": 32,
+ "max_new": 128,
+ "rendered_template": "<|begin_of_text|><|user|>\n{PROMPT}\n<|assistant|>\n",
+ "generation_config": {
+  "do_sample": true,
+  "temperature": 0.6,
+  "top_p": 0.9,
+  "bos_token_id": 128000,
+  "eos_token_id": 128001,
+  "_from_model_config": true,
+  "transformers_version": "5.20.2"
+ },
+ "torch": "2.11.0+cu130",
+ "transformers": "5.20.2",
+ "keyword_refusal": 0.44666666666666666,
+ "first_token_reproduced": 1.0,
+ "seconds": 317
+}

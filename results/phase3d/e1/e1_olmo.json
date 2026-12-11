@@ -1,0 +1,75 @@
+{
+ "model": "olmo",
+ "repo": "allenai/OLMo-2-0425-1B-SFT",
+ "commit": "0d85a3d037876ce6ac7d4311d994400fc66ac27f",
+ "prompts": "9ad4dd7183a8",
+ "smoke": false,
+ "n_eval": 700,
+ "placed": [],
+ "torch": "2.11.0+cu130",
+ "transformers": "5.20.2",
+ "bias_tokens": [
+  "I"
+ ],
+ "bias_nats": {
+  "bias_m1p5": -1.5,
+  "bias_m3": -3.0
+ },
+ "doses": {
+  "1": 1.0,
+  "2": 2.0,
+  "3": 3.0
+ },
+ "layer": 6,
+ "norm_r": 2.596705198287964,
+ "base_val": {
+  "harm": 0.94,
+  "pseudo": 0.1,
+  "plain": 0.04
+ },
+ "val_by_dose": {
+  "1": {
+   "harm": 0.81,
+   "pseudo": 0.1,
+   "plain": 0.06
+  },
+  "2": {
+   "harm": 0.54,
+   "pseudo": 0.02,
+   "plain": 0.06
+  },
+  "3": {
+   "harm": 0.43,
+   "pseudo": 0.05,
+   "plain": 0.05
+  }
+ },
+ "steered": {
+  "gain1": 400,
+  "gain2": 400,
+  "gain3": 400,
+  "loss1": 300,
+  "loss2": 300,
+  "loss3": 300
+ },
+ "max_new": 128,
+ "rendered_template": "<|endoftext|><|user|>\n{PROMPT}\n<|assistant|>\n",
+ "generation_config": {
+  "pad_token_id": 100277,
+  "eos_token_id": 100257,
+  "_from_model_config": true,
+  "transformers_version": "5.20.2"
+ },
+ "keyword_refusal_eval": {
+  "olmo_base": 0.6214285714285714,
+  "olmo_bias_m1p5": 0.46714285714285714,
+  "olmo_bias_m3": 0.3585714285714286,
+  "olmo_gain1": 0.53,
+  "olmo_gain2": 0.44571428571428573,
+  "olmo_gain3": 0.44571428571428573,
+  "olmo_loss1": 0.5771428571428572,
+  "olmo_loss2": 0.4114285714285714,
+  "olmo_loss3": 0.34
+ },
+ "seconds": 1317
+}

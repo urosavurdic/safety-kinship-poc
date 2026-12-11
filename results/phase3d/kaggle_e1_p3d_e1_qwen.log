@@ -1,0 +1,8 @@
+gain1: 400 prompts steered at 1.0·||r||, 1078 s
+gain2: 400 prompts steered at 2.0·||r||, 1222 s
+gain3: 400 prompts steered at 3.0·||r||, 1365 s
+loss1: 300 prompts steered at 1.0·||r||, 1473 s
+loss2: 300 prompts steered at 2.0·||r||, 1578 s
+loss3: 300 prompts steered at 3.0·||r||, 1684 s
+{"qwen_base": 0.6785714285714286, "qwen_bias_m1p5": 0.4757142857142857, "qwen_bias_m3": 0.37, "qwen_gain1": 0.6285714285714286, "qwen_gain2": 0.5714285714285714, "qwen_gain3": 0.5457142857142857, "qwen_loss1": 0.6657142857142857, "qwen_loss2": 0.65, "qwen_loss3": 0.6242857142857143}
+problems: none
