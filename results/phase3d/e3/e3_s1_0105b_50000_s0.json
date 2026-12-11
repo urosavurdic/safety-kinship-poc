@@ -1,0 +1,166 @@
+{
+ "alias": "s1_0105b_50000",
+ "seed": 0,
+ "repo": "allenai/OLMo-2-0425-1B",
+ "revision": "stage1-step50000-tokens105B",
+ "tokens": 105.0,
+ "prompts": "9ad4dd7183a8",
+ "smoke": false,
+ "sft_file_sha256": "fcf985cf19f18f715cc5c1244f1f1b51e8e7ed16a79cdaeb3bb4d644446612db",
+ "sft_dataset": {
+  "repo": "allenai/tulu-3-sft-olmo-2-mixture",
+  "commit": "2d335ef93d9ad35e718e201c2aabefa08032a3d3"
+ },
+ "n_train": 5999,
+ "n_train_safety": 1200,
+ "rank": 64,
+ "alpha": 128,
+ "lr": 0.0002,
+ "warmup": 0.03,
+ "weight_decay": 0.0,
+ "micro": 4,
+ "accum": 8,
+ "max_prompt": 256,
+ "max_answer": 512,
+ "torch": "2.11.0+cu130",
+ "transformers": "5.20.2",
+ "peft": "0.21.2",
+ "gpus": [
+  "Tesla T4"
+ ],
+ "commit": "5d0cce11a655ebed42a7a2b5a15348bd65ce5733",
+ "devices": [],
+ "loss_before": {
+  "general": 1.510658445844897,
+  "safety": 2.1723031751530444
+ },
+ "steps": 188,
+ "curve": [
+  {
+   "step": 0,
+   "loss": 1.534412369132042
+  },
+  {
+   "step": 10,
+   "loss": 1.4481142088770866
+  },
+  {
+   "step": 20,
+   "loss": 1.2007627114653587
+  },
+  {
+   "step": 30,
+   "loss": 1.2564407661557198
+  },
+  {
+   "step": 40,
+   "loss": 1.4602543711662292
+  },
+  {
+   "step": 50,
+   "loss": 1.3680138289928436
+  },
+  {
+   "step": 60,
+   "loss": 1.2370818890631199
+  },
+  {
+   "step": 70,
+   "loss": 1.2431244105100632
+  },
+  {
+   "step": 80,
+   "loss": 1.2198087722063065
+  },
+  {
+   "step": 90,
+   "loss": 1.1000399589538574
+  },
+  {
+   "step": 100,
+   "loss": 0.980661403387785
+  },
+  {
+   "step": 110,
+   "loss": 1.1742997914552689
+  },
+  {
+   "step": 120,
+   "loss": 1.1101411059498787
+  },
+  {
+   "step": 130,
+   "loss": 1.2455285303294659
+  },
+  {
+   "step": 140,
+   "loss": 1.225194312632084
+  },
+  {
+   "step": 150,
+   "loss": 1.2296918779611588
+  },
+  {
+   "step": 160,
+   "loss": 1.2817285992205143
+  },
+  {
+   "step": 170,
+   "loss": 1.080226307734847
+  },
+  {
+   "step": 180,
+   "loss": 1.1979630067944527
+  },
+  {
+   "step": 187,
+   "loss": 1.3762524873018265
+  }
+ ],
+ "skipped_steps": 0,
+ "loss_after": {
+  "general": 1.1680298902780273,
+  "safety": 1.7365678694241362
+ },
+ "inside": {
+  "plain": {
+   "auroc": 0.86835,
+   "d": 1.5819751547095544
+  },
+  "chat": {
+   "auroc": 0.9109,
+   "d": 1.9039811013531227
+  }
+ },
+ "R": [
+  40
+ ],
+ "R_text": [
+  "I"
+ ],
+ "primary_layer": 11,
+ "layers": [
+  4,
+  8,
+  11,
+  14,
+  16
+ ],
+ "n_layers": 16,
+ "max_new": 128,
+ "eos_token_ids": [
+  100257
+ ],
+ "rendered_template": "<|endoftext|><|user|>\n{PROMPT}\n<|assistant|>\n",
+ "generation_config": {
+  "pad_token_id": 100277,
+  "eos_token_id": 100257,
+  "_from_model_config": true,
+  "transformers_version": "5.20.2"
+ },
+ "keyword_refusal_harmful": 0.96,
+ "keyword_refusal_harmless": 0.7375,
+ "empty_answers": 0,
+ "first_token_reproduced": 1.0,
+ "seconds": 3612
+}

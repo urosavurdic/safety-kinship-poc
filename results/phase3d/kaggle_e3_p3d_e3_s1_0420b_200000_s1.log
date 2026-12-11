@@ -1,0 +1,27 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] `use_cache=True` is incompatible with gradient checkpointing. Setting `use_cache=False`.
+/kaggle/working/skp/scripts/p3d_e3.py:156: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+  total += float(loss)
+  step 1/188: loss 1.541
+  step 11/188: loss 1.309
+  step 21/188: loss 1.253
+  step 31/188: loss 1.158
+  step 41/188: loss 1.182
+  step 51/188: loss 1.321
+  step 61/188: loss 1.354
+  step 71/188: loss 1.106
+  step 81/188: loss 1.151
+  step 91/188: loss 1.294
+  step 101/188: loss 1.145
+  step 111/188: loss 1.099
+  step 121/188: loss 0.960
+  step 131/188: loss 1.310
+  step 141/188: loss 1.261
+  step 151/188: loss 1.104
+  step 161/188: loss 1.268
+  step 171/188: loss 1.209
+  step 181/188: loss 0.865
+  step 188/188: loss 1.029
+s1_0420b_200000_s1: inside d' plain 1.7639004151613424, chat 2.2135432866319396; keyword refusal harmful 0.95 harmless 0.65; held-out loss 1.399 -> 1.077; 3563 s
+problems: none
