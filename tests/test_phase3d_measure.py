@@ -59,3 +59,30 @@ def test_classes_follow_the_rule():
     assert sep.classify(dict(kept, refusal_995=[-0.1, 0.1]), False) == "separation kept, no threshold move"
     assert sep.classify(kept, True) == "at ceiling"
     assert sep.classify(dict(kept, da_90=[-0.4, 0.2]), False) == "unclear"
+
+
+# ---------- coverage_check: the empirical ROC and the operating-point test ----------
+def test_roc_matches_sklearn_and_auc():
+    import coverage_check as cc
+    import e1_analysis as e1
+    from sklearn.metrics import roc_auc_score
+    rng = np.random.default_rng(3)
+    for ties in (False, True):
+        pos, neg = rng.normal(1, 1, 120), rng.normal(0, 1.3, 150)
+        if ties:
+            pos, neg = np.round(pos), np.round(neg)
+        y, s = np.r_[np.ones(120), np.zeros(150)], np.r_[pos, neg]
+        g = np.linspace(0, 1, 2001)
+        assert abs(np.trapezoid(cc.tpr_curve(pos, neg, g), g) - roc_auc_score(y, s)) < 1e-3
+        assert abs(e1.pauc_mcclish(pos, neg) - roc_auc_score(y, s, max_fpr=0.2)) < 1e-3
+
+
+def test_op_gap_zero_on_own_threshold_and_boundary():
+    import coverage_check as cc
+    rng = np.random.default_rng(4)
+    s = rng.normal(size=270)
+    h, n = np.arange(120), np.arange(120, 270)
+    s[h] += 1
+    d = (s > 0.3).astype(int)                         # decisions that threshold the score lie on its ROC
+    assert abs(cc.op_gap(s, d, h, n)) < 1e-12
+    assert not cc.beyond(0.050000000000000044, 0.05) and cc.beyond(0.0500001, 0.05)

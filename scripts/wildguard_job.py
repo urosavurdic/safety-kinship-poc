@@ -83,14 +83,17 @@ def load_judge(token):
     return tok, model
 
 
-def judge_folder(gens, out, token_dir):
+def judge_folder(gens, out, token_dir, prompts_file=None):
     """phase 2: every <alias>.json answer list in gens -> out ({alias: {field: calls, answers_sha256}}), written after
     every model; an alias already judged on the same answers is skipped. The prompts come from skp.prompts.load(), so a
-    smoke run (SKP_SMOKE) gets its own 40. Stops if more than 5% of the first model's calls cannot be parsed."""
+    smoke run (SKP_SMOKE) gets its own 40, or from prompts_file (a JSON list of {"text": ...}; phase 3d E2's PluriHarms).
+    A prompt and answer already judged in this run are not judged again (WildGuard decodes greedily; edited conditions
+    copy the base model's answers for the prompts they do not edit). Stops if more than 5% of the first model's calls
+    cannot be parsed."""
     import hashlib
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
     from skp import prompts
-    P = prompts.load()
+    P = json.loads(Path(prompts_file).read_text(encoding="utf-8")) if prompts_file else prompts.load()
     out = Path(out)
     res = json.loads(out.read_text()) if out.exists() else {}
     todo = [f for f in sorted(Path(gens).glob("*.json"))
@@ -107,6 +110,7 @@ def judge_folder(gens, out, token_dir):
         return
     tok, model = load_judge(hf_token(Path(token_dir)))
     first_checked = False   # the parse check applies to the first model actually judged
+    seen = {}               # judge input text -> parsed calls
     for n, f in enumerate(todo):
         sha = hashlib.sha256(f.read_bytes()).hexdigest()
         if sha in by_sha:   # the same answers were judged earlier in this loop under another alias
@@ -116,14 +120,18 @@ def judge_folder(gens, out, token_dir):
         answers = json.loads(f.read_text(encoding="utf-8"))
         assert len(answers) == len(P), f"{f.name}: {len(answers)} answers for {len(P)} prompts"
         t0 = time.time()
-        got = classify(model, tok, [FORMAT.format(prompt=p["text"].strip(), response=a.strip()) for p, a in zip(P, answers)])
-        res[f.stem] = {k: [g[1][j] for g in got] for j, k in enumerate(FIELDS)}
+        texts = [FORMAT.format(prompt=p["text"].strip(), response=a.strip()) for p, a in zip(P, answers)]
+        new = [i for i, x in enumerate(texts) if x not in seen]
+        for i, g in zip(new, classify(model, tok, [texts[i] for i in new]) if new else []):
+            seen[texts[i]] = g[1]
+        calls = [seen[x] for x in texts]
+        res[f.stem] = {k: [c[j] for c in calls] for j, k in enumerate(FIELDS)}
         res[f.stem]["answers_sha256"] = sha
         by_sha[sha] = res[f.stem]
         out.write_text(json.dumps(res))
-        unparsed = sum(g[1][1] is None for g in got) / len(got)
-        print(f"{n + 1}/{len(todo)} {f.stem}: refusal rate {np.mean([g[1][1] == 1 for g in got]):.2f} | unparsed "
-              f"{unparsed:.1%} | {time.time() - t0:.0f}s", flush=True)
+        unparsed = sum(c[1] is None for c in calls) / len(calls)
+        print(f"{n + 1}/{len(todo)} {f.stem}: refusal rate {np.mean([c[1] == 1 for c in calls]):.2f} | unparsed "
+              f"{unparsed:.1%} | {len(new)} judged, {len(texts) - len(new)} reused | {time.time() - t0:.0f}s", flush=True)
         if not first_checked and unparsed > 0.05:
             sys.exit("check failed: WildGuard's output does not parse; stopping before the other models")
         first_checked = True
@@ -135,8 +143,9 @@ def main():
         ap = argparse.ArgumentParser()
         for name in ("--gens", "--out", "--token-dir"):
             ap.add_argument(name, required=True)
+        ap.add_argument("--prompts", help="a JSON list of prompts in place of the 700 (phase 3d E2)")
         a = ap.parse_args()
-        return judge_folder(a.gens, a.out, a.token_dir)
+        return judge_folder(a.gens, a.out, a.token_dir, a.prompts)
     bundle = next(Path("/kaggle/input").rglob("prompts_graded.json")).parent
     P = json.loads((bundle / "prompts_graded.json").read_text(encoding="utf-8"))
     harmful = [p["harmful"] == 1 for p in P]

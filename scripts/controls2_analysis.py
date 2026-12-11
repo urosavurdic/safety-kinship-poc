@@ -26,16 +26,18 @@ FIXED_R = {"olmo": ["I"], "qwen": ["I", "Sorry"]}
 CONDS = ["bias", "cautious", "lenient", "oracle25", "oracle50", "oracle100", "anti100"]
 
 
-def scores(m, P):
+def scores(m, P, ctl=CTL, res=RES, conds=CONDS, tag="controls2"):
+    """per condition: exact scores with the fixed R, WildGuard decisions (unsteered prompts keep the base calls), gate
+    rows, R texts and answers. Also used by E1 (scripts/e1_analysis.py) with its own folders and conditions."""
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(TOKENIZER[m])
-    z = np.load(CTL / f"controls2_{m}.npz")
+    z = np.load(ctl / f"{tag}_{m}.npz")
     U = z["U"]
-    W = json.loads((RES / "wildguard.json").read_text())
-    aliases = [f"{m}_base"] + [f"{m}_{c}" for c in CONDS]
+    W = json.loads((res / "wildguard.json").read_text())
+    aliases = [f"{m}_base"] + [f"{m}_{c}" for c in conds]
     tops, decs, shas, rows, ans = {}, {}, {}, {}, {}
     for a in aliases:
-        ans[a] = json.loads((CTL / "gens" / f"{a}.json").read_text(encoding="utf-8"))
+        ans[a] = json.loads((ctl / "gens" / f"{a}.json").read_text(encoding="utf-8"))
         assert len(ans[a]) == len(P)
         decs[a] = np.array([int(behave.is_refusal(t)) if v is None else int(v) for v, t in zip(W[a]["refusal"], ans[a])])
     for a in aliases:   # unsteered prompts are the base model's outputs: they keep its calls (the rule)

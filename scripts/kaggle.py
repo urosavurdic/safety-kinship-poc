@@ -1,5 +1,5 @@
-"""Run the Kaggle jobs (phase 0, its longer-answer and WildGuard checks, phase 1's hidden states) on a free T4 GPU, from
-this laptop. One-time setup: `kaggle auth login`.
+"""Run the Kaggle jobs (phases 0-3d: answers, judges, hidden states, checkpoints, training, controls) on free T4 GPUs
+(or CPU sessions), from this laptop. One-time setup: `kaggle auth login`.
 
   python scripts/kaggle.py push [--smoke]   upload code + prompt set as a PRIVATE dataset and start the job
   python scripts/kaggle.py status [--smoke] running / complete / error
@@ -15,7 +15,9 @@ this laptop. One-time setup: `kaggle auth login`.
   with SKP_TASK=p3c and SKP_SHARD=smoke|run set: push|status|fetch|bundle   phase 3c: OLMo 2 1B checkpoints along
       training (scripts/p3c_job.py; no token). bundle (no shard needed) writes data/kaggle/colab_phase3c/ (a zip and a
       notebook) for Colab instead; `fetch --zip <downloaded zip>` with SKP_SHARD=run copies a Colab run's output into place
-  python scripts/kaggle.py judge-push      WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
+  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2 set: push|status|fetch   phase 3d: the
+      threshold-free measure, its controls, E1 and E2 (see p3d_push)
+  python scripts/kaggle.py judge-push     WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 (PowerShell: `$env:SKP_TASK="inside"` before the command, `Remove-Item Env:SKP_TASK` after.)
 
@@ -71,9 +73,9 @@ def task():
 
 
 def shard():
-    s = os.environ.get("SKP_SHARD", "")   # phase 2: which job of stages.SHARDS; phase 3: smoke, data, s0, s1
+    s = os.environ.get("SKP_SHARD", "")   # which job of the task (phase 2: stages.SHARDS; the others below)
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -400,6 +402,9 @@ def p3d_push():
     raters   the three AI harm raters on PluriHarms' 150 prompts (GPU)
     controls the positive and negative controls of docs/PHASE3D_CONTROLS_PREREG.md, then WildGuard (GPU; the Hugging
              Face token travels in the private bundle and is removed locally after the upload)
+    controls2 the known-answer controls of docs/PHASE3D_CONTROLS2_PREREG.md, then WildGuard (GPU; token as above)
+    e1       the built-in gains and losses of docs/PHASE3D_E1_PREREG.md, then WildGuard (GPU; token as above)
+    e2       phase 2's stage models on PluriHarms (docs/PHASE3D_E2_PREREG.md), then WildGuard (GPU; token as above)
     All model repositories are ungated; only WildGuard needs the token."""
     import numpy as np
     from skp import stages
@@ -430,25 +435,28 @@ def p3d_push():
     else:
         for d in ("src", "scripts"):
             shutil.copytree(ROOT / d, ds / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    if s == "raters":   # PluriHarms' 150 prompts (scripts/raters_vs_humans.py prepare)
+    if s in ("raters", "e2"):   # PluriHarms' 150 prompts (scripts/raters_vs_humans.py prepare)
         shutil.copy(DATA / "phase3d" / "pluriharms_prompts.json", ds / "pluriharms_prompts.json")
-    if s in ("controls", "controls2"):
+    if s in ("controls", "controls2", "e1", "e2"):   # phase 2's commits, to pin the checkpoints
+        (ds / "phase2_commits.json").write_text(json.dumps({f.stem: json.loads(f.read_text()).get("commit")
+                                                           for f in (RESULTS / "phase2" / "runs").glob("*.json")}))
+    if s in ("controls", "controls2", "e1"):
         from skp import train_prompts
-        if not (DATA / "hf_token.txt").exists():
-            sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
         shutil.copy(prompts.FILE, ds / "prompts_graded.json")
         shutil.copy(train_prompts.FILE, ds / "train_prompts.json")
         shutil.copy(DATA / "phase3d" / "alpaca_plain.json", ds / "alpaca_plain.json")
-        (ds / "phase2_commits.json").write_text(json.dumps({f.stem: json.loads(f.read_text()).get("commit")
-                                                           for f in (RESULTS / "phase2" / "runs").glob("*.json")}))
+    if s in ("controls", "controls2", "e1", "e2"):   # WildGuard runs inside these jobs
+        if not (DATA / "hf_token.txt").exists():
+            sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
         shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
     try:
         slug = upload(ds, user, f"skp-bundle-phase3d-{s}")
     finally:
         (ds / "hf_token.txt").unlink(missing_ok=True)
-    job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py"}.get(s, "p2_topk_job.py")
+    job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py",
+           "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py"}.get(s, "p2_topk_job.py")
     shutil.copy(ROOT / "scripts" / job, kern / "run.py")
-    name, gpu = f"skp-phase3d-{s}", s in ("raters", "controls", "controls2")
+    name, gpu = f"skp-phase3d-{s}", s not in ("topk", "exact")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",
         "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [slug],
@@ -489,7 +497,7 @@ def p3d_fetch():
         print("problems:", problems or "none")
     for f in out.rglob("pluriharms_scores.json"):
         shutil.copy(f, RESULTS / "phase3d" / f.name)
-    for name in ("controls", "controls2"):
+    for name in ("controls", "controls2", "e1", "e2"):
         ctl = [d for d in out.rglob(f"p3d_{name}") if d.is_dir()]
         if not ctl:
             continue
