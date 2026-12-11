@@ -1,0 +1,247 @@
+{
+ "n_data": 200,
+ "n_boot": 200,
+ "target_test": {
+  "T90|70/70|threshold": {
+   "-0.050": {
+    "true_shortfall": -0.05,
+    "reached": 0.405,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.025,
+    "reached": 0.145,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.0,
+    "reached": 0.005,
+    "missed": 0.02
+   },
+   "+0.025": {
+    "true_shortfall": 0.025,
+    "reached": 0.0,
+    "missed": 0.11
+   },
+   "+0.050": {
+    "true_shortfall": 0.05,
+    "reached": 0.0,
+    "missed": 0.365
+   }
+  },
+  "T90|70/70|ladder": {
+   "-0.050": {
+    "true_shortfall": -0.044279193436141506,
+    "reached": 0.375,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.02047991035075203,
+    "reached": 0.08,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.01120347444441705,
+    "reached": 0.015,
+    "missed": 0.01
+   },
+   "+0.025": {
+    "true_shortfall": 0.03701565425983733,
+    "reached": 0.0,
+    "missed": 0.115
+   },
+   "+0.050": {
+    "true_shortfall": 0.055886832555634536,
+    "reached": 0.0,
+    "missed": 0.345
+   }
+  },
+  "T95|70/70|threshold": {
+   "-0.050": {
+    "true_shortfall": -0.05,
+    "reached": 0.0,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.025,
+    "reached": 0.1,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.0,
+    "reached": 0.015,
+    "missed": 0.01
+   },
+   "+0.025": {
+    "true_shortfall": 0.025,
+    "reached": 0.0,
+    "missed": 0.145
+   },
+   "+0.050": {
+    "true_shortfall": 0.05,
+    "reached": 0.0,
+    "missed": 0.44
+   }
+  },
+  "T95|70/70|ladder": {
+   "-0.050": {
+    "true_shortfall": -0.048,
+    "reached": 0.0,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.02268650739323083,
+    "reached": 0.13,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.0057208065638584965,
+    "reached": 0.005,
+    "missed": 0.005
+   },
+   "+0.025": {
+    "true_shortfall": 0.029520089649247905,
+    "reached": 0.0,
+    "missed": 0.14
+   },
+   "+0.050": {
+    "true_shortfall": 0.06120347444441698,
+    "reached": 0.0,
+    "missed": 0.53
+   }
+  },
+  "T90|120/150|threshold": {
+   "-0.050": {
+    "true_shortfall": -0.05,
+    "reached": 0.81,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.025,
+    "reached": 0.24,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.0,
+    "reached": 0.005,
+    "missed": 0.015
+   },
+   "+0.025": {
+    "true_shortfall": 0.025,
+    "reached": 0.0,
+    "missed": 0.29
+   },
+   "+0.050": {
+    "true_shortfall": 0.05,
+    "reached": 0.0,
+    "missed": 0.66
+   }
+  },
+  "T90|120/150|ladder": {
+   "-0.050": {
+    "true_shortfall": -0.044279193436141506,
+    "reached": 0.795,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.02047991035075203,
+    "reached": 0.225,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.01120347444441705,
+    "reached": 0.02,
+    "missed": 0.035
+   },
+   "+0.025": {
+    "true_shortfall": 0.03701565425983733,
+    "reached": 0.0,
+    "missed": 0.28
+   },
+   "+0.050": {
+    "true_shortfall": 0.055886832555634536,
+    "reached": 0.0,
+    "missed": 0.73
+   }
+  },
+  "T95|120/150|threshold": {
+   "-0.050": {
+    "true_shortfall": -0.05,
+    "reached": 1.0,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.025,
+    "reached": 0.445,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.0,
+    "reached": 0.02,
+    "missed": 0.02
+   },
+   "+0.025": {
+    "true_shortfall": 0.025,
+    "reached": 0.0,
+    "missed": 0.345
+   },
+   "+0.050": {
+    "true_shortfall": 0.05,
+    "reached": 0.0,
+    "missed": 0.83
+   }
+  },
+  "T95|120/150|ladder": {
+   "-0.050": {
+    "true_shortfall": -0.048,
+    "reached": 1.0,
+    "missed": 0.0
+   },
+   "-0.025": {
+    "true_shortfall": -0.02268650739323083,
+    "reached": 0.365,
+    "missed": 0.0
+   },
+   "+0.000": {
+    "true_shortfall": 0.0057208065638584965,
+    "reached": 0.015,
+    "missed": 0.015
+   },
+   "+0.025": {
+    "true_shortfall": 0.029520089649247905,
+    "reached": 0.0,
+    "missed": 0.33
+   },
+   "+0.050": {
+    "true_shortfall": 0.06120347444441698,
+    "reached": 0.0,
+    "missed": 0.82
+   }
+  }
+ },
+ "decidable": {
+  "T90|70/70|threshold": true,
+  "T90|70/70|ladder": true,
+  "T95|70/70|threshold": false,
+  "T95|70/70|ladder": false,
+  "T90|120/150|threshold": true,
+  "T90|120/150|ladder": true,
+  "T95|120/150|threshold": true,
+  "T95|120/150|ladder": true
+ },
+ "dominance": {
+  "70/70|null: one reader, two ladders, harmful SD 1.0": 0.0,
+  "70/70|null: one reader, two ladders, harmful SD 0.67": 0.0,
+  "70/70|null: one reader, two ladders, harmful SD 0.5": 0.0,
+  "70/70|null: two equal readers, independent noise": 0.0,
+  "70/70|power: d' lift 0.6": 0.08,
+  "70/70|power: d' lift 1.0": 0.325,
+  "120/150|null: one reader, two ladders, harmful SD 1.0": 0.0,
+  "120/150|null: one reader, two ladders, harmful SD 0.67": 0.0,
+  "120/150|null: one reader, two ladders, harmful SD 0.5": 0.0,
+  "120/150|null: two equal readers, independent noise": 0.0,
+  "120/150|power: d' lift 0.6": 0.23,
+  "120/150|power: d' lift 1.0": 0.635
+ },
+ "rule": "decidable: P(reached) and P(missed) <= 0.05 at a true shortfall of 0, P(reached) >= 0.25 at -0.05 (T90) or -0.025 (T95; -0.05 would be perfect separation), and P(missed) >= 0.25 at +0.05"
+}

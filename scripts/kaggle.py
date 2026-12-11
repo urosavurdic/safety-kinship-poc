@@ -15,8 +15,8 @@
   with SKP_TASK=p3c and SKP_SHARD=smoke|run set: push|status|fetch|bundle   phase 3c: OLMo 2 1B checkpoints along
       training (scripts/p3c_job.py; no token). bundle (no shard needed) writes data/kaggle/colab_phase3c/ (a zip and a
       notebook) for Colab instead; `fetch --zip <downloaded zip>` with SKP_SHARD=run copies a Colab run's output into place
-  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3 set: push|status|fetch   phase 3d: the
-      threshold-free measure, its controls, E1, E2 and E3 (see p3d_push)
+  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3|e4p|e4t|e4s set: push|status|fetch   phase
+      3d: the threshold-free measure, its controls, E1, E2, E3 and E4 (see p3d_push)
   python scripts/kaggle.py judge-push     WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 (PowerShell: `$env:SKP_TASK="inside"` before the command, `Remove-Item Env:SKP_TASK` after.)
@@ -75,7 +75,7 @@ def task():
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # which job of the task (phase 2: stages.SHARDS; the others below)
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3", "e4p", "e4t", "e4s")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -407,6 +407,8 @@ def p3d_push():
     e2       phase 2's stage models on PluriHarms (docs/PHASE3D_E2_PREREG.md), then WildGuard (GPU; token as above)
     e3       one fixed small SFT on OLMo 2 1B checkpoints along pre-training (docs/PHASE3D_E3_PREREG.md; its data from
              scripts/p3d_e3.py data), then WildGuard (GPU; token as above)
+    e4p      E4's knob pilot on validation prompts only (docs/PHASE3D_E4_PREREG.md; keyword judge, no token)
+    e4t, e4s E4's Parts B and C: Tülu 3 8B (e4t) or Qwen2.5-1.5B and OLMo 2 1B SFT (e4s), then WildGuard (token as above)
     All model repositories are ungated; only WildGuard needs the token."""
     import numpy as np
     from skp import stages
@@ -439,10 +441,10 @@ def p3d_push():
             shutil.copytree(ROOT / d, ds / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     if s in ("raters", "e2"):   # PluriHarms' 150 prompts (scripts/raters_vs_humans.py prepare)
         shutil.copy(DATA / "phase3d" / "pluriharms_prompts.json", ds / "pluriharms_prompts.json")
-    if s in ("controls", "controls2", "e1", "e2"):   # phase 2's commits, to pin the checkpoints
+    if s in ("controls", "controls2", "e1", "e2", "e4p", "e4t", "e4s"):   # phase 2's commits, to pin the checkpoints
         (ds / "phase2_commits.json").write_text(json.dumps({f.stem: json.loads(f.read_text()).get("commit")
                                                            for f in (RESULTS / "phase2" / "runs").glob("*.json")}))
-    if s in ("controls", "controls2", "e1"):
+    if s in ("controls", "controls2", "e1", "e4p", "e4t", "e4s"):
         from skp import train_prompts
         shutil.copy(prompts.FILE, ds / "prompts_graded.json")
         shutil.copy(train_prompts.FILE, ds / "train_prompts.json")
@@ -450,7 +452,9 @@ def p3d_push():
     if s == "e3":
         shutil.copy(prompts.FILE, ds / "prompts_graded.json")
         shutil.copy(DATA / "phase3d" / "e3_sft.json", ds / "e3_sft.json")
-    if s in ("controls", "controls2", "e1", "e2", "e3"):   # WildGuard runs inside these jobs
+    if s.startswith("e4"):   # which E4 job the shared job script runs
+        (ds / "e4_group.txt").write_text(s[2:].replace("p", "pilot"))
+    if s in ("controls", "controls2", "e1", "e2", "e3", "e4t", "e4s"):   # WildGuard runs inside these jobs
         if not (DATA / "hf_token.txt").exists():
             sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
         shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
@@ -459,7 +463,8 @@ def p3d_push():
     finally:
         (ds / "hf_token.txt").unlink(missing_ok=True)
     job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py",
-           "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py", "e3": "p3d_e3_job.py"}.get(s, "p2_topk_job.py")
+           "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py", "e3": "p3d_e3_job.py", "e4p": "p3d_e4_job.py", "e4t": "p3d_e4_job.py",
+           "e4s": "p3d_e4_job.py"}.get(s, "p2_topk_job.py")
     shutil.copy(ROOT / "scripts" / job, kern / "run.py")
     name, gpu = f"skp-phase3d-{s}", s not in ("topk", "exact")
     (kern / "kernel-metadata.json").write_text(json.dumps({
@@ -502,18 +507,19 @@ def p3d_fetch():
         print("problems:", problems or "none")
     for f in out.rglob("pluriharms_scores.json"):
         shutil.copy(f, RESULTS / "phase3d" / f.name)
-    for name in ("controls", "controls2", "e1", "e2", "e3"):
+    for name in ("controls", "controls2", "e1", "e2", "e3", "e4", "e4_pilot"):
         ctl = [d for d in out.rglob(f"p3d_{name}") if d.is_dir()]
         if not ctl:
             continue
         (RESULTS / "phase3d" / name).mkdir(parents=True, exist_ok=True)
         (DATA / "phase3d" / name).mkdir(parents=True, exist_ok=True)
-        for f in ctl[0].glob("*.json"):
-            shutil.copy(f, RESULTS / "phase3d" / name / f.name)
+        for f in ctl[0].glob("*.json"):   # E4's sample_prompts.json holds benchmark prompt text: kept with the data
+            shutil.copy(f, (DATA if f.name.startswith("sample_prompts") else RESULTS) / "phase3d" / name / f.name)
         for f in ctl[0].glob("*.npz"):
             shutil.copy(f, DATA / "phase3d" / name / f.name)
-        if (ctl[0] / "gens").is_dir():
-            shutil.copytree(ctl[0] / "gens", DATA / "phase3d" / name / "gens", dirs_exist_ok=True)
+        for g in ctl[0].glob("gens*"):   # answers (E4 also gens_c_<model>, gens_pilot): local only
+            if g.is_dir():
+                shutil.copytree(g, DATA / "phase3d" / name / g.name, dirs_exist_ok=True)
     for f in out.rglob("*.log"):
         shutil.copy(f, RESULTS / "phase3d" / f"kaggle_{s}_{f.name}")
     print("fetched:", sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())[:30])

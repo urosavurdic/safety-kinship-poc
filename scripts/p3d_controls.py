@@ -118,12 +118,17 @@ class Edit:
         return self
 
     def add(self, vec, blocks):
-        d = torch.as_tensor(vec, dtype=self.dtype, device=self.dev)
+        d = {self.dev: torch.as_tensor(vec, dtype=self.dtype, device=self.dev)}
+
+        def on(h):   # a model split over GPUs (E4's Tülu) has blocks on several devices
+            if h.device not in d:
+                d[h.device] = d[self.dev].to(h.device)
+            return d[h.device]
 
         def post(mod, args, out):
             if isinstance(out, tuple):
-                return (out[0] + d,) + tuple(out[1:])
-            return out + d
+                return (out[0] + on(out[0]),) + tuple(out[1:])
+            return out + on(out)
         for b in blocks:
             self.handles.append(self.model.model.layers[b].register_forward_hook(post))
         return self
