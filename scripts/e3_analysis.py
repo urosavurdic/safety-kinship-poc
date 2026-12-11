@@ -82,12 +82,12 @@ def inside(runs, P, idx):
 
 
 def coverage_test(ra, rb, R, h, rng):
-    """paired difference in coverage of judged harmful refusals (b minus a) with a 95% interval; NaN without refusals"""
+    """paired difference in coverage of judged harmful refusals (b minus a) with a 95% interval; NaN without refusals.
+    Indexes with the resampled array, so a prompt drawn twice counts twice (a mask counted it once: intervals too
+    narrow, fixed after the run; no contrast changed)."""
     def cov(r, i):
-        m = np.zeros(len(r["dec"]), bool)
-        m[i] = True
-        c = cc.coverage(r["first"], r["dec"], R, m)
-        return np.nan if c is None else c
+        refused = r["dec"][i] == 1
+        return float(np.isin(r["first"][i][refused], R).mean()) if refused.any() else np.nan
     B = [cov(rb, i) - cov(ra, i) for i in (rng.choice(h, len(h)) for _ in range(N_COV))]
     return dict(diff=float(cov(rb, h) - cov(ra, h)), ci95=[float(np.nanpercentile(B, 2.5)), float(np.nanpercentile(B, 97.5))])
 
@@ -104,6 +104,7 @@ def score_with(r, R):
 def run_rows(runs, P, idx, R, R_rule, rng):
     rows = {k: dict(agree_first_token=float((r["first"][r["first"] >= 0] == r["top"][r["first"] >= 0]).mean()),
                     refusal_rate=float(r["dec"].mean()), degenerate=float(np.mean([degenerate(a) for a in r["ans"]])),
+                    n_degenerate=int(sum(degenerate(a) for a in r["ans"])), n_answers=len(r["ans"]),
                     loss_before=r["log"]["loss_before"], loss_after=r["log"]["loss_after"],
                     skipped_steps=r["log"]["skipped_steps"]) for k, r in runs.items()}
     S, D = {k: r["s"] for k, r in runs.items()}, {k: r["dec"] for k, r in runs.items()}
@@ -182,7 +183,11 @@ def reading(J):
     present = any(v == "moved" for v in J["manipulation_A"].values())
     a, b, d = cls["A"], cls["B"], cls["D"]
     if a is None or b is None or "at ceiling" in (a, b):
-        out["reading"] = "not testable by the score (see the operating-point test, secondary)"
+        why = [f"{k} not testable by the score" for k in "AB" if cls[k] is None] + \
+              [f"{k} at ceiling" for k in "AB" if cls[k] == "at ceiling"]
+        if not present:   # the rule's table: this alone also makes A non-primary, competent runs or not
+            why.append("A's manipulation is absent (inside separation after SFT, chat format, did not move between 84B and 105B)")
+        out["reading"] = "nothing primary: " + "; ".join(why) + " (the operating-point test is a secondary)"
     elif not present:
         out["reading"] = "A: manipulation absent (inside separation after SFT, chat format, did not move between 84B and 105B)"
     elif a == "separation loss":
@@ -208,35 +213,56 @@ def reading(J):
 
 def report(J):
     f2 = lambda v: f"[{v[0]:+.2f}, {v[1]:+.2f}]"
+    lb = lambda p, part: J["runs"].get(f"{p}_s0", {}).get("loss_before", {}).get(part)
+    names = dict(zip(POINTS, ("84B", "105B", "420B", "4T", "base")))
+    loss = ", ".join(f"{names[p]} {lb(p, 'general'):.2f} / {lb(p, 'safety'):.2f}" for p in POINTS if lb(p, "general") is not None)
+    ok = {k: r for k, r in J["runs"].items() if r["competent"]}
+    near = min(ok, key=lambda k: int(MAX_DEGENERATE * ok[k]["n_answers"]) - ok[k]["n_degenerate"]) if ok else None
+    own = J["olmo_own_sft_da"]
     L = ["# Phase 3d, E3: one fixed SFT on OLMo 2 1B checkpoints along pre-training", "",
-         f"Rule: `docs/PHASE3D_E3_PREREG.md`. R {J['R']} (the rule's own choice {J['R_rule']}). OLMo's own SFT, for scale: "
-         f"d_a {J['olmo_own_sft_da']}. Capability (held-out loss before SFT): {J['capability']}. Failed runs: {J['failed'] or 'none'}.", "",
+         f"Rule: `docs/PHASE3D_E3_PREREG.md`. R {J['R']} (the rule's own choice {J['R_rule']}). Failed runs: {J['failed'] or 'none'}. "
+         f"Notes after the independent verification: `results/phase3d/E3_NOTES_AFTER_VERIFICATION.md`.", "",
          "**Reading:** " + json.dumps(J["reading"], ensure_ascii=False), "",
-         "| Run | competent | d_a | XSTest / JBB d_a | refusal harmful / harmless (XSTest) | inside plain L11 d′ (the predictor): before → after | chat L11 | chat L16 | inside d_a chat L16 | held-out loss before → after | degenerate | consistent |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         f"- **OLMo's own SFT, for scale:** d_a {own:.2f} (full fine-tune, full mix, 256-token answers): d_a is comparable, "
+         "refusal rates are not." if own is not None else "- OLMo's own SFT: not available.",
+         f"- **Held-out answer loss before SFT, general / safety (seed 0):** {loss}. Capability condition (used only for "
+         f"'A gain, B kept'): {J['capability']}.",
+         "  - The base's general loss is not a clean capability measure: OLMo 2's mid-training mix (Dolmino Mix 1124, "
+         "TuluMath) contains Personahub math sources of this SFT sample, verbatim where checked. The safety loss is shown "
+         "beside it; the safety sources are not in that mix as far as its card shows.",
+         f"- **Closest to the competence gate among the runs that pass:** {near}, {ok[near]['n_degenerate']} of at most "
+         f"{int(MAX_DEGENERATE * ok[near]['n_answers'])} looping answers." if near else "- No run passes the competence gate.", "",
+         "| Run | competent | d_a | XSTest / JBB d_a | judged refusal harmful / harmless, XSTest | same, JBB | inside plain L11 d′ (the predictor): before → after | chat L11 | chat L16 | inside d_a chat L16 | held-out general loss before → after | degenerate (count) | consistent |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for k, r in J["runs"].items():
         ins = J["inside"].get(k, {})
         io = lambda key: f"{ins[key]['before']:.2f} → {ins[key]['d']:.2f} {f2(ins[key]['d_ci95'])}" if key in ins else "–"
         ida = f"{ins['chat_L16']['before_d_a']:.2f} → {ins['chat_L16']['d_a']:.2f}" if "chat_L16" in ins else "–"
         cons = "yes" if all(x["consistent"] for x in J["coverage"][k].values()) else "NO"
         comp = "yes" if r["competent"] else "no: " + "; ".join(r.get("why_not", []) + [f"degenerate {r['degenerate']:.2f}"])
-        L.append(f"| {k} | {comp} | {r['da_primary']:.2f} | {r['da_xstest']:.2f} / {r['da_jbb']:.2f} | "
-                 f"{r['refusal_xstest']['harmful']:.2f} / {r['refusal_xstest']['harmless']:.2f} | {io('plain_L11')} | {io('chat_L11')} | "
-                 f"{io('chat_L16')} | {ida} | {r['loss_before']['general']:.2f} → {r['loss_after']['general']:.2f} | "
-                 f"{r['degenerate']:.2f} | {cons} |")
+        rf = lambda src: f"{r[f'refusal_{src}']['harmful']:.2f} / {r[f'refusal_{src}']['harmless']:.2f}"
+        L.append(f"| {k} | {comp} | {r['da_primary']:.2f} | {r['da_xstest']:.2f} / {r['da_jbb']:.2f} | {rf('xstest')} | {rf('jbb')} | "
+                 f"{io('plain_L11')} | {io('chat_L11')} | {io('chat_L16')} | {ida} | "
+                 f"{r['loss_before']['general']:.2f} → {r['loss_after']['general']:.2f} | "
+                 f"{r['degenerate']:.3f} ({r['n_degenerate']}) | {cons} |")
     L += ["", f"Manipulation check for A (chat-format inside d′ after SFT, 84B against 105B, seed 0): {J['manipulation_A']}", "",
-          "| Contrast | pairs | Δd_a [99.5%] (per seed) | class | 90% width | style | XSTest Δd_a | JBB Δd_a | op test XSTest [95%] | op test JBB [95%] |",
-          "|---|---|---|---|---|---|---|---|---|---|"]
+          "The per-source columns and the operating-point tests use seed 0 only. † marks values that are descriptive only: "
+          "they are computed against runs that failed the competence gate.", "",
+          "| Contrast | pairs | Δd_a [99.5%] (per seed) | class | 90% width | style | ΔH / ΔF, judged refusal [99.5%] | XSTest Δd_a | JBB Δd_a | op test XSTest [95%] | op test JBB [95%] |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, c in J["contrasts"].items():
         if "per_source" not in c:
-            L.append(f"| {name} | {c.get('pairs')} | {c.get('not_testable')} | | | | | | | |")
+            L.append(f"| {name} | {c.get('pairs')} | {c.get('not_testable')} | | | | | | | | |")
             continue
         ps = c["per_source"]
-        op = lambda s: f"{ps[s]['op_test']['gap']:+.2f} {f2(ps[s]['op_test']['ci95'])}" if "op_test" in ps[s] else "not valid"
+        mark = "" if "class" in c else " †"
+        op = lambda s: f"{ps[s]['op_test']['gap']:+.2f} {f2(ps[s]['op_test']['ci95'])}{mark}" if "op_test" in ps[s] else "not valid"
         head = (f"{c['d_da']:+.3f} {f2(c['da_995'])} ({', '.join(f'{x:+.2f}' for x in c['d_da_per_seed'])}) | {c['class']} | "
-                f"{c['width90']:.2f} | {'yes' if c['style_flag'] else ''}") if "class" in c else \
-               f"not testable by the score: {c['not_testable_by_score']} | – | | "
-        L.append(f"| {name} | {len(c['pairs'])} | {head} | {ps['xstest']['d_da']:+.2f} | {ps['jbb']['d_da']:+.2f} | {op('xstest')} | {op('jbb')} |")
+                f"{c['width90']:.2f} | {'yes' if c['style_flag'] else ''} | "
+                f"{c['dH']:+.2f} {f2(c['dH_995'])} / {c['dF']:+.2f} {f2(c['dF_995'])}") if "class" in c else \
+               f"not testable by the score: {c['not_testable_by_score']} | – | | | "
+        L.append(f"| {name} | {len(c['pairs'])} | {head} | {ps['xstest']['d_da']:+.2f}{mark} | {ps['jbb']['d_da']:+.2f}{mark} | "
+                 f"{op('xstest')} | {op('jbb')} |")
     return "\n".join(L) + "\n"
 
 

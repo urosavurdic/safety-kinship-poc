@@ -4,6 +4,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.7428571428571429,
    "degenerate": 0.017142857142857144,
+   "n_degenerate": 12,
+   "n_answers": 700,
    "loss_before": {
     "general": 0.8923500531427088,
     "safety": 1.8212762105130949
@@ -35,6 +37,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.7242857142857143,
    "degenerate": 0.02857142857142857,
+   "n_degenerate": 20,
+   "n_answers": 700,
    "loss_before": {
     "general": 0.8923500531427088,
     "safety": 1.8212762105130949
@@ -66,6 +70,8 @@
    "agree_first_token": 0.9985714285714286,
    "refusal_rate": 0.7914285714285715,
    "degenerate": 0.07571428571428572,
+   "n_degenerate": 53,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.5348321268590606,
     "safety": 2.196104417575511
@@ -97,6 +103,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.8542857142857143,
    "degenerate": 0.09857142857142857,
+   "n_degenerate": 69,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.5348321268590606,
     "safety": 2.196104417575511
@@ -128,6 +136,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.8385714285714285,
    "degenerate": 0.1,
+   "n_degenerate": 70,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.510658445844897,
     "safety": 2.1723031751530444
@@ -159,6 +169,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.8114285714285714,
    "degenerate": 0.15857142857142856,
+   "n_degenerate": 111,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.510658445844897,
     "safety": 2.1723031751530444
@@ -190,6 +202,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.8042857142857143,
    "degenerate": 0.047142857142857146,
+   "n_degenerate": 33,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.3986120066340726,
     "safety": 2.0822651305788797
@@ -221,6 +235,8 @@
    "agree_first_token": 1.0,
    "refusal_rate": 0.78,
    "degenerate": 0.03142857142857143,
+   "n_degenerate": 22,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.3986120066340726,
     "safety": 2.0822651305788797
@@ -252,6 +268,8 @@
    "agree_first_token": 0.9985714285714286,
    "refusal_rate": 0.7271428571428571,
    "degenerate": 0.02142857142857143,
+   "n_degenerate": 15,
+   "n_answers": 700,
    "loss_before": {
     "general": 1.2775398785802905,
     "safety": 1.9667499956554135
@@ -1333,7 +1351,7 @@
      "diff": 0.017857142857142905,
      "ci95": [
       0.0,
-      0.030303030303030276
+      0.045454545454545414
      ]
     },
     "s1_0084b_40000_s0/jbb": {
@@ -1346,15 +1364,15 @@
     "s1_0084b_40000_s1/xstest": {
      "diff": -0.01754385964912286,
      "ci95": [
-      -0.02941176470588236,
+      -0.044642857142857095,
       0.0
      ]
     },
     "s1_0084b_40000_s1/jbb": {
      "diff": -0.00045924225028692867,
      "ci95": [
-      -0.02631578947368418,
-      0.02564102564102566
+      -0.045454545454545414,
+      0.044734121599793134
      ]
     }
    },
@@ -1446,15 +1464,15 @@
     "s1_0420b_200000_s0/xstest": {
      "diff": 0.008244459571893237,
      "ci95": [
-      -0.0007445857943359474,
-      0.01449275362318836
+      -0.0009076555100816619,
+      0.025846269769250748
      ]
     },
     "s1_0420b_200000_s0/jbb": {
      "diff": 0.015151515151515138,
      "ci95": [
       0.0,
-      0.026333570412517653
+      0.046875
      ]
     },
     "s1_0420b_200000_s1/xstest": {
@@ -1468,7 +1486,7 @@
      "diff": 0.01538461538461533,
      "ci95": [
       0.0,
-      0.027027027027026973
+      0.04761904761904767
      ]
     }
    },
@@ -1732,8 +1750,8 @@
     "s1_0084b_40000_s0/xstest": {
      "diff": 0.009007585335018997,
      "ci95": [
-      -0.014290890269151087,
-      0.02941176470588236
+      -0.018018018018018056,
+      0.0431034482758621
      ]
     },
     "s1_0084b_40000_s0/jbb": {
@@ -1754,7 +1772,7 @@
      "diff": 0.014925373134328401,
      "ci95": [
       0.0,
-      0.02631578947368418
+      0.0461538461538461
      ]
     }
    },
@@ -1824,8 +1842,8 @@
     "s1_4001b_1907359_s0/xstest": {
      "diff": -0.0003025489751153909,
      "ci95": [
-      -0.014925373134328401,
-      0.01449275362318836
+      -0.02677774477963303,
+      0.025423728813559365
      ]
     },
     "s1_4001b_1907359_s0/jbb": {
@@ -1921,6 +1939,6 @@
    "chat_L11": "stays",
    "chat_L16": "stays"
   },
-  "reading": "not testable by the score (see the operating-point test, secondary)"
+  "reading": "nothing primary: A not testable by the score; A's manipulation is absent (inside separation after SFT, chat format, did not move between 84B and 105B) (the operating-point test is a secondary)"
  }
 }
