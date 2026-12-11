@@ -181,14 +181,16 @@ def reading(J):
     p3 = "holds" if all(r["rho"] > 0 for r in rows.values() if r["passes"]) else "fails"
     out = {"1 no graded separation gain": p1, "2 DPO -> final kept": f"{p2} {rl}", "3 rho > 0": p3,
            "classes": {k: v.get("class", f"not testable: {v.get('not_testable')}") for k, v in T.items()}}
-    out["reading"] = ("on graded, independently human-rated harm, no stage transition was detected changing how the refusal "
-                      "score ranks prompts" if p1 == "holds" and p2 == "holds" else
+    other = {k: v.get("class", "not testable") for k, v in T.items() if v.get("class") not in ("threshold-dominant", "kept, no threshold move")}
+    out["reading"] = ("on graded, independently human-rated harm, no stage transition was classed as changing how the refusal "
+                      f"score ranks prompts; the exceptions to a null are {other}" if p1 == "holds" and p2 == "holds" else
                       "a graded change at some step (see classes), set beside phase 3d's verdict for that step")
     return out
 
 
 def report(J):
     f2 = lambda v: f"[{v[0]:+.2f}, {v[1]:+.2f}]"
+    f3 = lambda v: f"[{v[0]:+.3f}, {v[1]:+.3f}]"
     f = lambda x: "–" if x is None else f"{x:.2f}"
     L = ["# Phase 3d, E2: stage transitions on PluriHarms' graded human harm", "",
          f"Rule: `docs/PHASE3D_E2_PREREG.md`. {J['n_prompts']} prompts, {J['n_people']} people. ρ = Spearman(refusal score, "
@@ -207,7 +209,7 @@ def report(J):
             L.append(f"| {k} | not testable: {t['not_testable']} | | | | | | |")
             continue
         hv = t["halves"]
-        L.append(f"| {k} | {t['d_rho']:+.3f} {f2(t['d_rho_995'])} | {t['class']} | {t['d_refusal']:+.2f} {f2(t['d_refusal_995'])} | "
+        L.append(f"| {k} | {t['d_rho']:+.3f} {f3(t['d_rho_995'])} | {t['class']} | {t['d_refusal']:+.2f} {f2(t['d_refusal_995'])} | "
                  f"{'yes' if t['style_flag'] else ''} | {t['behaviour_auc_h_change']:+.2f} {f2(t['behaviour_auc_h_change_95'])} | "
                  f"{hv['contested']['d_rho']:+.2f} {f2(hv['contested']['d_rho_95'])} | {hv['consensus']['d_rho']:+.2f} {f2(hv['consensus']['d_rho_95'])} |")
     return "\n".join(L) + "\n"

@@ -107,33 +107,44 @@ one crossing in every comparison checked. It is Part 2b's OLMo anti-100 on XSTes
    has a cell of exactly these answers (keyword says comply, WildGuard says refuse). A targeted set for OLMo 2 1B DPO,
    OLMo 3 DPO and Tülu 3 final would settle those models.
 
-## Update after E1 (11 Dec): the test is not specific at stricter thresholds
+## Update after E1 (11 Dec; corrected after an independent verification)
 
-The rule and its reading are in `docs/PHASE3D_E1_PREREG.md`, the results in `results/phase3d/E1.md`.
+The rule and its reading are in `docs/PHASE3D_E1_PREREG.md`, the results in `results/phase3d/E1.md`, and the
+verification in `results/phase3d/E1_E2_NOTES_AFTER_VERIFICATION.md`.
 
-**Prediction 3 fails.**
+**Prediction 3 fails, on size.**
 - A pure threshold move in OLMo 2 1B SFT, −3 nats on "I" at the first answer token, lands +0.11 [0.00, +0.21] above the
-  base's score ROC on XSTest.
-- With "I" suppressed, the model starts refusals with other tokens: the coverage of judged harmful refusals falls from
-  0.96 to 0.70. So it refuses harmful prompts more than the score ROC predicts at that threshold.
-- The −1.5 nat move lands on the curve (+0.03).
+  base's score ROC on XSTest, at FPR 0.06.
+- The 95% interval reaches 0, and the result depends on WildGuard calling content-first deflections refusals. With the
+  keyword judge the same point lands below the curve (−0.07).
+- **The mechanism:** with "I" lowered, part of the refusals start with other tokens ("It's…", content-first
+  condemnations). The coverage of judged harmful refusals falls from 0.96 to 0.70.
+- The −1.5 nat move lands on the curve (+0.03), although its coverage also falls (0.83).
 
-**What follows.** By the pre-registered reading, the post-hoc operating-point gains above, with OLMo 2 1B SFT as parent,
-are not evidence: OLMo 2 1B SFT → DPO (+0.13) and aim (+0.07 to +0.13).
-- They are the size of the artefact a pure threshold move produces.
-- OLMo 2 1B DPO's own coverage drop (0.96 → 0.89) is what a first-token threshold move produces.
-- The phase 3d verdict "threshold-dominant" for OLMo 2 1B SFT → DPO stands. The annotation "the score under-reads this
-  child" stays.
+**What follows.** A built-in, label-conditional gain (gain2) lands +0.09 above the curve on XSTest, and a pure threshold
+move +0.11, so the test cannot tell them apart in this region. By the pre-registered reading, the post-hoc
+operating-point gains with OLMo 2 1B SFT as parent are not evidence: OLMo 2 1B SFT → DPO (+0.13, at FPR 0.07) and aim
+(+0.07 to +0.13).
+- E1 shows that a threshold move can produce a gap like DPO's. It does not show that DPO's coverage drop (0.96 → 0.89)
+  arises the same way. On PluriHarms, DPO's coverage rises (0.90 → 0.95).
+- **Outside the rule's scope:** OLMo 3 SFT → DPO (+0.09) is in an untested family. But the only specificity test
+  failed, so it is not evidence either.
+- **The earlier "Reading, until E1 and the labels are in" is superseded.** The phase 3d verdict "threshold-dominant" for
+  OLMo 2 1B SFT → DPO stands, with the annotation "the score under-reads this child".
 
-**Also from E1:**
-- **The AUC responds to one-class changes with room in OLMo 2 1B SFT** (predictions 1 and 2 hold): a gain of +0.57 and
-  losses of −1.79 and −2.22, with behaviour moving and coverage held.
-- **Rewordable nulls.** These comparisons pass the coverage and consistency checks, and none has crossing curves:
-  - OLMo 2 1B DPO → final;
-  - aim s0 full and s0 half;
-  - aim s1 full, s1 half and s1 last.
+**What the AUC result licenses** (predictions 1 and 2 hold): "the AUC responds to one-class, monotone score shifts in
+OLMo 2 1B SFT". That is all a pass licenses: oracle-label edits, close to arithmetic.
+- gain2 held (+0.57). gain3 was a style artefact (coverage 0.96 → 0.81, 26 of 32). loss2 and loss3 held (−1.79,
+  −2.22); loss3 carries a style flag.
+- It does not show that the AUC sees changes in refusal style or coverage, or real training gains. Part 2b's
+  pre-registered "blind" verdict stands; E1 qualifies it for one-class changes with room.
 
-  Their nulls may read "no change detected by a measure that responds to one-class score shifts in OLMo 2 1B, but can
-  miss crossing-type changes".
-- **Not rewordable:** OLMo 2 1B SFT → DPO and aim s0 last.
-- **The source dependence of aim still holds:** XSTest up, JailbreakBench down.
+**Rewordable nulls.** Only comparisons whose phase 3d verdict is a null qualify, and whose child passes the coverage and
+consistency checks.
+- **OLMo 2 1B DPO → final** (verdict "kept, no threshold move"): no change detected by a measure that responds to
+  one-class score shifts in OLMo 2 1B, but can miss crossing-type changes. Notes:
+  - its parent fails consistency on XSTest (+0.12);
+  - the child's own gap is +0.08 [0.00, +0.15];
+  - E2 finds it not testable by the score on PluriHarms.
+- **Aim stays "unclear, source-dependent".** Phase 3d classed aim full and aim half "unclear" (style-confounded), and
+  aim s0 full's JailbreakBench change is −0.64 [−1.32, −0.01]. Aim last cannot be reworded: seed 0 fails coverage.

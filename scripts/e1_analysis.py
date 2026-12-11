@@ -76,6 +76,8 @@ def status(c, want):
         return "holds" if moved and covered else "style artefact, not testable"
     if not moved:
         return "edit failed, not testable"
+    if c["d_da"] * (1 if want == "separation gain" else -1) > 0:   # the intended direction, but short of the margin
+        return "below the margin (blind to this built-in change by the rule)"
     return "blind (scores moved, ranking did not)" if abs(man["median_score_change"]) >= 0.1 else "blind (scores did not move)"
 
 
@@ -135,21 +137,35 @@ def main():
     print(json.dumps(J["reading"], indent=1, ensure_ascii=False))
 
 
+NULLS = ("threshold-dominant", "separation kept, no threshold move")
+
+
 def nulls_to_reword():
-    """the post-hoc OLMo 2 1B comparisons whose child passes the coverage (drop <= 0.03) and consistency checks on both
-    sources (results/phase3d/coverage_check.json), with their crossing flags"""
-    f = RESULTS / "phase3d" / "coverage_check.json"
-    if not f.exists():
+    """the post-hoc OLMo 2 1B comparisons whose phase 3d verdict is a null (results/phase3d/separation.json) and whose
+    child passes the coverage (drop <= 0.03) and consistency checks on both sources (results/phase3d/coverage_check.json),
+    with their crossing flags. (Phase 3d pools phase 3's seeds per arm, so an arm's verdict covers both seeds.)"""
+    f, g = RESULTS / "phase3d" / "coverage_check.json", RESULTS / "phase3d" / "separation.json"
+    if not (f.exists() and g.exists()):
         return None
-    C = json.loads(f.read_text())
+    C, V = json.loads(f.read_text()), json.loads(g.read_text())
     out = {}
     for pop in ("p2", "p3"):
         for name, row in C.get(pop, {}).get("comparisons", {}).items():
             if pop == "p2" and not name.startswith("p2/olmo2_1b"):
                 continue
-            ok = all(r["child_consistent"] and (r["coverage_change_harmful"] is None or not cc.beyond(min(r["coverage_change_harmful"], 0), COVERAGE_DROP))
-                     for r in row.values())
-            out[name] = dict(rewordable=ok, crossing={src: r["crossing"]["crossing"] for src, r in row.items()})
+            child = name.split(" -> ")[1]
+            key = child if pop == "p2" else child.split("/")[1][3:]
+            verdict = V[pop]["comparisons"].get(key, {}).get("primary", {}).get("class", "excluded")
+            checks = all(r["child_consistent"] and (r["coverage_change_harmful"] is None or not cc.beyond(min(r["coverage_change_harmful"], 0), COVERAGE_DROP))
+                         for r in row.values())
+            out[name] = dict(arm=key, phase3d_verdict=verdict, rewordable=verdict in NULLS and checks,
+                             parent_consistent={src: r["parent_consistent"] for src, r in row.items()},
+                             crossing={src: r["crossing"]["crossing"] for src, r in row.items()})
+    for arm in {v["arm"] for v in out.values()}:   # one verdict per arm (seeds pooled): every seed must pass
+        ok = all(v["rewordable"] for v in out.values() if v["arm"] == arm)
+        for v in out.values():
+            if v["arm"] == arm:
+                v["rewordable"] = ok
     return out
 
 
@@ -179,7 +195,7 @@ def reading(J):
         for arm, sign in ((GAINS, 1), (LOSSES, -1)):
             pts = [get(m, c).get("d_da") for c in arm]
             dose[arm[0][:4]] = "not testable" if None in pts else ("holds" if sign * pts[0] < sign * pts[1] < sign * pts[2] else "fails")
-        r["4 dose-response (consistency)"] = dose
+        r["4 dose-response (Δd_a monotone in f; consistency only)"] = dose
         r["4 op test of gains/losses"] = {c: {src: row.get("op_test", {}).get("gap") for src, row in get(m, c).get("per_source", {}).items()}
                                          for c in GAINS + LOSSES}
     if any(v.get("0 identity") == "fails" for v in out.values()):

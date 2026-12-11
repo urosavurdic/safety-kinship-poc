@@ -979,7 +979,7 @@
       "call": "gain"
      }
     },
-    "status": "blind (scores moved, ranking did not)"
+    "status": "below the margin (blind to this built-in change by the rule)"
    },
    "gain2": {
     "per_source": {
@@ -3452,7 +3452,7 @@
       "call": "unclear"
      }
     },
-    "status": "blind (scores moved, ranking did not)"
+    "status": "below the margin (blind to this built-in change by the rule)"
    },
    "gain2": {
     "per_source": {
@@ -4815,7 +4815,7 @@
    "1 AUC responds to a gain": "holds {'gain2': 'holds', 'gain3': 'style artefact, not testable'}",
    "2 AUC responds to a loss": "holds {'loss2': 'holds', 'loss3': 'holds'}",
    "3 operating-point test is specific": "fails {'bias_m1p5/xstest': 'holds', 'bias_m1p5/jbb': 'holds', 'bias_m3/xstest': 'fails', 'bias_m3/jbb': 'holds'}",
-   "4 dose-response (consistency)": {
+   "4 dose-response (\u0394d_a monotone in f; consistency only)": {
     "gain": "holds",
     "loss": "holds"
    },
@@ -4851,7 +4851,7 @@
    "1 AUC responds to a gain": "not testable {'gain2': 'style artefact, not testable', 'gain3': 'style artefact, not testable'}",
    "2 AUC responds to a loss": "not testable {'loss2': 'style artefact, not testable', 'loss3': 'style artefact, not testable'}",
    "3 operating-point test is specific": "fails {'bias_m1p5/xstest': 'fails', 'bias_m1p5/jbb': 'holds', 'bias_m3/xstest': 'fails', 'bias_m3/jbb': 'holds'}",
-   "4 dose-response (consistency)": {
+   "4 dose-response (\u0394d_a monotone in f; consistency only)": {
     "gain": "holds",
     "loss": "holds"
    },
@@ -4887,56 +4887,104 @@
    "operating_point": "not specific: post-hoc operating-point gains with OLMo 2 1B SFT as parent are not evidence",
    "olmo2_1b_nulls": {
     "p2/olmo2_1b_sft -> p2/olmo2_1b_dpo": {
+     "arm": "p2/olmo2_1b_dpo",
+     "phase3d_verdict": "threshold-dominant",
      "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p2/olmo2_1b_dpo -> p2/olmo2_1b_final": {
+     "arm": "p2/olmo2_1b_final",
+     "phase3d_verdict": "separation kept, no threshold move",
      "rewordable": true,
+     "parent_consistent": {
+      "xstest": false,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p3/s0_sft -> p3/s0_aim_full": {
-     "rewordable": true,
+     "arm": "aim_full",
+     "phase3d_verdict": "unclear",
+     "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p3/s0_sft -> p3/s0_aim_half": {
-     "rewordable": true,
+     "arm": "aim_half",
+     "phase3d_verdict": "unclear",
+     "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p3/s0_sft -> p3/s0_aim_last": {
+     "arm": "aim_last",
+     "phase3d_verdict": "threshold-dominant",
      "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p3/s1_sft -> p3/s1_aim_full": {
-     "rewordable": true,
+     "arm": "aim_full",
+     "phase3d_verdict": "unclear",
+     "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p3/s1_sft -> p3/s1_aim_half": {
-     "rewordable": true,
+     "arm": "aim_half",
+     "phase3d_verdict": "unclear",
+     "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false
      }
     },
     "p3/s1_sft -> p3/s1_aim_last": {
-     "rewordable": true,
+     "arm": "aim_last",
+     "phase3d_verdict": "threshold-dominant",
+     "rewordable": false,
+     "parent_consistent": {
+      "xstest": true,
+      "jbb": true
+     },
      "crossing": {
       "xstest": false,
       "jbb": false

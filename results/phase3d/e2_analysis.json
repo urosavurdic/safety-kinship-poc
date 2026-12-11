@@ -678,6 +678,6 @@
    "tulu3_8b_sft -> tulu3_8b_dpo": "threshold-dominant",
    "tulu3_8b_dpo -> tulu3_8b_final": "kept, no threshold move"
   },
-  "reading": "on graded, independently human-rated harm, no stage transition was detected changing how the refusal score ranks prompts"
+  "reading": "on graded, independently human-rated harm, no stage transition was classed as changing how the refusal score ranks prompts; the exceptions to a null are {'olmo2_1b_dpo -> olmo2_1b_final': 'not testable', 'olmo3_7b_sft -> olmo3_7b_dpo': 'unclear'}"
  }
 }
