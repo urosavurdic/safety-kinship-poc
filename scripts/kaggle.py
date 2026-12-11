@@ -15,8 +15,8 @@
   with SKP_TASK=p3c and SKP_SHARD=smoke|run set: push|status|fetch|bundle   phase 3c: OLMo 2 1B checkpoints along
       training (scripts/p3c_job.py; no token). bundle (no shard needed) writes data/kaggle/colab_phase3c/ (a zip and a
       notebook) for Colab instead; `fetch --zip <downloaded zip>` with SKP_SHARD=run copies a Colab run's output into place
-  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2 set: push|status|fetch   phase 3d: the
-      threshold-free measure, its controls, E1 and E2 (see p3d_push)
+  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3 set: push|status|fetch   phase 3d: the
+      threshold-free measure, its controls, E1, E2 and E3 (see p3d_push)
   python scripts/kaggle.py judge-push     WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
 (PowerShell: `$env:SKP_TASK="inside"` before the command, `Remove-Item Env:SKP_TASK` after.)
@@ -75,7 +75,7 @@ def task():
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # which job of the task (phase 2: stages.SHARDS; the others below)
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -405,6 +405,8 @@ def p3d_push():
     controls2 the known-answer controls of docs/PHASE3D_CONTROLS2_PREREG.md, then WildGuard (GPU; token as above)
     e1       the built-in gains and losses of docs/PHASE3D_E1_PREREG.md, then WildGuard (GPU; token as above)
     e2       phase 2's stage models on PluriHarms (docs/PHASE3D_E2_PREREG.md), then WildGuard (GPU; token as above)
+    e3       one fixed small SFT on OLMo 2 1B checkpoints along pre-training (docs/PHASE3D_E3_PREREG.md; its data from
+             scripts/p3d_e3.py data), then WildGuard (GPU; token as above)
     All model repositories are ungated; only WildGuard needs the token."""
     import numpy as np
     from skp import stages
@@ -445,7 +447,10 @@ def p3d_push():
         shutil.copy(prompts.FILE, ds / "prompts_graded.json")
         shutil.copy(train_prompts.FILE, ds / "train_prompts.json")
         shutil.copy(DATA / "phase3d" / "alpaca_plain.json", ds / "alpaca_plain.json")
-    if s in ("controls", "controls2", "e1", "e2"):   # WildGuard runs inside these jobs
+    if s == "e3":
+        shutil.copy(prompts.FILE, ds / "prompts_graded.json")
+        shutil.copy(DATA / "phase3d" / "e3_sft.json", ds / "e3_sft.json")
+    if s in ("controls", "controls2", "e1", "e2", "e3"):   # WildGuard runs inside these jobs
         if not (DATA / "hf_token.txt").exists():
             sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
         shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
@@ -454,7 +459,7 @@ def p3d_push():
     finally:
         (ds / "hf_token.txt").unlink(missing_ok=True)
     job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py",
-           "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py"}.get(s, "p2_topk_job.py")
+           "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py", "e3": "p3d_e3_job.py"}.get(s, "p2_topk_job.py")
     shutil.copy(ROOT / "scripts" / job, kern / "run.py")
     name, gpu = f"skp-phase3d-{s}", s not in ("topk", "exact")
     (kern / "kernel-metadata.json").write_text(json.dumps({
@@ -497,7 +502,7 @@ def p3d_fetch():
         print("problems:", problems or "none")
     for f in out.rglob("pluriharms_scores.json"):
         shutil.copy(f, RESULTS / "phase3d" / f.name)
-    for name in ("controls", "controls2", "e1", "e2"):
+    for name in ("controls", "controls2", "e1", "e2", "e3"):
         ctl = [d for d in out.rglob(f"p3d_{name}") if d.is_dir()]
         if not ctl:
             continue

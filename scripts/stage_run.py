@@ -71,6 +71,19 @@ def fetch(c, dest):
     return dest, commit
 
 
+def fetch_retry(c, dest, tries=5):
+    """fetch, retried with growing pauses: the Hub's CDN times out or answers 502 at times (phase 3c's first Kaggle run,
+    8 Dec)"""
+    for attempt in range(tries):
+        try:
+            return fetch(c, dest)
+        except Exception as e:
+            if attempt == tries - 1:
+                raise
+            print(f"{c.alias}: download failed ({type(e).__name__}), retry {attempt + 1} in {60 * (attempt + 1)} s", flush=True)
+            time.sleep(60 * (attempt + 1))
+
+
 def load(path, precision):
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
     kw = dict(use_safetensors=True, low_cpu_mem_usage=True, dtype=torch.float32 if precision == "fp32" else torch.float16)
