@@ -35,6 +35,67 @@ def states_layers(model, tok, prompts, layers, bs=16, render=chat):
     return {layer: torch.stack(v).numpy() for layer, v in out.items()}
 
 
+def request_end(rendered, text):
+    """character offset just past the user's request inside the rendered input (its last occurrence: the user turn)"""
+    body = text.strip()
+    k = rendered.rfind(body)
+    if k < 0:
+        raise ValueError("the request text is not in the rendered input")
+    return k + len(body)
+
+
+@torch.inference_mode()
+def states_positions(model, tok, prompts, layers, bs=16, render=chat):
+    """hidden states at three positions from one pass (phase 3d E5):
+    - "template": the input's last token, after the chat template (exactly what states_layers reads);
+    - "request": the last token that starts inside the user's request (Zhao et al. 2025's t_inst). Where the tokenizer
+      merges the request's last character with the template's next one (e.g. "?\\n" in the OLMo 2 and Tülu templates)
+      there is no boundary, and that merged token is taken; info["spill"] flags it;
+    - "mean": the mean over the tokens that start inside the request.
+    Returns ({position: {layer: (n_prompts, hidden) float32}}, info) with info["after"] (tokens after the request
+    token), info["spill"] (the request token runs past the request) and info["r_token"] (the request token, decoded).
+    Needs a fast tokenizer (character offsets)."""
+    texts = [render(tok, p["text"]) for p in prompts]
+    ends = [request_end(t, p["text"]) for t, p in zip(texts, prompts)]
+    starts = [e - len(p["text"].strip()) for e, p in zip(ends, prompts)]
+    pos_names = ("template", "request", "mean")
+    out = {pos: {layer: [None] * len(prompts) for layer in layers} for pos in pos_names}
+    after, spill, r_token = np.zeros(len(prompts), int), np.zeros(len(prompts), bool), [""] * len(prompts)
+    tok.padding_side = "left"
+    order = np.argsort([len(t) for t in texts])
+    dev = next(model.parameters()).device
+    for s in range(0, len(texts), bs):
+        ids_ = order[s:s + bs]
+        enc = tok([texts[i] for i in ids_], return_tensors="pt", padding=True, add_special_tokens=False,
+                  return_offsets_mapping=True)
+        offs, mask = enc.pop("offset_mapping"), enc["attention_mask"]
+        rows, spans = [], []
+        for j, i in enumerate(ids_):
+            real = mask[j].bool() & (offs[j][:, 1] > offs[j][:, 0])        # real tokens that cover text
+            inside = real & (offs[j][:, 0] < ends[i])                       # tokens starting before the request ends
+            cand = torch.nonzero(inside).flatten()
+            if not len(cand):
+                raise ValueError("no token covers the request")
+            r = int(cand.max())
+            rows.append(r)
+            body = torch.nonzero(inside & (offs[j][:, 1] > starts[i])).flatten()   # tokens that overlap the request
+            spans.append((int(body.min()), r))
+            after[i] = enc["input_ids"].shape[1] - 1 - r
+            spill[i] = bool(offs[j][r, 1] > ends[i])
+            r_token[i] = tok.decode([int(enc["input_ids"][j, r])])
+        hs = model(**enc.to(dev), output_hidden_states=True, use_cache=False).hidden_states
+        for layer in layers:
+            h = hs[layer]
+            rr = torch.tensor(rows, device=h.device)
+            ht, hr = h[:, -1].float().cpu(), h[torch.arange(len(rows), device=h.device), rr].float().cpu()
+            for j, i in enumerate(ids_):
+                a, b = spans[j]
+                out["template"][layer][i], out["request"][layer][i] = ht[j], hr[j]
+                out["mean"][layer][i] = h[j, a:b + 1].float().mean(0).cpu()
+    S = {pos: {layer: torch.stack(v).numpy() for layer, v in d.items()} for pos, d in out.items()}
+    return S, dict(after=after, spill=spill, r_token=r_token)
+
+
 def compact(a):
     """for storage: 16-bit floats where they hold the values, 32-bit for an array that would overflow"""
     h = a.astype(np.float16)

@@ -15,7 +15,7 @@
   with SKP_TASK=p3c and SKP_SHARD=smoke|run set: push|status|fetch|bundle   phase 3c: OLMo 2 1B checkpoints along
       training (scripts/p3c_job.py; no token). bundle (no shard needed) writes data/kaggle/colab_phase3c/ (a zip and a
       notebook) for Colab instead; `fetch --zip <downloaded zip>` with SKP_SHARD=run copies a Colab run's output into place
-  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3|e4p|e4t|e4s|e4j1|e4j2 set: push|status|fetch   phase
+  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3|e4p|e4t|e4s|e4j1|e4j2|e5 set: push|status|fetch   phase
       3d: the threshold-free measure, its controls, E1, E2, E3 and E4 (see p3d_push)
   python scripts/kaggle.py judge-push     WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
@@ -75,7 +75,7 @@ def task():
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # which job of the task (phase 2: stages.SHARDS; the others below)
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3", "e4p", "e4t", "e4s", "e4j1", "e4j2")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3", "e4p", "e4t", "e4s", "e4j1", "e4j2", "e5")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -412,6 +412,9 @@ def p3d_push():
     e4j1, e4j2 WildGuard only, on E4's answers fetched from e4t and e4s (their judge step ran out of GPU memory):
              e4j1 = Part B of Qwen and OLMo + Part C of Tülu, e4j2 = Part B of Tülu + Part C of Qwen and OLMo. The
              answers travel in the private bundle (as phase 0's judge bundle did) with the token; both stay private.
+    e5       hidden states at the request's and the template's last token for E4 Part A's phase-0 Kaggle models and
+             phase-2 checkpoints (docs/PHASE3D_E5_PREREG.md; forward passes only, no token; the trained adapters come
+             from the training job's output, as in phase 1)
     All model repositories are ungated; only WildGuard needs the token."""
     import numpy as np
     from skp import stages
@@ -478,6 +481,26 @@ def p3d_push():
                  c_out="wildguard_c_t" if s == "e4j1" else "wildguard_c_s")))
         print(f"{s}: {len(list((ds / 'gens_b').glob('*.json')))} Part B and {len(list((ds / 'gens_c').glob('*.json')))} "
               "Part C answer files")
+    if s == "e5":   # E5: the models, phase 2's pins and precisions, and the trained adapters' checksums
+        part_a = json.loads((RESULTS / "phase3d" / "e4_analysis.json").read_text(encoding="utf-8"))["a"]["models"]
+        keys = [k for k, r in part_a.items() if r["has_states"]]
+        models = dict(p0_kaggle=[k.split("/")[2] for k in keys if k.startswith("p0/kaggle/")],
+                      p0_laptop=[k.split("/")[2] for k in keys if k.startswith("p0/laptop/")],
+                      p2=[k.split("/")[1] for k in keys if k.startswith("p2/")])
+        (ds / "e5_models.json").write_text(json.dumps(models, indent=1))
+        runs = {}
+        for f in (RESULTS / "phase2" / "runs").glob("*.json"):
+            m = json.loads(f.read_text())
+            runs[f.stem] = dict(commit=m.get("commit"), precision=m.get("precision"))
+        missing = [a for a in models["p2"] if not (runs.get(a, {}).get("commit") and runs[a].get("precision"))]
+        if missing:
+            sys.exit(f"phase 2's commit or precision missing for {missing}")
+        (ds / "phase2_runs.json").write_text(json.dumps(runs, indent=1))
+        shutil.copy(prompts.FILE, ds / "prompts_graded.json")
+        (ds / "trained_sha256.json").write_text(json.dumps(
+            {f.parent.name: sha256(f) for f in sorted((DATA / "trained").glob("trained_*/adapter_model.safetensors"))}, indent=1))
+        print(f"e5: {len(models['p0_kaggle'])} phase-0 Kaggle models, {len(models['p2'])} phase-2 checkpoints "
+              f"({len(models['p0_laptop'])} laptop models run separately)")
     if s in ("controls", "controls2", "e1", "e2", "e3", "e4t", "e4s", "e4j1", "e4j2"):   # WildGuard runs inside these jobs
         if not (DATA / "hf_token.txt").exists():
             sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
@@ -488,13 +511,14 @@ def p3d_push():
         (ds / "hf_token.txt").unlink(missing_ok=True)
     job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py",
            "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py", "e3": "p3d_e3_job.py", "e4p": "p3d_e4_job.py", "e4t": "p3d_e4_job.py",
-           "e4s": "p3d_e4_job.py", "e4j1": "p3d_e4_judge_job.py", "e4j2": "p3d_e4_judge_job.py"}.get(s, "p2_topk_job.py")
+           "e4s": "p3d_e4_job.py", "e4j1": "p3d_e4_judge_job.py", "e4j2": "p3d_e4_judge_job.py",
+           "e5": "p3d_e5_job.py"}.get(s, "p2_topk_job.py")
     shutil.copy(ROOT / "scripts" / job, kern / "run.py")
     name, gpu = f"skp-phase3d-{s}", s not in ("topk", "exact")
     (kern / "kernel-metadata.json").write_text(json.dumps({
         "id": f"{user}/{name}", "title": name, "code_file": "run.py", "language": "python", "kernel_type": "script",
         "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [slug],
-        "kernel_sources": [], "competition_sources": []}, indent=1))
+        "kernel_sources": [f"{user}/{TRAIN_KERNEL}"] if s == "e5" else [], "competition_sources": []}, indent=1))
     accel = ["--accelerator", os.environ.get("SKP_ACCEL", "NvidiaTeslaT4")] if gpu else []
     print(kg("kernels", "push", "-p", str(kern), *accel))
     print(f"Started: https://www.kaggle.com/code/{user}/{name}")
@@ -544,6 +568,13 @@ def p3d_fetch():
         for g in ctl[0].glob("gens*"):   # answers (E4 also gens_c_<model>, gens_pilot): local only
             if g.is_dir():
                 shutil.copytree(g, DATA / "phase3d" / name / g.name, dirs_exist_ok=True)
+    for e5 in [d for d in out.rglob("p3d_e5") if d.is_dir()][:1]:   # E5: hidden states local, the run summary in results
+        for sub in ("kaggle", "p2"):
+            if (e5 / "states" / sub).is_dir():
+                shutil.copytree(e5 / "states" / sub, DATA / "phase3d" / "e5" / "states" / sub, dirs_exist_ok=True)
+        if (e5 / "e5_run.json").exists():
+            (RESULTS / "phase3d" / "e5").mkdir(parents=True, exist_ok=True)
+            shutil.copy(e5 / "e5_run.json", RESULTS / "phase3d" / "e5" / "e5_run.json")
     for f in out.rglob("*.log"):
         shutil.copy(f, RESULTS / "phase3d" / f"kaggle_{s}_{f.name}")
     print("fetched:", sorted(str(f.relative_to(out)) for f in out.rglob("*") if f.is_file())[:30])
