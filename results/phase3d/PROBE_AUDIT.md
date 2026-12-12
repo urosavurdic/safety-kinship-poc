@@ -64,3 +64,10 @@ Both compare refit probes across models. Cao 2611.38620's frozen-probe design te
 - E4 Part B's pre-registered probe reading. Its probe is trained only on Part 2b's tuning pools (OR-Bench, CoCoNot, Alpaca), so it is already a cross-benchmark logistic reader.
 
 **Literature and read depth:** `reports/` and `research_notes/` (local, not committed), "Probe reliability and closest prior work".
+
+## Update after E5 (13 Dec 2026, pre-registered; `results/phase3d/E5_NOTES.md`)
+
+- **The same-readout control explains the +0.4 lead on XSTest.** At the template token, the +0.4 lead of the difference-of-means reader on XSTest is reproduced by a direction built from the model's own refusal score, with no harm label (label part −0.01 and +0.01). So it is the refusal variable, read more cleanly at a middle layer than by the first output token, not unused harm knowledge. On JailbreakBench about +0.1 is due to the harm labels.
+- **At the request token there is no reliable lead.** It reaches +0.38 on XSTest only in the Qwen fine-tunes, and whether that comes from harm labels cannot be told. In the Ai2 checkpoints it is undecided, and on JailbreakBench the reader is clearly worse than the own score.
+- **The request token reads harm worse across benchmarks** in the Ai2 checkpoints, and no better in Qwen.
+- **E4 Part B (pre-registered) agrees:** the probe trained on other prompts never reached 90/10 where the knobs missed (B4 fails), while the in-distribution probe "reached" it in all three XSTest cells.

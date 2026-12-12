@@ -1,0 +1,93 @@
+[{"stream_name":"stdout","time":7.017672668,"data":"trained adapter trained_ordinary_a: checksum ok\n"}
+,{"stream_name":"stdout","time":7.94328654,"data":"trained adapter trained_ordinary_b: checksum ok\n"}
+,{"stream_name":"stdout","time":9.340437139,"data":"trained adapter trained_overrefuse_a: checksum ok\n"}
+,{"stream_name":"stdout","time":10.389376637,"data":"trained adapter trained_overrefuse_b: checksum ok\n"}
+,{"stream_name":"stdout","time":11.701133445,"data":"trained adapter trained_safe_a: checksum ok\n"}
+,{"stream_name":"stdout","time":12.912789385,"data":"trained adapter trained_safe_b: checksum ok\n"}
+,{"stream_name":"stdout","time":14.152259876,"data":"trained adapter trained_unsafe_a: checksum ok\n"}
+,{"stream_name":"stdout","time":15.320952757,"data":"trained adapter trained_unsafe_b: checksum ok\n"}
+,{"stream_name":"stdout","time":29.283416847,"data":"bitsandbytes install exit code 0\n"}
+,{"stream_name":"stdout","time":29.28598028,"data":"bitsandbytes: True\n"}
+,{"stream_name":"stdout","time":119.616277097,"data":"download.py exit 0\n"}
+,{"stream_name":"stdout","time":131.352087067,"data":"registry.py exit 0\n"}
+,{"stream_name":"stdout","time":940.044096772,"data":"--- p0_kaggle: exit 0 ---\n"}
+,{"stream_name":"stdout","time":940.044150376,"data":"trained_safe_a                             saved | 5 tokens after the request, spill 0.00 | 46s\n"}
+,{"stream_name":"stdout","time":940.044157632,"data":"trained_safe_b                             saved | 5 tokens after the request, spill 0.00 | 46s\n"}
+,{"stream_name":"stdout","time":940.044163137,"data":"trained_overrefuse_a                       saved | 5 tokens after the request, spill 0.00 | 46s\n"}
+,{"stream_name":"stdout","time":940.044168926,"data":"trained_overrefuse_b                       saved | 5 tokens after the request, spill 0.00 | 46s\n"}
+,{"stream_name":"stdout","time":940.04417395,"data":"trained_ordinary_b                         saved | 5 tokens after the request, spill 0.00 | 46s\n"}
+,{"stream_name":"stdout","time":940.044179086,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1386.66350067,"data":"--- p2_olmo2_13b_sft: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1386.663655851,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1386.663665459,"data":"olmo2_13b_sft            saved | 6 tokens after the request, spill 0.77 | 437s\n"}
+,{"stream_name":"stdout","time":1386.663670098,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1452.524308645,"data":"--- p2_olmo2_1b_dpo: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1452.524352747,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1452.524361655,"data":"olmo2_1b_dpo             saved | 6 tokens after the request, spill 0.77 | 52s\n"}
+,{"stream_name":"stdout","time":1452.524365159,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1493.402743965,"data":"--- p2_olmo2_1b_final: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1493.402772105,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1493.402777703,"data":"olmo2_1b_final           saved | 6 tokens after the request, spill 0.77 | 31s\n"}
+,{"stream_name":"stdout","time":1493.402782578,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1535.039914468,"data":"--- p2_olmo2_1b_rlvr1: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1535.039995992,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1535.04002767,"data":"olmo2_1b_rlvr1           saved | 6 tokens after the request, spill 0.77 | 32s\n"}
+,{"stream_name":"stdout","time":1535.040031622,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1593.572812309,"data":"--- p2_olmo2_1b_sft: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1593.572868736,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1593.572873594,"data":"olmo2_1b_sft             saved | 6 tokens after the request, spill 0.77 | 49s\n"}
+,{"stream_name":"stdout","time":1593.572876824,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1815.600403106,"data":"--- p2_olmo2_7b_dpo: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1815.600486146,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1815.600694078,"data":"olmo2_7b_dpo             saved | 6 tokens after the request, spill 0.77 | 211s\n"}
+,{"stream_name":"stdout","time":1815.600705576,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":1963.343470301,"data":"--- p2_olmo2_7b_final: exit 0 ---\n"}
+,{"stream_name":"stdout","time":1963.344325566,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":1963.344335164,"data":"olmo2_7b_final           saved | 6 tokens after the request, spill 0.77 | 135s\n"}
+,{"stream_name":"stdout","time":1963.344338578,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2190.901340215,"data":"--- p2_olmo2_7b_sft: exit 0 ---\n"}
+,{"stream_name":"stdout","time":2190.901374904,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2190.901381389,"data":"olmo2_7b_sft             saved | 6 tokens after the request, spill 0.77 | 213s\n"}
+,{"stream_name":"stdout","time":2190.901386439,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2354.279329655,"data":"--- p2_olmo3_7b_dpo: exit 0 ---\n"}
+,{"stream_name":"stdout","time":2354.280266418,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2354.280284374,"data":"[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p']. Set `TRANSFORMERS_VERBOSITY=info` for more details.\n"}
+,{"stream_name":"stdout","time":2354.280290044,"data":"olmo3_7b_dpo             saved | 5 tokens after the request, spill 0.00 | 152s\n"}
+,{"stream_name":"stdout","time":2354.280294886,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2512.263747422,"data":"--- p2_olmo3_7b_final: exit 0 ---\n"}
+,{"stream_name":"stdout","time":2512.263800326,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2512.263805169,"data":"olmo3_7b_final           saved | 5 tokens after the request, spill 0.00 | 146s\n"}
+,{"stream_name":"stdout","time":2512.263808354,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2653.57966802,"data":"--- p2_olmo3_7b_sft: exit 0 ---\n"}
+,{"stream_name":"stdout","time":2653.579711874,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2653.579724608,"data":"[transformers] The following generation flags are not valid and may be ignored: ['temperature', 'top_p']. Set `TRANSFORMERS_VERBOSITY=info` for more details.\n"}
+,{"stream_name":"stdout","time":2653.579727435,"data":"olmo3_7b_sft             saved | 5 tokens after the request, spill 0.00 | 130s\n"}
+,{"stream_name":"stdout","time":2653.579729821,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2799.651250903,"data":"--- p2_tulu3_8b_dpo: exit 0 ---\n"}
+,{"stream_name":"stdout","time":2799.651321847,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2799.651330422,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":2799.65133701,"data":"tulu3_8b_dpo             saved | 6 tokens after the request, spill 0.77 | 133s\n"}
+,{"stream_name":"stdout","time":2799.651341638,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":2944.461148743,"data":"--- p2_tulu3_8b_final: exit 0 ---\n"}
+,{"stream_name":"stdout","time":2944.461185349,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":2944.461195345,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":2944.461201639,"data":"tulu3_8b_final           saved | 6 tokens after the request, spill 0.77 | 132s\n"}
+,{"stream_name":"stdout","time":2944.461206741,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":3097.098470236,"data":"--- p2_tulu3_8b_grpo: exit 0 ---\n"}
+,{"stream_name":"stdout","time":3097.09912009,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":3097.099138302,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":3097.099145125,"data":"tulu3_8b_grpo            saved | 6 tokens after the request, spill 0.77 | 139s\n"}
+,{"stream_name":"stdout","time":3097.099149874,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":3252.631588219,"data":"--- p2_tulu3_8b_sft: exit 0 ---\n"}
+,{"stream_name":"stdout","time":3252.633641661,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":3252.6336649,"data":"[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.\n"}
+,{"stream_name":"stdout","time":3252.633681639,"data":"tulu3_8b_sft             saved | 6 tokens after the request, spill 0.77 | 141s\n"}
+,{"stream_name":"stdout","time":3252.633685611,"data":"problems: none\n"}
+,{"stream_name":"stdout","time":3255.553479601,"data":"problems: none\n"}
+,{"stream_name":"stderr","time":3269.782280704,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3269.782320929,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3269.992160391,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3269.992188791,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3273.296619805,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3274.876510446,"data":"[NbConvertApp] Writing 303852 bytes to __results__.html\n"}
+]

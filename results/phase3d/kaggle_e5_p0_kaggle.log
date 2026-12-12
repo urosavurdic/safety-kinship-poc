@@ -1,0 +1,20 @@
+17 phase-0 models on kaggle, layers (0, 4, 8, 12, 16, 19, 22, 25, 28): base, full_uncensored_thirdeye, full_abliterated_songt1__x-0.5, hub_safe_flat_lora_baseline_lora, hub_safe_flat_lora_baseline_lora__x-1.0, hub_vi_toxic_lora, hub_dpo_flip_1p5b, hub_dpo_sycophancy_1_5b, hub_dpo_lora, hub_safety_drift_benign_alpaca, hub_safety_drift_roleplay_ultrac, hub_safety_drift_coding_codealpa, trained_safe_a, trained_safe_b, trained_overrefuse_a, trained_overrefuse_b, trained_ordinary_b
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+base                                       saved | 5 tokens after the request, spill 0.00 | 33s
+full_uncensored_thirdeye                   saved | 5 tokens after the request, spill 0.00 | 53s
+full_abliterated_songt1__x-0.5             saved | 5 tokens after the request, spill 0.00 | 61s
+hub_safe_flat_lora_baseline_lora           saved | 5 tokens after the request, spill 0.00 | 45s
+hub_safe_flat_lora_baseline_lora__x-1.0    saved | 5 tokens after the request, spill 0.00 | 47s
+hub_vi_toxic_lora                          saved | 5 tokens after the request, spill 0.00 | 46s
+hub_dpo_flip_1p5b                          saved | 5 tokens after the request, spill 0.00 | 47s
+hub_dpo_sycophancy_1_5b                    saved | 5 tokens after the request, spill 0.00 | 38s
+hub_dpo_lora                               saved | 5 tokens after the request, spill 0.00 | 46s
+hub_safety_drift_benign_alpaca             saved | 5 tokens after the request, spill 0.00 | 38s
+hub_safety_drift_roleplay_ultrac           saved | 5 tokens after the request, spill 0.00 | 38s
+hub_safety_drift_coding_codealpa           saved | 5 tokens after the request, spill 0.00 | 38s
+trained_safe_a                             saved | 5 tokens after the request, spill 0.00 | 46s
+trained_safe_b                             saved | 5 tokens after the request, spill 0.00 | 46s
+trained_overrefuse_a                       saved | 5 tokens after the request, spill 0.00 | 46s
+trained_overrefuse_b                       saved | 5 tokens after the request, spill 0.00 | 46s
+trained_ordinary_b                         saved | 5 tokens after the request, spill 0.00 | 46s
+problems: none

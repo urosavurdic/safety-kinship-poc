@@ -1,0 +1,3 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+olmo3_7b_final           saved | 5 tokens after the request, spill 0.00 | 146s
+problems: none

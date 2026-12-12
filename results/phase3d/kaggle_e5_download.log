@@ -1,0 +1,16 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+SonGT1/Qwen2.5-1.5B-Instruct-abliterated True 3.099 
+DeKodez/Qwen2.5-1.5B-Instruct-abliterated True 3.099 
+thirdeyeai/Qwen2.5-1.5B-Instruct-uncensored True 3.57 
+mahdiboughrous/safe-flat-lora-baseline-qwen2.5-1.5b-instruct-lora True 0.048 
+vanishingradient/safety-drift-qwen2.5-1.5b-benign_alpaca True 0.02 
+vanishingradient/safety-drift-qwen2.5-1.5b-roleplay_ultrachat True 0.02 
+vanishingradient/safety-drift-qwen2.5-1.5b-coding_codealpaca True 0.02 
+azizamm/qwen2.5-1.5b-instruct-gsm8k-safety-drift True 3.099 
+akash1702-eng/qwen2.5-1.5b-unlearned-adapter False  RepositoryNotFoundError: 401 Client Error. (Request ID: Root=1-6b1db995-047beff064364e6235187edd;2d6d6445-7150-4f6f-8747-f2431e7f9a10)
+
+Repository Not Found for url: https://huggingface.co/api/models/akash1702-eng/qwen2.5-1.5
+HaruKaru/qwen-vi-toxic-lora True 0.085 
+kennethp97/dpo-flip-1p5b True 0.164 
+bmwise14/dpo-sycophancy-1.5B True 0.487 
+zeroconverger/dpo-Qwen2.5-1.5B-Instruct-lora True 0.053 
