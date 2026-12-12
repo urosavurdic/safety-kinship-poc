@@ -421,6 +421,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--states", help="another states folder (a code check on synthetic states)")
+    ap.add_argument("--tag", help="write e5_analysis_<tag>.json and E5_<tag>.md (an extension), leaving the pre-registered "
+                                  "e5_analysis.json and E5.md untouched")
     a = ap.parse_args()
     if a.states:
         STATES = Path(a.states)
@@ -475,9 +477,9 @@ def main():
     cl = clusters(list(rows), stored_primary)
     J = dict(models=rows, not_run=not_run, clusters=cl, predictions=predictions(rows, cl, rng),
              laptop_models_included=any(k.startswith("p0/laptop/") for k in rows))
-    name = "e5_analysis_quick" if a.quick else "e5_analysis"
-    (OUT / f"{name}.json").write_text(json.dumps(J, indent=1, default=str), encoding="utf-8")
-    (OUT / ("E5_QUICK.md" if a.quick else "E5.md")).write_text(report(json.loads(json.dumps(J, default=str))), encoding="utf-8")
+    suffix = "_quick" if a.quick else f"_{a.tag}" if a.tag else ""
+    (OUT / f"e5_analysis{suffix}.json").write_text(json.dumps(J, indent=1, default=str), encoding="utf-8")
+    (OUT / f"E5{suffix.upper()}.md").write_text(report(json.loads(json.dumps(J, default=str))), encoding="utf-8")
     print(json.dumps(J["predictions"], indent=1, default=str)[:4000])
 
 
