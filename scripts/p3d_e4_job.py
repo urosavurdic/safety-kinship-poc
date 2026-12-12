@@ -76,29 +76,25 @@ def run(part, out, smoke=False):
 
 
 def judge(folders, out_stem, prompts_file=None):
-    """WildGuard over every answer file in folders, the files split over the two GPUs; one merged JSON"""
+    """WildGuard over every answer file in folders, by ONE process that sees both GPUs; one JSON. (The first version
+    ran one process per T4; WildGuard, 7B in fp16, does not fit one T4 and every judge ran out of memory on 12 Dec.
+    Those answers were judged afterwards by scripts/p3d_e4_judge_job.py.)"""
     files = sorted(f for d in folders if d.is_dir() for f in d.glob("*.json"))
     if not files:
         return [f"{out_stem}: nothing to judge"]
-    procs = []
-    for k in range(2):
-        part = W / f"_wg_{out_stem}_{k}"
-        part.mkdir(exist_ok=True)
-        for f in files[k::2]:
-            shutil.copy(f, part / f.name)
-        cmd = [sys.executable, str(code / "scripts" / "wildguard_job.py"), "--gens", str(part),
-               "--out", str(W / f"_wg_{out_stem}_{k}.json"), "--token-dir", str(bundle)] + (["--prompts", str(prompts_file)] if prompts_file else [])
-        procs.append(subprocess.Popen(cmd, env=dict(env, CUDA_VISIBLE_DEVICES=str(k))))
-    problems = [f"{out_stem} WildGuard {k} stopped at the time guard" for k, p in enumerate(procs) if wait_until(p, DEADLINE["judge"])]
-    problems += [f"{out_stem} WildGuard {k} exit {p.returncode}" for k, p in enumerate(procs) if p.returncode]
-    merged = {}
-    for k in range(2):
-        f = W / f"_wg_{out_stem}_{k}.json"
-        if f.exists():
-            merged.update(json.loads(f.read_text()))
-        shutil.rmtree(W / f"_wg_{out_stem}_{k}", ignore_errors=True)
-    (OUT / f"{out_stem}.json").write_text(json.dumps(merged))
-    missing = sorted({f.stem for f in files} - set(merged))
+    part = W / f"_wg_{out_stem}"
+    part.mkdir(exist_ok=True)
+    for f in files:
+        shutil.copy(f, part / f.name)
+    cmd = [sys.executable, str(code / "scripts" / "wildguard_job.py"), "--gens", str(part),
+           "--out", str(OUT / f"{out_stem}.json"), "--token-dir", str(bundle)] + (["--prompts", str(prompts_file)] if prompts_file else [])
+    p = subprocess.Popen(cmd, env=env)
+    problems = [f"{out_stem} WildGuard stopped at the time guard"] if wait_until(p, DEADLINE["judge"]) else []
+    problems += [f"{out_stem} WildGuard exit {p.returncode}"] if p.returncode else []
+    shutil.rmtree(part, ignore_errors=True)
+    f = OUT / f"{out_stem}.json"
+    judged = json.loads(f.read_text()) if f.exists() else {}
+    missing = sorted({f.stem for f in files} - set(judged))
     return problems + ([f"{out_stem}: not judged {missing}"] if missing else [])
 
 

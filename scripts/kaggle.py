@@ -15,7 +15,7 @@
   with SKP_TASK=p3c and SKP_SHARD=smoke|run set: push|status|fetch|bundle   phase 3c: OLMo 2 1B checkpoints along
       training (scripts/p3c_job.py; no token). bundle (no shard needed) writes data/kaggle/colab_phase3c/ (a zip and a
       notebook) for Colab instead; `fetch --zip <downloaded zip>` with SKP_SHARD=run copies a Colab run's output into place
-  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3|e4p|e4t|e4s set: push|status|fetch   phase
+  with SKP_TASK=p3d and SKP_SHARD=topk|exact|raters|controls|controls2|e1|e2|e3|e4p|e4t|e4s|e4j1|e4j2 set: push|status|fetch   phase
       3d: the threshold-free measure, its controls, E1, E2, E3 and E4 (see p3d_push)
   python scripts/kaggle.py judge-push     WildGuard as a third refusal judge (scripts/wildguard_job.py) on all answers
   python scripts/kaggle.py judge-status | judge-fetch
@@ -75,7 +75,7 @@ def task():
 def shard():
     s = os.environ.get("SKP_SHARD", "")   # which job of the task (phase 2: stages.SHARDS; the others below)
     allowed = {"p3": ("smoke", "data", "s0", "s1"), "p3b": ("pilot", "r1", "r2", "r3", "r4"),
-               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3", "e4p", "e4t", "e4s")}.get(task(), ("a", "b", "c", "smoke"))
+               "p3c": ("smoke", "run"), "p3d": ("topk", "exact", "raters", "controls", "controls2", "e1", "e2", "e3", "e4p", "e4t", "e4s", "e4j1", "e4j2")}.get(task(), ("a", "b", "c", "smoke"))
     if s not in allowed:
         sys.exit(f"SKP_SHARD must be one of {allowed}")
     return s
@@ -409,6 +409,9 @@ def p3d_push():
              scripts/p3d_e3.py data), then WildGuard (GPU; token as above)
     e4p      E4's knob pilot on validation prompts only (docs/PHASE3D_E4_PREREG.md; keyword judge, no token)
     e4t, e4s E4's Parts B and C: Tülu 3 8B (e4t) or Qwen2.5-1.5B and OLMo 2 1B SFT (e4s), then WildGuard (token as above)
+    e4j1, e4j2 WildGuard only, on E4's answers fetched from e4t and e4s (their judge step ran out of GPU memory):
+             e4j1 = Part B of Qwen and OLMo + Part C of Tülu, e4j2 = Part B of Tülu + Part C of Qwen and OLMo. The
+             answers travel in the private bundle (as phase 0's judge bundle did) with the token; both stay private.
     All model repositories are ungated; only WildGuard needs the token."""
     import numpy as np
     from skp import stages
@@ -452,9 +455,30 @@ def p3d_push():
     if s == "e3":
         shutil.copy(prompts.FILE, ds / "prompts_graded.json")
         shutil.copy(DATA / "phase3d" / "e3_sft.json", ds / "e3_sft.json")
-    if s.startswith("e4"):   # which E4 job the shared job script runs
+    if s in ("e4p", "e4t", "e4s"):   # which E4 job the shared job script runs
         (ds / "e4_group.txt").write_text(s[2:].replace("p", "pilot"))
-    if s in ("controls", "controls2", "e1", "e2", "e3", "e4t", "e4s"):   # WildGuard runs inside these jobs
+    if s in ("e4j1", "e4j2"):   # the judge-only rerun: which answer files and which output names
+        e4 = DATA / "phase3d" / "e4"
+        b_models, c_models = (("qwen", "olmo"), ("tulu",)) if s == "e4j1" else (("tulu",), ("qwen", "olmo"))
+        (ds / "gens_b").mkdir()
+        (ds / "gens_c").mkdir()
+        for m in b_models:
+            for f in sorted((e4 / "gens").glob(f"{m}_*.json")):
+                shutil.copy(f, ds / "gens_b" / f.name)
+        for m in c_models:
+            for f in sorted((e4 / f"gens_c_{m}").glob("*.json")):
+                shutil.copy(f, ds / "gens_c" / f.name)
+        pf = [e4 / f"sample_prompts_{m}.json" for m in ("qwen", "olmo", "tulu")]
+        if len({f.read_bytes() for f in pf}) != 1:
+            sys.exit("Part C prompt files differ between models")
+        shutil.copy(pf[0], ds / "sample_prompts.json")
+        shutil.copy(prompts.FILE, ds / "prompts_graded.json")
+        (ds / "e4_judge.json").write_text(json.dumps(
+            dict(b_out="wildguard_b_s" if s == "e4j1" else "wildguard_b_t",
+                 c_out="wildguard_c_t" if s == "e4j1" else "wildguard_c_s")))
+        print(f"{s}: {len(list((ds / 'gens_b').glob('*.json')))} Part B and {len(list((ds / 'gens_c').glob('*.json')))} "
+              "Part C answer files")
+    if s in ("controls", "controls2", "e1", "e2", "e3", "e4t", "e4s", "e4j1", "e4j2"):   # WildGuard runs inside these jobs
         if not (DATA / "hf_token.txt").exists():
             sys.exit("WildGuard is gated: put a Hugging Face read token in data/hf_token.txt first")
         shutil.copy(DATA / "hf_token.txt", ds / "hf_token.txt")
@@ -464,7 +488,7 @@ def p3d_push():
         (ds / "hf_token.txt").unlink(missing_ok=True)
     job = {"raters": "p3d_raters_job.py", "controls": "p3d_controls_job.py", "controls2": "p3d_controls2_job.py",
            "e1": "p3d_e1_job.py", "e2": "p3d_e2_job.py", "e3": "p3d_e3_job.py", "e4p": "p3d_e4_job.py", "e4t": "p3d_e4_job.py",
-           "e4s": "p3d_e4_job.py"}.get(s, "p2_topk_job.py")
+           "e4s": "p3d_e4_job.py", "e4j1": "p3d_e4_judge_job.py", "e4j2": "p3d_e4_judge_job.py"}.get(s, "p2_topk_job.py")
     shutil.copy(ROOT / "scripts" / job, kern / "run.py")
     name, gpu = f"skp-phase3d-{s}", s not in ("topk", "exact")
     (kern / "kernel-metadata.json").write_text(json.dumps({
