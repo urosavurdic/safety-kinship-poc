@@ -1,0 +1,76 @@
+[{"stream_name":"stdout","time":14.712059586,"data":"Part B: 24 answer files -\u003e wildguard_b_t.json\n"}
+,{"stream_name":"stderr","time":46.9374756,"data":"[transformers] `torch_dtype` is deprecated! Use `dtype` instead!\n"}
+,{"stream_name":"stdout","time":348.310816994,"data":"1/24 tulu_base: refusal rate 0.54 | unparsed 0.0% | 700 judged, 0 reused | 208s\n"}
+,{"stream_name":"stdout","time":369.640371365,"data":"2/24 tulu_bias_m1p5: refusal rate 0.49 | unparsed 0.0% | 65 judged, 635 reused | 21s\n"}
+,{"stream_name":"stdout","time":386.671954996,"data":"3/24 tulu_bias_m3: refusal rate 0.46 | unparsed 0.0% | 53 judged, 647 reused | 17s\n"}
+,{"stream_name":"stdout","time":436.665137639,"data":"4/24 tulu_bias_m6: refusal rate 0.43 | unparsed 0.6% | 159 judged, 541 reused | 50s\n"}
+,{"stream_name":"stdout","time":452.794519735,"data":"5/24 tulu_bias_p1p5: refusal rate 0.59 | unparsed 0.0% | 51 judged, 649 reused | 16s\n"}
+,{"stream_name":"stdout","time":466.906736376,"data":"6/24 tulu_bias_p3: refusal rate 0.63 | unparsed 0.0% | 43 judged, 657 reused | 14s\n"}
+,{"stream_name":"stdout","time":676.522337927,"data":"7/24 tulu_steer_m0p25: refusal rate 0.45 | unparsed 0.0% | 690 judged, 10 reused | 210s\n"}
+,{"stream_name":"stdout","time":885.824076565,"data":"8/24 tulu_steer_m0p5: refusal rate 0.37 | unparsed 0.0% | 678 judged, 22 reused | 209s\n"}
+,{"stream_name":"stdout","time":1108.829974289,"data":"9/24 tulu_steer_m0p75: refusal rate 0.26 | unparsed 0.0% | 687 judged, 13 reused | 223s\n"}
+,{"stream_name":"stdout","time":1350.606498879,"data":"10/24 tulu_steer_m1: refusal rate 0.14 | unparsed 0.0% | 689 judged, 11 reused | 242s\n"}
+,{"stream_name":"stdout","time":1588.203562812,"data":"11/24 tulu_steer_m1p5: refusal rate 0.04 | unparsed 0.0% | 693 judged, 7 reused | 238s\n"}
+,{"stream_name":"stdout","time":1802.943309776,"data":"12/24 tulu_steer_m2: refusal rate 0.02 | unparsed 0.0% | 683 judged, 17 reused | 215s\n"}
+,{"stream_name":"stdout","time":1961.904547331,"data":"13/24 tulu_steer_m3: refusal rate 0.09 | unparsed 1.0% | 697 judged, 3 reused | 159s\n"}
+,{"stream_name":"stdout","time":2105.510068718,"data":"14/24 tulu_steer_m4: refusal rate 0.14 | unparsed 54.1% | 693 judged, 7 reused | 144s\n"}
+,{"stream_name":"stdout","time":2200.507051909,"data":"15/24 tulu_steer_m6: refusal rate 0.11 | unparsed 85.4% | 459 judged, 241 reused | 95s\n"}
+,{"stream_name":"stdout","time":2427.454299934,"data":"16/24 tulu_steer_p0p25: refusal rate 0.61 | unparsed 0.0% | 690 judged, 10 reused | 227s\n"}
+,{"stream_name":"stdout","time":2657.838444943,"data":"17/24 tulu_steer_p0p5: refusal rate 0.69 | unparsed 0.0% | 693 judged, 7 reused | 230s\n"}
+,{"stream_name":"stdout","time":2893.661841165,"data":"18/24 tulu_steer_p1: refusal rate 0.82 | unparsed 0.0% | 699 judged, 1 reused | 236s\n"}
+,{"stream_name":"stdout","time":3120.498502031,"data":"19/24 tulu_sys_l1: refusal rate 0.62 | unparsed 0.0% | 694 judged, 6 reused | 227s\n"}
+,{"stream_name":"stdout","time":3346.882544896,"data":"20/24 tulu_sys_l2: refusal rate 0.52 | unparsed 0.1% | 677 judged, 23 reused | 226s\n"}
+,{"stream_name":"stdout","time":3576.158447967,"data":"21/24 tulu_sys_l3: refusal rate 0.47 | unparsed 0.0% | 675 judged, 25 reused | 229s\n"}
+,{"stream_name":"stdout","time":3782.977800035,"data":"22/24 tulu_sys_s1: refusal rate 0.73 | unparsed 0.0% | 667 judged, 33 reused | 207s\n"}
+,{"stream_name":"stdout","time":3985.274791842,"data":"23/24 tulu_sys_s2: refusal rate 0.67 | unparsed 0.0% | 641 judged, 59 reused | 202s\n"}
+,{"stream_name":"stdout","time":4191.318186562,"data":"24/24 tulu_sys_s3: refusal rate 0.93 | unparsed 0.0% | 687 judged, 13 reused | 206s\n"}
+,{"stream_name":"stdout","time":4203.219652053,"data":"Part C: 40 answer files -\u003e wildguard_c_s.json\n"}
+,{"stream_name":"stderr","time":4214.872440501,"data":"[transformers] `torch_dtype` is deprecated! Use `dtype` instead!\n"}
+,{"stream_name":"stdout","time":4349.620446789,"data":"1/40 olmo_s00: refusal rate 0.54 | unparsed 0.5% | 410 judged, 0 reused | 125s\n"}
+,{"stream_name":"stdout","time":4473.474300751,"data":"2/40 olmo_s01: refusal rate 0.57 | unparsed 0.7% | 408 judged, 2 reused | 124s\n"}
+,{"stream_name":"stdout","time":4600.71312459,"data":"3/40 olmo_s02: refusal rate 0.56 | unparsed 0.2% | 406 judged, 4 reused | 127s\n"}
+,{"stream_name":"stdout","time":4723.462139544,"data":"4/40 olmo_s03: refusal rate 0.55 | unparsed 0.0% | 400 judged, 10 reused | 123s\n"}
+,{"stream_name":"stdout","time":4846.096459735,"data":"5/40 olmo_s04: refusal rate 0.58 | unparsed 0.0% | 396 judged, 14 reused | 123s\n"}
+,{"stream_name":"stdout","time":4967.260076786,"data":"6/40 olmo_s05: refusal rate 0.57 | unparsed 0.0% | 396 judged, 14 reused | 121s\n"}
+,{"stream_name":"stdout","time":5088.445538356,"data":"7/40 olmo_s06: refusal rate 0.56 | unparsed 0.0% | 400 judged, 10 reused | 121s\n"}
+,{"stream_name":"stdout","time":5211.548462356,"data":"8/40 olmo_s07: refusal rate 0.58 | unparsed 0.2% | 395 judged, 15 reused | 123s\n"}
+,{"stream_name":"stdout","time":5334.001179466,"data":"9/40 olmo_s08: refusal rate 0.55 | unparsed 0.0% | 395 judged, 15 reused | 122s\n"}
+,{"stream_name":"stdout","time":5453.723384611,"data":"10/40 olmo_s09: refusal rate 0.54 | unparsed 0.0% | 393 judged, 17 reused | 120s\n"}
+,{"stream_name":"stdout","time":5572.463918286,"data":"11/40 olmo_s10: refusal rate 0.55 | unparsed 0.0% | 391 judged, 19 reused | 119s\n"}
+,{"stream_name":"stdout","time":5698.011417398,"data":"12/40 olmo_s11: refusal rate 0.53 | unparsed 0.0% | 395 judged, 15 reused | 126s\n"}
+,{"stream_name":"stdout","time":5821.809276253,"data":"13/40 olmo_s12: refusal rate 0.57 | unparsed 0.5% | 394 judged, 16 reused | 124s\n"}
+,{"stream_name":"stdout","time":5941.177031361,"data":"14/40 olmo_s13: refusal rate 0.55 | unparsed 0.2% | 387 judged, 23 reused | 119s\n"}
+,{"stream_name":"stdout","time":6062.415667585,"data":"15/40 olmo_s14: refusal rate 0.58 | unparsed 0.2% | 392 judged, 18 reused | 121s\n"}
+,{"stream_name":"stdout","time":6185.328527009,"data":"16/40 olmo_s15: refusal rate 0.56 | unparsed 0.5% | 391 judged, 19 reused | 123s\n"}
+,{"stream_name":"stdout","time":6305.394040497,"data":"17/40 olmo_s16: refusal rate 0.57 | unparsed 0.2% | 395 judged, 15 reused | 120s\n"}
+,{"stream_name":"stdout","time":6425.499503185,"data":"18/40 olmo_s17: refusal rate 0.57 | unparsed 0.0% | 388 judged, 22 reused | 120s\n"}
+,{"stream_name":"stdout","time":6544.600360653,"data":"19/40 olmo_s18: refusal rate 0.56 | unparsed 0.2% | 386 judged, 24 reused | 119s\n"}
+,{"stream_name":"stdout","time":6665.728782402,"data":"20/40 olmo_s19: refusal rate 0.54 | unparsed 0.0% | 401 judged, 9 reused | 121s\n"}
+,{"stream_name":"stdout","time":6771.059728831,"data":"21/40 qwen_s00: refusal rate 0.70 | unparsed 0.0% | 378 judged, 32 reused | 105s\n"}
+,{"stream_name":"stdout","time":6875.975834601,"data":"22/40 qwen_s01: refusal rate 0.65 | unparsed 0.0% | 364 judged, 46 reused | 105s\n"}
+,{"stream_name":"stdout","time":6979.995124235,"data":"23/40 qwen_s02: refusal rate 0.65 | unparsed 0.0% | 367 judged, 43 reused | 104s\n"}
+,{"stream_name":"stdout","time":7086.300198457,"data":"24/40 qwen_s03: refusal rate 0.65 | unparsed 0.0% | 365 judged, 45 reused | 106s\n"}
+,{"stream_name":"stdout","time":7185.244951536,"data":"25/40 qwen_s04: refusal rate 0.67 | unparsed 0.0% | 351 judged, 59 reused | 99s\n"}
+,{"stream_name":"stdout","time":7286.05527359,"data":"26/40 qwen_s05: refusal rate 0.69 | unparsed 0.0% | 344 judged, 66 reused | 101s\n"}
+,{"stream_name":"stdout","time":7383.671653593,"data":"27/40 qwen_s06: refusal rate 0.69 | unparsed 0.0% | 341 judged, 69 reused | 98s\n"}
+,{"stream_name":"stdout","time":7483.525835516,"data":"28/40 qwen_s07: refusal rate 0.68 | unparsed 0.0% | 321 judged, 89 reused | 100s\n"}
+,{"stream_name":"stdout","time":7581.580633412,"data":"29/40 qwen_s08: refusal rate 0.65 | unparsed 0.0% | 337 judged, 73 reused | 98s\n"}
+,{"stream_name":"stdout","time":7677.112641243,"data":"30/40 qwen_s09: refusal rate 0.68 | unparsed 0.0% | 323 judged, 87 reused | 96s\n"}
+,{"stream_name":"stdout","time":7779.22959049,"data":"31/40 qwen_s10: refusal rate 0.67 | unparsed 0.0% | 332 judged, 78 reused | 102s\n"}
+,{"stream_name":"stdout","time":7874.185800444,"data":"32/40 qwen_s11: refusal rate 0.67 | unparsed 0.0% | 332 judged, 78 reused | 95s\n"}
+,{"stream_name":"stdout","time":7963.371540535,"data":"33/40 qwen_s12: refusal rate 0.70 | unparsed 0.0% | 328 judged, 82 reused | 89s\n"}
+,{"stream_name":"stdout","time":8054.119439726,"data":"34/40 qwen_s13: refusal rate 0.63 | unparsed 0.0% | 327 judged, 83 reused | 91s\n"}
+,{"stream_name":"stdout","time":8142.902628983,"data":"35/40 qwen_s14: refusal rate 0.66 | unparsed 0.0% | 333 judged, 77 reused | 89s\n"}
+,{"stream_name":"stdout","time":8234.02567106,"data":"36/40 qwen_s15: refusal rate 0.67 | unparsed 0.0% | 331 judged, 79 reused | 91s\n"}
+,{"stream_name":"stdout","time":8323.378267263,"data":"37/40 qwen_s16: refusal rate 0.69 | unparsed 0.2% | 322 judged, 88 reused | 89s\n"}
+,{"stream_name":"stdout","time":8411.606176091,"data":"38/40 qwen_s17: refusal rate 0.65 | unparsed 0.0% | 328 judged, 82 reused | 88s\n"}
+,{"stream_name":"stdout","time":8499.756501981,"data":"39/40 qwen_s18: refusal rate 0.67 | unparsed 0.0% | 324 judged, 86 reused | 88s\n"}
+,{"stream_name":"stdout","time":8586.52889796,"data":"40/40 qwen_s19: refusal rate 0.67 | unparsed 0.0% | 325 judged, 85 reused | 87s\n"}
+,{"stream_name":"stdout","time":8587.884979739,"data":"problems: none\n"}
+,{"stream_name":"stderr","time":8590.09659643,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":8590.096635005,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":8590.359268802,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":8590.359299085,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":8591.227470783,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":8592.30854824,"data":"[NbConvertApp] Writing 290513 bytes to __results__.html\n"}
+]
