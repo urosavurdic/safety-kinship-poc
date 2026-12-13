@@ -91,7 +91,7 @@ Our angle: training changes, both error rates, graded harm, pre-registered tests
 
 **Pre-registered confirmation (E4 B4).** A probe trained on other prompts never reached a target where the knobs missed. The in-distribution probe "reached" all three XSTest cells.
 
-**Pre-registered, at the request's last token (E5, 32 models).** A harm direction built without the test benchmark:
+**Pre-registered, at the request's last token (E5, 32 models; repeated on 49 with the laptop models, same outcomes).** A harm direction built without the test benchmark:
 - **XSTest:** beats the own score only in the Qwen fine-tunes (+0.38 [+0.17, +0.55]). Whether that comes from harm labels is undecided.
 - **Ai2 checkpoints:** undecided.
 - **JailbreakBench:** clearly worse (−0.40, −1.29).
@@ -163,7 +163,7 @@ Zhao et al. 2507.11878 did the same four-group analysis with same-benchmark cent
 - **Phase 3:** cut and mirror arms not measurable (design error); no positive control for a training-induced separation gain was ever achieved.
 - **Phase 3b:** only one of four DPO recipes collected; not analysed.
 - **E3** (SFT on pre-training checkpoints): inconclusive (looping answers).
-- **E5:** the 17 laptop-only models not run (memory); the 8 phase-3 models out (adapters not kept).
+- **E5:** the 17 laptop-only models were run afterwards as a reported extension (49 models; same outcomes, `results/phase3d/E5_NOTES.md`). The 8 phase-3 models are out (adapters not kept).
 - **Human labels:** the fresh labelling page is ready but unlabelled; all labels so far are benchmark labels or AI judges.
 
 ## Novelty and closest work
