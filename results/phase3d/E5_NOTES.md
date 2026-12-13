@@ -74,3 +74,19 @@ Medians over clusters, 95% intervals over clusters:
 - no causal test;
 - 17 laptop models missing;
 - the template-token numbers above are reported, not pre-registered tests.
+
+## Extension: the 17 laptop models (13 Dec 2026; reported, not part of the pre-registered verdict)
+
+The 17 phase-0 models that never leave the laptop (course adapters, their weight edits, and three others) were run afterwards: `data/phase3d/e5/run_laptop.py`, fp32, about 9 minutes per model. The analysis was rerun on all 49 models with `scripts/e5_analysis.py --tag with_laptop`, giving `e5_analysis_with_laptop.json` and `E5_WITH_LAPTOP.md`. The pre-registered files are untouched.
+
+- **Gate:** all 49 pass. Clusters: 32 in phase 0, 11 in phase 2.
+- **Headline:** unchanged. XSTest "holds in phase 0 only"; JailbreakBench "fails".
+- **XSTest at the request token, phase 0:**
+  - **Lead:** +0.35 [+0.27, +0.46] (pre-registered set: +0.38).
+  - **Harm-label part:** +0.04 [−0.02, +0.16], still undecided and closer to 0.
+  - **Request against template token:** −0.01 [−0.10, +0.03] (equivalent).
+- **Where the errors sit:**
+  - false refusals on the harmless side in 30 of 32 phase-0 clusters (E5-3 holds in phase 0);
+  - misses on the harmless side in 17 of 20 pooled clusters (E5-4 holds).
+- **JailbreakBench:** the lead over the request is −0.41 in phase 0 and −1.29 in phase 2; no model has an interval above 0.
+- **Reading:** the extension confirms the pre-registered picture on twice as many Qwen-family models, including fine-tunes trained to comply with harmful requests.
