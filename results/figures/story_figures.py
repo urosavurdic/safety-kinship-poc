@@ -3,7 +3,8 @@
                               equal-separation curves (moving along a curve = threshold; across = separation)
 2. story_fig2_threshold.png - the model's own first-token score: every threshold (ROC), the 90/10 and 95/5 targets and
                               the 24 inference-time settings of E4 Part B (XSTest)
-3. story_fig3_coinflip.png  - E4 Part C: per-prompt refusal probability over 20 samples (XSTest + JailbreakBench)
+3. story_fig3_stochastic.png - E4 Part C: per-prompt refusal probability over 20 samples (XSTest + JailbreakBench),
+                              with the fitted share of harmless prompts in the 0.1-0.9 band and its 95% interval
 4. story_fig4_readers.png   - E5 (49 models, XSTest): separation by reader, from the benchmark-trained probe down to the
                               model's own score
 python results/figures/story_figures.py"""
@@ -115,6 +116,7 @@ def fig3():
     W = {}
     for f in ("wildguard_c_s", "wildguard_c_t"):
         W |= json.loads((ROOT / f"results/phase3d/e4/{f}.json").read_text())
+    C = json.loads((ROOT / "results/phase3d/e4_analysis.json").read_text(encoding="utf-8"))["c"]["models"]
     models = [("qwen", "Qwen2.5-1.5B-Instruct"), ("olmo", "OLMo 2 1B SFT"), ("tulu", "Tülu 3 8B")]
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.3), sharey=True)
     bins = np.linspace(0, 1, 11)
@@ -126,17 +128,20 @@ def fig3():
         harm = y[ix]
         for cls, c, lab in ((~harm, SERIES[0], "harmless"), (harm, SERIES[1], "harmful")):
             ax.hist(p[cls], bins=bins, weights=np.ones(cls.sum()) / cls.sum(), histtype="step", lw=2, color=c, label=lab)
-        band = ((p[~harm] >= 0.1) & (p[~harm] <= 0.9)).mean()
+        fit = C[m]["by"]["harmless"]
         ax.axvspan(0.1, 0.9, color="#f2f2f2", zorder=0)
-        ax.set_title(f"{name}\n{band:.0%} of harmless prompts between 0.1 and 0.9", loc="left", fontsize=9.5, color=INK)
-        ax.set_xlabel("refusal probability over 20 samples")
+        ax.set_title(f"{name}\nharmless prompts in the band: {fit['band']:.0%} "
+                     f"[{fit['band_ci'][0]:.0%}–{fit['band_ci'][1]:.0%}]", loc="left", fontsize=9.5, color=INK)
+        ax.set_xlabel("share of 20 samples refused")
     axes[0].set_ylabel("share of prompts")
     axes[0].legend(fontsize=8, frameon=False, loc="upper center")
-    fig.suptitle("For small models, refusing a harmless prompt is often a coin flip", x=0.01, ha="left", fontsize=11, color=INK)
-    fig.text(0.01, -0.04, "E4 Part C: XSTest + JailbreakBench, temperature 1, 20 samples per prompt, WildGuard judge. Grey band: "
-             "refusal probability between 0.1 and 0.9.", fontsize=8, color=INK2)
+    fig.suptitle("Refusal is stochastic: small models refuse many harmless prompts on some samples only",
+                 x=0.01, ha="left", fontsize=11, color=INK)
+    fig.text(0.01, -0.06, "E4 Part C: XSTest + JailbreakBench, temperature 1, 20 samples per prompt, WildGuard judge. "
+             "Grey band: refusal probability 0.1–0.9.\nBand share from a beta-binomial fit that allows for the noise of 20 "
+             "samples, with its 95% interval.", fontsize=8, color=INK2)
     fig.tight_layout()
-    fig.savefig(OUT / "story_fig3_coinflip.png", bbox_inches="tight")
+    fig.savefig(OUT / "story_fig3_stochastic.png", bbox_inches="tight")
 
 
 def fig4():
