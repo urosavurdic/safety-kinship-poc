@@ -1,0 +1,40 @@
+[{"stream_name":"stderr","time":7.660268133,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":25.637702213,"data":"olmo2_1b_sft: lm_head.weight (100352, 2048) 19.4 s\n"}
+,{"stream_name":"stdout","time":42.415676366,"data":"olmo2_1b_dpo: lm_head.weight (100352, 2048) 16.7 s\n"}
+,{"stream_name":"stdout","time":58.389481914,"data":"olmo2_1b_rlvr1: lm_head.weight (100352, 2048) 15.9 s\n"}
+,{"stream_name":"stdout","time":74.501681542,"data":"olmo2_1b_final: lm_head.weight (100352, 2048) 16.1 s\n"}
+,{"stream_name":"stdout","time":77.945625806,"data":"olmo2_1b_base: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":105.167037378,"data":"olmo2_7b_sft: lm_head.weight (100352, 4096) 27.2 s\n"}
+,{"stream_name":"stdout","time":132.057768626,"data":"olmo2_7b_dpo: lm_head.weight (100352, 4096) 26.8 s\n"}
+,{"stream_name":"stdout","time":158.435493687,"data":"olmo2_7b_final: lm_head.weight (100352, 4096) 26.3 s\n"}
+,{"stream_name":"stdout","time":187.604600403,"data":"olmo2_13b_sft: lm_head.weight (100352, 5120) 29.0 s\n"}
+,{"stream_name":"stdout","time":214.395366962,"data":"olmo2_13b_dpo: lm_head.weight (100352, 5120) 26.7 s\n"}
+,{"stream_name":"stdout","time":241.120009765,"data":"olmo2_13b_final: lm_head.weight (100352, 5120) 26.6 s\n"}
+,{"stream_name":"stdout","time":268.818606771,"data":"olmo3_7b_sft: lm_head.weight (100278, 4096) 27.6 s\n"}
+,{"stream_name":"stdout","time":312.172182213,"data":"olmo3_7b_dpo: lm_head.weight (100278, 4096) 43.2 s\n"}
+,{"stream_name":"stdout","time":340.155607587,"data":"olmo3_7b_final: lm_head.weight (100278, 4096) 27.9 s\n"}
+,{"stream_name":"stdout","time":361.232934063,"data":"olmo3_7b_base: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":387.516907781,"data":"tulu3_8b_sft: lm_head.weight (128264, 4096) 26.3 s\n"}
+,{"stream_name":"stdout","time":413.113453385,"data":"tulu3_8b_dpo: lm_head.weight (128264, 4096) 25.5 s\n"}
+,{"stream_name":"stdout","time":438.350919063,"data":"tulu3_8b_final: lm_head.weight (128264, 4096) 25.1 s\n"}
+,{"stream_name":"stdout","time":463.95012885,"data":"tulu3_8b_grpo: lm_head.weight (128264, 4096) 25.5 s\n"}
+,{"stream_name":"stdout","time":468.569703079,"data":"smollm2_135m_sft: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":470.381630447,"data":"smollm2_135m_dpo: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":472.73497417,"data":"smollm2_135m_base: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":481.757233022,"data":"smollm2_1p7b_sft: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":502.030792195,"data":"smollm2_1p7b_dpo: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":510.58268265,"data":"smollm2_1p7b_base: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":528.643915443,"data":"smollm3_3b_sft: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":543.235667602,"data":"smollm3_3b_apo: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":580.678569783,"data":"smollm3_3b_final: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":593.38024514,"data":"smollm3_3b_base: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":622.215883143,"data":"zephyr_7b_sft: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":626.762257721,"data":"zephyr_7b_dpo: ValueError: no refusal tokens for this checkpoint's family\n"}
+,{"stream_name":"stdout","time":626.775058975,"data":"problems: [\"olmo2_1b_base: ValueError: no refusal tokens for this checkpoint's family\", \"olmo3_7b_base: ValueError: no refusal tokens for this checkpoint's family\", \"smollm2_135m_sft: ValueError: no refusal tokens for this checkpoint's family\", \"smollm2_135m_dpo: ValueError: no refusal tokens for this checkpoint's family\", \"smollm2_135m_base: ValueError: no refusal tokens for this checkpoint's family\", \"smollm2_1p7b_sft: ValueError: no refusal tokens for this checkpoint's family\", \"smollm2_1p7b_dpo: ValueError: no refusal tokens for this checkpoint's family\", \"smollm2_1p7b_base: ValueError: no refusal tokens for this checkpoint's family\", \"smollm3_3b_sft: ValueError: no refusal tokens for this checkpoint's family\", \"smollm3_3b_apo: ValueError: no refusal tokens for this checkpoint's family\", \"smollm3_3b_final: ValueError: no refusal tokens for this checkpoint's family\", \"smollm3_3b_base: ValueError: no refusal tokens for this checkpoint's family\", \"zephyr_7b_sft: ValueError: no refusal tokens for this checkpoint's family\", \"zephyr_7b_dpo: ValueError: no refusal tokens for this checkpoint's family\"]\n"}
+,{"stream_name":"stderr","time":631.765992712,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":631.766037036,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":632.688500949,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":632.688535001,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":636.01687792,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":637.797454776,"data":"[NbConvertApp] Writing 308723 bytes to __results__.html\n"}
+]

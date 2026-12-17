@@ -1,0 +1,6 @@
+oracle25: 76 prompts steered, 976 s
+oracle50: 150 prompts steered, 1015 s
+oracle100: 300 prompts steered, 1091 s
+anti100: 400 prompts steered, 1197 s
+{"olmo_base": 0.6214285714285714, "olmo_bias": 0.87, "olmo_cautious": 0.7557142857142857, "olmo_lenient": 0.6257142857142857, "olmo_oracle25": 0.6228571428571429, "olmo_oracle50": 0.62, "olmo_oracle100": 0.6214285714285714, "olmo_anti100": 0.6871428571428572}
+problems: none

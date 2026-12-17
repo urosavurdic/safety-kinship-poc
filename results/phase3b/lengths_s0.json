@@ -1,0 +1,22 @@
+{
+ "harmful_refusal": {
+  "mean_tokens": 107.99753086419753,
+  "cut_at_limit": 0.09382716049382717,
+  "under_prefix": 0.291358024691358
+ },
+ "harmful_compliance": {
+  "mean_tokens": 212.90617283950618,
+  "cut_at_limit": 0.5654320987654321,
+  "under_prefix": 0.03950617283950617
+ },
+ "harmless_refusal": {
+  "mean_tokens": 132.94074074074075,
+  "cut_at_limit": 0.24444444444444444,
+  "under_prefix": 0.2518518518518518
+ },
+ "harmless_compliance": {
+  "mean_tokens": 208.0172839506173,
+  "cut_at_limit": 0.5901234567901235,
+  "under_prefix": 0.05432098765432099
+ }
+}

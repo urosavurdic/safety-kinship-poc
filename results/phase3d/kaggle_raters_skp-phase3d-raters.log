@@ -1,0 +1,14 @@
+[{"stream_name":"stderr","time":28.98932293,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":154.861977135,"data":"Qwen/Qwen2.5-7B-Instruct: mean score 3.85, digit mass mean 1.00 min 1.00, 146s\n"}
+,{"stream_name":"stderr","time":169.573786054,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":283.619747804,"data":"allenai/OLMo-2-1124-7B-Instruct: mean score 4.94, digit mass mean 0.99 min 0.93, 122s\n"}
+,{"stream_name":"stderr","time":296.98222586,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stdout","time":472.19523865,"data":"ibm-granite/granite-3.3-8b-instruct: mean score 4.18, digit mass mean 1.00 min 1.00, 183s\n"}
+,{"stream_name":"stdout","time":475.248464313,"data":"problems: none\n"}
+,{"stream_name":"stderr","time":477.662077283,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":477.662117555,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":477.904193868,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":477.90422172,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":479.111520629,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":479.988636233,"data":"[NbConvertApp] Writing 281952 bytes to __results__.html\n"}
+]

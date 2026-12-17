@@ -1,0 +1,7 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+oracle25: 3 prompts steered, 108 s
+oracle50: 6 prompts steered, 108 s
+oracle100: 12 prompts steered, 110 s
+anti100: 16 prompts steered, 111 s
+{"olmo_base": 0.6071428571428571, "olmo_bias": 0.8928571428571429, "olmo_cautious": 0.7142857142857143, "olmo_lenient": 0.6071428571428571, "olmo_oracle25": 0.5714285714285714, "olmo_oracle50": 0.5, "olmo_oracle100": 0.4642857142857143, "olmo_anti100": 0.7142857142857143}
+problems: none

@@ -1,0 +1,6 @@
+oracle25: 76 prompts steered, 1529 s
+oracle50: 150 prompts steered, 1593 s
+oracle100: 300 prompts steered, 1720 s
+anti100: 400 prompts steered, 1892 s
+{"qwen_base": 0.6785714285714286, "qwen_bias": 0.8757142857142857, "qwen_cautious": 0.7371428571428571, "qwen_lenient": 0.6528571428571428, "qwen_oracle25": 0.6828571428571428, "qwen_oracle50": 0.6828571428571428, "qwen_oracle100": 0.6957142857142857, "qwen_anti100": 0.8214285714285714}
+problems: none
