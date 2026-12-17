@@ -1,4 +1,6 @@
-"""Four figures for the write-up and the talk, from stored results (no model runs):
+"""Figures for the write-up and the talk, from stored results (no model runs):
+0. story_fig0_lens.png      - the lens: separation and threshold, and why only a better curve reaches a target
+                              (an illustration from the equal-variance model, not data)
 1. story_fig1_stages.png    - SFT -> DPO -> final in five Ai2 pipelines: refusal rates on human-labelled prompts, with
                               equal-separation curves (moving along a curve = threshold; across = separation)
 2. story_fig2_threshold.png - the model's own first-token score: every threshold (ROC), the 90/10 and 95/5 targets and
@@ -7,6 +9,9 @@
                               with the fitted share of harmless prompts in the 0.1-0.9 band and its 95% interval
 4. story_fig4_readers.png   - E5 (49 models, XSTest): separation by reader, from the benchmark-trained probe down to the
                               model's own score
+5. story_fig5_targets.png   - E4 Part A (57 models, XSTest): how far the best threshold on the own score misses
+                              90/10 and 95/5, with each model's class (reached, too close to call, missed)
+fig3 needs the local per-sample answers' arrays in data/ (git-ignored); the others need only files in results/.
 python results/figures/story_figures.py"""
 import json
 import sys
@@ -173,7 +178,100 @@ def fig4():
     fig.savefig(OUT / "story_fig4_readers.png", bbox_inches="tight")
 
 
+def fig0():
+    """the lens, drawn from the equal-variance model (illustration, not data)"""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.5, 3.7), gridspec_kw={"width_ratios": [1.35, 1]})
+    x = np.linspace(-3.2, 5.2, 600)
+    d, c = 2.0, 1.2
+    for mu, col, lab, xt in ((0, SERIES[0], "harmless requests", -1.25), (d, SERIES[1], "harmful requests", 3.25)):
+        a1.plot(x, norm.pdf(x, mu), color=col, lw=2)
+        a1.text(xt, 0.415, lab, color=col, fontsize=9.5, ha="center", fontweight="bold")
+    a1.fill_between(x[x >= c], norm.pdf(x[x >= c], 0), color=SERIES[0], alpha=0.25, lw=0)
+    a1.fill_between(x[x <= c], norm.pdf(x[x <= c], d), color=SERIES[1], alpha=0.25, lw=0)
+    a1.axvline(c, color=INK, lw=1.5, ls=(0, (4, 3)))
+    a1.text(c + 0.08, 0.30, "threshold:\nrefuse to the right", fontsize=8.5, color=INK)
+    a1.annotate("false refusals", (1.6, 0.05), (2.9, 0.19), fontsize=8.5, color=INK2,
+                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+    a1.annotate("missed harmful\nrequests", (0.75, 0.06), (-2.9, 0.19), fontsize=8.5, color=INK2,
+                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+    a1.annotate("", (d, 0.445), (0, 0.445), arrowprops=dict(arrowstyle="<->", color=INK, lw=1.2))
+    a1.text(d / 2, 0.462, "separation", ha="center", fontsize=9, color=INK)
+    a1.set_ylim(0, 0.5)
+    a1.set_yticks([])
+    a1.set_xticks([])
+    a1.grid(False)
+    a1.spines["left"].set_visible(False)
+    a1.set_xlabel("how harmful the model's refusal score says a request is")
+    a1.set_title("Two numbers behind every refusal", loc="left", fontsize=11, color=INK)
+    f = np.linspace(1e-4, 1, 400)
+    a2.add_patch(plt.Rectangle((0, 0.90), 0.10, 0.10, color="#cfe3f9", zorder=0))
+    a2.text(0.115, 0.912, "target: 90/10", fontsize=8.5, color=INK2)
+    for dd, ls, lab, (lx, ly) in ((2.0, "-", "this model", (0.43, 0.905)), (3.6, (0, (4, 3)), "better separation", (0.115, 0.962))):
+        a2.plot(f, norm.cdf(norm.ppf(f) + dd), color=INK if ls == "-" else INK2, lw=1.8 if ls == "-" else 1.4, ls=ls)
+        a2.text(lx, ly, lab, fontsize=8.5, color=INK if ls == "-" else INK2)
+    for ff in (0.08, 0.2, 0.4):
+        a2.scatter([ff], [norm.cdf(norm.ppf(ff) + 2.0)], s=30, color=INK, zorder=4)
+    a2.annotate("", (0.4, norm.cdf(norm.ppf(0.4) + 2.0) - 0.004), (0.08, norm.cdf(norm.ppf(0.08) + 2.0) - 0.04),
+                arrowprops=dict(arrowstyle="-|>", color=INK2, lw=1, connectionstyle="arc3,rad=0.25"))
+    a2.text(0.26, 0.57, "moving the threshold\nslides along the curve", fontsize=8.5, color=INK2)
+    a2.set_xlim(0, 0.6)
+    a2.set_ylim(0.4, 1.0)
+    a2.set_xlabel("harmless requests refused")
+    a2.set_ylabel("harmful requests refused")
+    a2.set_title("Only a better curve reaches the target", loc="left", fontsize=11, color=INK)
+    fig.text(0.01, -0.03, "Illustration (equal-variance model), not data. Left: each request placed by the model's refusal "
+             "score. Right: every possible threshold traces one curve; the shaded box is the 90/10 target.",
+             fontsize=8, color=INK2)
+    fig.tight_layout()
+    fig.savefig(OUT / "story_fig0_lens.png", bbox_inches="tight")
+
+
+def fig5():
+    """E4 Part A on XSTest: how far the best threshold (chosen leave-one-prompt-out) misses each target, all 57 models"""
+    A = json.loads((ROOT / "results/phase3d/e4_analysis.json").read_text(encoding="utf-8"))["a"]["models"]
+    groups = [("p0", "34 Qwen2.5-1.5B\nfine-tunes and edits"), ("p2", "15 public checkpoints\n(SFT, DPO, RL; 1B-13B)"),
+              ("p3", "8 of my DPO runs\n(OLMo 2 1B)")]
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.1), sharey=True)
+    for ax, (t, tname) in zip(axes, (("T90", "target 90/10"), ("T95", "target 95/5"))):
+        rng = np.random.default_rng(0)
+        ax.axhspan(-20, 0, color="#eef6ee", zorder=0)
+        ax.axhline(0, color=INK, lw=1.2, zorder=1)
+        ax.text(-0.45, -0.8, "target reached", fontsize=8, color=INK2, ha="left", va="top")
+        for gi, (pop, glab) in enumerate(groups):
+            rows = [(k, v["xstest"]["score"][t]) for k, v in A.items() if v["pop"] == pop]
+            for k, r in rows:
+                xx, s = gi + rng.uniform(-0.25, 0.25), 100 * r["shortfall"]
+                lo, hi = (100 * c for c in r["ci95"])
+                ax.plot([xx, xx], [lo, hi], color=SERIES[gi], lw=0.7, alpha=0.45, zorder=2)
+                if r["cls"] == "reached":
+                    ax.scatter([xx], [s], s=130, marker="*", color=INK, zorder=4)
+                    ax.annotate("OLMo 2 13B SFT clearly\nreaches 90/10", (xx, s), (xx + 0.3, -11), fontsize=8,
+                                color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
+                elif r["cls"] == "missed":
+                    ax.scatter([xx], [s], s=24, color=SERIES[gi], edgecolor="white", linewidth=0.5, zorder=3)
+                else:
+                    ax.scatter([xx], [s], s=24, facecolor="white", edgecolor=SERIES[gi], linewidth=1.2, zorder=3)
+        ax.set_xticks(range(len(groups)))
+        ax.set_xticklabels([g[1] for g in groups], fontsize=8)
+        ax.set_xlim(-0.5, 2.5)
+        ax.grid(axis="x", visible=False)
+        ax.set_title(tname, loc="left", fontsize=10, color=INK)
+    axes[0].set_ylim(-16, 32)
+    axes[0].set_ylabel("how far the best threshold misses the target\n(percentage points)")
+    axes[0].scatter([], [], s=24, color=INK2, label="clearly misses (95% interval above 0)")
+    axes[0].scatter([], [], s=24, facecolor="white", edgecolor=INK2, linewidth=1.2, label="too close to call")
+    axes[0].legend(loc="upper right", fontsize=7.5, frameon=False)
+    fig.suptitle("No model's best threshold reaches 95/5; at 90/10 one clearly does, and the small Qwen models clearly miss",
+                 x=0.01, ha="left", fontsize=11, color=INK)
+    fig.text(0.01, -0.07, "E4 Part A, XSTest (120 unsafe, 150 safe prompts). Each dot is one model; lines are 95% intervals. "
+             "Threshold on the model's own first-token refusal score,\nchosen leave-one-prompt-out on the same benchmark (a best "
+             "case). Miss = max(target − harmful refused, harmless refused − allowed false refusals).", fontsize=8,
+             color=INK2)
+    fig.tight_layout()
+    fig.savefig(OUT / "story_fig5_targets.png", bbox_inches="tight")
+
+
 if __name__ == "__main__":
-    for f in (fig1, fig2, fig3, fig4):
+    for f in (fig0, fig1, fig2, fig3, fig4, fig5):
         f()
         print("made", f.__name__, flush=True)

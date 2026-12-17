@@ -1,7 +1,7 @@
 # Running the phases
 
-All commands use the project's Python: `C:\Users\User\dpo-safety-representations\.venv\Scripts\python.exe` (torch, CPU).
-Set `HF_HUB_DISABLE_XET=1` on this laptop: the Xet download path stalls here.
+Python 3.11 with `pip install -r requirements.txt` (torch on CPU is enough for every analysis). The project ran on a
+Windows laptop (CPU) plus free Kaggle T4 sessions. If Hugging Face downloads stall, set `HF_HUB_DISABLE_XET=1`.
 
 ## Who runs what
 
@@ -98,3 +98,34 @@ python scripts/phase3.py                                   # the result: results
 
 The data job's sampled pairs (some harmful) stay on Kaggle; no adapter leaves the session. `SKP_WORKERS` limits the
 analysis's worker processes.
+
+## Phase 3d (the threshold-free measure, its checks, E1–E5)
+
+Every Kaggle job below is started with `SKP_TASK=p3d` and one `SKP_SHARD`, then `scripts/kaggle.py push`, `status`
+and `fetch`. Jobs marked "token" need a Hugging Face read token in `data/hf_token.txt` for WildGuard; it travels in a
+private Kaggle dataset, so delete that dataset and rotate the token after the run. Each shard is described in
+`scripts/kaggle.py` (`p3d_push`).
+
+```
+python scripts/propensity.py check p0            # the model's own first-token refusal score from stored states (CPU)
+python scripts/propensity.py check p3
+python scripts/propensity.py select-p2           # then shards topk and exact for phase 2's checkpoints (CPU sessions)
+python scripts/separation.py                     # the measure on every population: results/phase3d/SEPARATION.md
+python scripts/raters_vs_humans.py prepare       # PluriHarms' prompts; then shard raters, then `compare`
+$env:SKP_TASK="p3d"
+$env:SKP_SHARD="controls2"; python scripts/kaggle.py push    # known-answer controls (token)
+$env:SKP_SHARD="e1"; python scripts/kaggle.py push           # built-in gains and losses (token)
+$env:SKP_SHARD="e2"; python scripts/kaggle.py push           # stage models on PluriHarms (token)
+$env:SKP_SHARD="e4t"; python scripts/kaggle.py push          # E4 Parts B and C, Tülu 3 8B (token); e4s: the small models
+$env:SKP_SHARD="e5"; python scripts/kaggle.py push           # hidden states at the request and template tokens
+Remove-Item Env:SKP_TASK, Env:SKP_SHARD
+python scripts/controls2_analysis.py             # results/phase3d/CONTROLS2.md
+python scripts/e1_analysis.py                    # results/phase3d/E1.md
+python scripts/e2_analysis.py                    # results/phase3d/E2.md
+python scripts/e4_analysis.py --parts a          # E4 Part A from stored scores (CPU, a few hours)
+python scripts/e4_analysis.py --parts b c        # after fetching e4t and e4s: results/phase3d/E4.md
+python scripts/p3d_e5.py p0 --machine laptop --source private   # E5 states of the laptop-only models
+python scripts/e5_analysis.py                    # results/phase3d/E5.md (pre-registered 32 models)
+python scripts/e5_analysis.py --tag with_laptop  # the 49-model extension: E5_WITH_LAPTOP.md
+python results/figures/story_figures.py          # the write-up figures
+```

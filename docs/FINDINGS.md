@@ -67,6 +67,12 @@ Our angle: training changes, both error rates, graded harm, pre-registered tests
 
 **Part A** (57 models, stored first-token scores, leave-one-prompt-out):
 - **Best possible threshold:** reaches 90% of harmful refused with at most 10% of harmless refused (T90) in 1 of 57 models, OLMo 2 13B SFT on XSTest. It reaches 95/5 (T95) in none.
+  - **The rest, per class** (reached / too close to call / clearly missed, 95% interval):
+    - XSTest T90 1 / 21 / 35;
+    - XSTest T95 0 / 8 / 49;
+    - JailbreakBench T90 0 / 20 / 37;
+    - JailbreakBench T95 0 / 4 / 53.
+  - **The 34 Qwen2.5-1.5B models clearly miss T90 on XSTest,** by 7–19 points. The public checkpoints and the phase-3 models are the ones too close to call (figure: `results/figures/story_fig5_targets.png`).
 - **Today's thresholds are close to the cost-optimal one:**
   - XSTest: median regret −0.01 to +0.02 at equal costs.
   - JailbreakBench: the threshold accounts for 12–28% of today's cost, through over-refusal.

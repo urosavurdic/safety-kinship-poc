@@ -21,3 +21,6 @@ results/phase2_smoke/
 results/phase3_smoke/
 results/phase3b_smoke/
 results/phase3c_smoke/
+# pipeline checks (--quick) write separate files that never replace a real result
+results/**/*_QUICK.md
+results/**/*_quick.json
