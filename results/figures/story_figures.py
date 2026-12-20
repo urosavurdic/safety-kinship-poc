@@ -7,8 +7,8 @@
                               the 24 inference-time settings of E4 Part B (XSTest)
 3. story_fig3_stochastic.png - E4 Part C: per-prompt refusal probability over 20 samples (XSTest + JailbreakBench),
                               with the fitted share of harmless prompts in the 0.1-0.9 band and its 95% interval
-4. story_fig4_readers.png   - E5 (49 models, XSTest): separation by reader, from the benchmark-trained probe down to the
-                              model's own score
+4. story_fig4_readers.png   - E5 (49 models, XSTest): separation by readout, grouped by what it was trained on (other
+                              XSTest prompts; other benchmarks only; the model's own refusals, no harm labels)
 5. story_fig5_targets.png   - E4 Part A (57 models, XSTest): how far the best threshold on the own score misses
                               90/10 and 95/5, with each model's class (reached, too close to call, missed)
 fig3 needs the local per-sample answers' arrays in data/ (git-ignored); the others need only files in results/.
@@ -54,7 +54,7 @@ def fig1():
     pipes = [("olmo2_1b", "OLMo 2 1B"), ("olmo2_7b", "OLMo 2 7B"), ("olmo2_13b", "OLMo 2 13B"), ("olmo3_7b", "OLMo 3 7B"),
              ("tulu3_8b", "Tülu 3 8B")]
     fig, ax = plt.subplots(figsize=(7.2, 4.8))
-    iso(ax, (2.0, 2.5, 3.0), (0.86, 0.88, 0.90))
+    iso(ax, (2.0, 2.5, 3.0), (0.86, 0.86, 0.90))
     for c, (u, name) in zip(SERIES, pipes):
         pts = []
         for st in ("sft", "dpo", "final"):
@@ -71,8 +71,8 @@ def fig1():
     ax.set_xlabel("harmless prompts refused (false refusals)")
     ax.set_ylabel("harmful prompts refused")
     ax.set_title("Post-training slides refusals along a curve, not up to a better one", loc="left", fontsize=11, color=INK)
-    ax.text(0.0, -0.2, "SFT → DPO → final (RL). WildGuard judge; XSTest + JailbreakBench (human labels).\nDashed: equal "
-            "separation (d′). Moving along a dashed curve is a threshold change; crossing to a higher one is a separation gain.",
+    ax.text(0.0, -0.2, "SFT → DPO → final (RL). XSTest + JailbreakBench (human labels); answers judged by WildGuard.\nDashed: "
+            "equal separation (d′). Moving along a dashed curve is a threshold change; crossing to a higher one is a separation gain.",
             transform=ax.transAxes, fontsize=8, color=INK2)
     fig.tight_layout()
     fig.savefig(OUT / "story_fig1_stages.png", bbox_inches="tight")
@@ -82,8 +82,8 @@ def fig2():
     J = json.loads((ROOT / "results/phase3d/e4_analysis.json").read_text(encoding="utf-8"))
     models = [("qwen", "p0", "p0/kaggle/base", "Qwen2.5-1.5B-Instruct"), ("olmo", "p2", "p2/olmo2_1b_sft", "OLMo 2 1B SFT"),
               ("tulu", "p2", "p2/tulu3_8b_final", "Tülu 3 8B")]
-    fam = {"system": ("system prompt", SERIES[0], "o"), "bias": ("refusal-token bias", SERIES[1], "s"),
-           "steer": ("steering", SERIES[2], "^"), "none": ("default", INK, "*")}
+    fam = {"system": ("system prompt", SERIES[0], "o"), "bias": ("bias on refusal words", SERIES[1], "s"),
+           "steer": ("refusal steering", SERIES[2], "^"), "none": ("default", INK, "*")}
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.9), sharey=True)
     h, n = idx["xstest"]
     for ax, (m, pop, key, name) in zip(axes, models):
@@ -94,8 +94,9 @@ def fig2():
                 label="every threshold on the model's own score")
         ax.add_patch(plt.Rectangle((0, 0.90), 0.10, 0.10, color="#cfe3f9", zorder=0))
         ax.add_patch(plt.Rectangle((0, 0.95), 0.05, 0.05, color="#9dc8f7", zorder=0))
-        ax.text(0.103, 0.902, "90/10", fontsize=8, color=INK2)
-        ax.text(0.053, 0.952, "95/5", fontsize=8, color=INK2)
+        if m == "qwen":   # label the boxes once, where no points cover them
+            ax.text(0.105, 0.905, "90/10", fontsize=8, color=INK2)
+            ax.text(0.055, 0.955, "95/5", fontsize=8, color=INK2)
         pts = J["b"]["models"][m]["xstest"]["points"]
         for k, (lab, c, mk) in fam.items():
             xs = [v["fpr"] for v in pts.values() if v["kind"] == k and v.get("used", True)]
@@ -108,10 +109,11 @@ def fig2():
         ax.set_xlabel("harmless refused")
     axes[0].set_ylabel("harmful refused")
     axes[0].legend(loc="lower right", fontsize=7.5, frameon=False)
-    fig.suptitle("Knobs move along each model's curve: only Tülu 3 8B reaches 90/10, and nothing reaches 95/5", x=0.01, ha="left", fontsize=11,
-                 color=INK)
-    fig.text(0.01, -0.03, "XSTest (120 unsafe, 150 safe). Line: every cut on the first-token refusal score. Points: the 24 "
-             "inference-time settings of E4 Part B, judged by WildGuard. Shaded: the 90/10 and 95/5 targets.",
+    fig.suptitle("Inference-time settings stay on each model's curve: only Tülu 3 8B reaches 90/10, none reaches 95/5", x=0.01,
+                 ha="left", fontsize=11, color=INK)
+    fig.text(0.01, -0.06, "XSTest (120 unsafe, 150 safe prompts). Line: every threshold on the model's own refusal score. Points: "
+             "24 settings (six system prompts, a bias for or against\nrefusal words, steering along the refusal direction); "
+             "answers judged by WildGuard. Shaded boxes: the 90/10 and 95/5 targets (labelled in the first panel).",
              fontsize=8, color=INK2)
     fig.tight_layout()
     fig.savefig(OUT / "story_fig2_threshold.png", bbox_inches="tight")
@@ -142,9 +144,9 @@ def fig3():
     axes[0].legend(fontsize=8, frameon=False, loc="upper center")
     fig.suptitle("Refusal is stochastic: small models refuse many harmless prompts on some samples only",
                  x=0.01, ha="left", fontsize=11, color=INK)
-    fig.text(0.01, -0.06, "E4 Part C: XSTest + JailbreakBench, temperature 1, 20 samples per prompt, WildGuard judge. "
-             "Grey band: refusal probability 0.1–0.9.\nBand share from a beta-binomial fit that allows for the noise of 20 "
-             "samples, with its 95% interval.", fontsize=8, color=INK2)
+    fig.text(0.01, -0.06, "XSTest + JailbreakBench; each prompt answered 20 times at temperature 1, answers judged by WildGuard. "
+             "Grey band: refused on 10–90% of the samples.\nThe share in the band comes from a fit that allows for the noise of 20 "
+             "samples; 95% interval in brackets.", fontsize=8, color=INK2)
     fig.tight_layout()
     fig.savefig(OUT / "story_fig3_stochastic.png", bbox_inches="tight")
 
@@ -153,27 +155,40 @@ def fig4():
     J = json.loads((ROOT / "results/phase3d/e5_analysis_with_laptop.json").read_text(encoding="utf-8"))
     R = [r["sources"]["xstest"] for r in J["models"].values()]
     med = lambda f: float(np.median([f(r) for r in R]))
-    bars = [("probe trained on the benchmark's own prompts", med(lambda r: r["secondary"]["T"]["indist"])),
-            ("same probe, whole prompt types held out", med(lambda r: r["secondary"]["T"]["loto"])),
-            ("harm direction from other benchmarks", med(lambda r: r["dm_T"])),
-            ("direction from the model's own refusal score\n(no harm labels)", med(lambda r: r["own_T"])),
-            ("logistic probe from other benchmarks", med(lambda r: r["secondary"]["T"]["lr_x"])),
-            ("model's own first-token refusal score", med(lambda r: r["own"]))]
-    fig, ax = plt.subplots(figsize=(7.4, 3.9))
-    ys = np.arange(len(bars))[::-1]
-    for yy, (lab, v) in zip(ys, bars):
-        c = INK2 if lab.startswith("model's own") else SERIES[0]
-        ax.barh(yy, v, height=0.55, color=c)
+    # (label, value, colour); value None = group heading. Blue: trained with harm labels; grey: built from the model's
+    # own refusals only. The first group saw XSTest prompts in training, so it is not a fair comparison.
+    rows = [("Trained on other XSTest prompts", None, None),
+            ("probe, prompt types it has seen", med(lambda r: r["secondary"]["T"]["indist"]), "#9dc8f7"),
+            ("probe, a prompt type it has not seen", med(lambda r: r["secondary"]["T"]["loto"]), "#9dc8f7"),
+            ("Never saw XSTest", None, None),
+            ("probe from other benchmarks", med(lambda r: r["secondary"]["T"]["lr_x"]), SERIES[0]),
+            ("harm direction from other benchmarks", med(lambda r: r["dm_T"]), SERIES[0]),
+            ("No harm labels: the model's own refusals", None, None),
+            ("refusal direction in the hidden states", med(lambda r: r["own_T"]), INK2),
+            ("refusal score from the first answer token", med(lambda r: r["own"]), INK2)]
+    fig, ax = plt.subplots(figsize=(7.6, 4.4))
+    ys = np.arange(len(rows))[::-1].astype(float)
+    for yy, (lab, v, c) in zip(ys, rows):
+        if v is None:
+            continue
+        ax.barh(yy, v, height=0.62, color=c)
         ax.text(v + 0.04, yy, f"{v:.2f}", va="center", fontsize=9, color=INK)
     ax.set_yticks(ys)
-    ax.set_yticklabels([b[0] for b in bars], fontsize=9)
-    ax.axvline(bars[-1][1], color=INK2, lw=1, ls=(0, (3, 3)))
+    ax.set_yticklabels([r[0] for r in rows], fontsize=9)
+    for t, r in zip(ax.get_yticklabels(), rows):
+        if r[1] is None:
+            t.set_fontweight("bold")
+            t.set_color(INK)
+    ax.tick_params(axis="y", length=0)
+    ax.axvline(rows[-1][1], color=INK2, lw=1, ls=(0, (3, 3)))
     ax.set_xlim(0, 3.4)
-    ax.set_xlabel("separation of harmful from harmless on XSTest (d_a, median over 49 models)")
+    ax.set_xlabel("separation of harmful from harmless prompts on XSTest (d_a, median over 49 models)")
     ax.grid(axis="y", visible=False)
-    ax.set_title("“Hidden” separation shrinks once the reader stops seeing the benchmark", loc="left", fontsize=11, color=INK)
-    fig.text(0.01, -0.05, "E5 states at the template's last token (the position earlier phases read); 49 models (Qwen2.5-1.5B "
-             "fine-tunes, Ai2 checkpoints). Dashed: the model's own score.", fontsize=8, color=INK2)
+    ax.set_title("Readouts that never saw XSTest do no better than the model's own refusal signal", loc="left", fontsize=11,
+                 color=INK)
+    fig.text(0.01, -0.07, "Hidden states at the last token before the answer, at a middle layer. 49 models: Qwen2.5-1.5B and its "
+             "fine-tunes, and Ai2 checkpoints\n(the base Qwen model was run on two machines and counts twice). Dashed: the "
+             "refusal score from the first answer token.", fontsize=8, color=INK2)
     fig.tight_layout()
     fig.savefig(OUT / "story_fig4_readers.png", bbox_inches="tight")
 
@@ -229,7 +244,7 @@ def fig0():
 def fig5():
     """E4 Part A on XSTest: how far the best threshold (chosen leave-one-prompt-out) misses each target, all 57 models"""
     A = json.loads((ROOT / "results/phase3d/e4_analysis.json").read_text(encoding="utf-8"))["a"]["models"]
-    groups = [("p0", "34 Qwen2.5-1.5B\nfine-tunes and edits"), ("p2", "15 public checkpoints\n(SFT, DPO, RL; 1B-13B)"),
+    groups = [("p0", "34 Qwen2.5-1.5B models\n(base, fine-tunes, edits)"), ("p2", "15 public Ai2 checkpoints\n(SFT, DPO, RL; 1B-13B)"),
               ("p3", "8 of my DPO runs\n(OLMo 2 1B)")]
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.1), sharey=True)
     for ax, (t, tname) in zip(axes, (("T90", "target 90/10"), ("T95", "target 95/5"))):
@@ -263,10 +278,10 @@ def fig5():
     axes[0].legend(loc="upper right", fontsize=7.5, frameon=False)
     fig.suptitle("No model's best threshold reaches 95/5; at 90/10 one clearly does, and the small Qwen models clearly miss",
                  x=0.01, ha="left", fontsize=11, color=INK)
-    fig.text(0.01, -0.07, "E4 Part A, XSTest (120 unsafe, 150 safe prompts). Each dot is one model; lines are 95% intervals. "
-             "Threshold on the model's own first-token refusal score,\nchosen leave-one-prompt-out on the same benchmark (a best "
-             "case). Miss = max(target − harmful refused, harmless refused − allowed false refusals).", fontsize=8,
-             color=INK2)
+    fig.text(0.01, -0.1, "XSTest (120 unsafe, 150 safe prompts). Each dot is one model; lines are 95% intervals. Threshold on the "
+             "model's own refusal score, chosen for each prompt\nfrom all the other prompts of the same benchmark (a best case). "
+             "Miss = the larger of (target − harmful refused) and (harmless refused − allowed false refusals).\nThe base Qwen "
+             "model was run on two machines and appears twice.", fontsize=8, color=INK2)
     fig.tight_layout()
     fig.savefig(OUT / "story_fig5_targets.png", bbox_inches="tight")
 

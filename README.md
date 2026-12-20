@@ -17,14 +17,18 @@ Write-up: [link to be added].
   - DPO made models refuse fewer harmless prompts and slightly fewer harmful ones;
   - the RL step changed nothing measurable;
   - no step measurably improved separation.
-- **A better threshold is not enough.** Every threshold on each model's own refusal score was tried, chosen
-  leave-one-prompt-out on the same benchmark (a best case):
-  - no model of 57 reaches 95/5 (refuse at least 95% of harmful prompts and at most 5% of harmless ones);
+- **A better threshold is not enough.** Each model's refusal score (the probability that its answer opens like a
+  refusal) was cut at every possible value, with each prompt's cut-off chosen from the other prompts of the same
+  benchmark (a best case):
+  - none of the 57 models reaches 95/5 (refuse at least 95% of harmful prompts and at most 5% of harmless ones); the
+    base Qwen model was run on two machines and counts twice, so these are 56 distinct models;
   - at 90/10, one model clearly reaches it, the 34 small Qwen models clearly miss, and the public Ai2 checkpoints and
     my DPO runs sit at the edge;
   - on three models, system prompts, a refusal-token bias and refusal steering all move along the same curve.
-- **No better signal hidden inside, for the readouts tested.** A hidden-state probe's lead over the refusal score came
-  from seeing the benchmark. What remained was matched by a control built only from the model's own refusal score.
+- **No extra knowledge of harm in the hidden states, for the probes tested.** A probe beats the model's refusal score only
+  when trained on prompts from the test benchmark; on unseen prompt types or benchmarks it is level with it. A harm
+  direction from other benchmarks keeps a lead, but a direction built from the model's own refusals, with no harm
+  labels, matches it.
 - **Near the boundary, refusal is partly random.** At temperature 1, 59–67% of harmless prompts are refused on some
   samples but not others in 1–1.5B models (15% in Tülu 3 8B).
 

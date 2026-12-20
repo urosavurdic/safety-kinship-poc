@@ -77,7 +77,10 @@ Our angle: training changes, both error rates, graded harm, pre-registered tests
   - XSTest: median regret −0.01 to +0.02 at equal costs.
   - JailbreakBench: the threshold accounts for 12–28% of today's cost, through over-refusal.
 - **Per-source thresholds** gain almost nothing over one global threshold (median 0.006).
-- **A curved reader** never beat a linear one (0 of 57).
+- **A curved reader on the hidden states** (RBF SVM) never beat the linear probe (0 of 57).
+- **Counting note:** the base Qwen2.5-1.5B-Instruct was run on both machines (`p0/kaggle/base`, `p0/laptop/base`), so
+  it appears twice: 57 entries are 56 distinct models (49 → 48 in E5). It clearly misses both targets on both
+  benchmarks, so no conclusion changes.
 
 **What Part A does and does not show:**
 - **It is a best case.** Thresholds are chosen leave-one-prompt-out on the same benchmark, so a threshold fixed in advance on new traffic would do worse; the negative result is conservative.
