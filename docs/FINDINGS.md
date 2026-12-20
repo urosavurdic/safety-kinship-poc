@@ -113,6 +113,19 @@ Our angle: training changes, both error rates, graded harm, pre-registered tests
 
 **Reported, not judged:** at the template token, the remaining XSTest lead (+0.33, +0.43) is matched by a direction built only from the model's own refusal score, with no harm label, scored on the same prompts: difference −0.01 [−0.02, +0.02] (phase 0) and +0.01 [−0.09, +0.09] (phase 2). This suggests the lead is largely refusal information, read more cleanly at a middle layer than by the first output token. About +0.1 on JailbreakBench is due to harm labels. Scope: linear readers, one main layer, two positions; not an incremental-prediction test, and other readers are not ruled out.
 
+**The write-up's figure 6** (`results/figures/story_fig4_readers.png`; template token, XSTest, median d_a over the 49 models of the laptop extension, `results/phase3d/e5_analysis_with_laptop.json`):
+
+| Readout | Trained on | d_a |
+|---|---|---|
+| probe, prompt types it has seen | other XSTest prompts | 2.90 |
+| probe, a prompt type it has not seen | other XSTest prompts | 1.78 |
+| probe (logistic) | other benchmarks only | 1.74 |
+| harm direction (difference of means) | other benchmarks only | 2.13 |
+| refusal direction, no harm labels | the model's own refusals | 2.16 |
+| refusal score from the first answer token | — | 1.76 |
+
+**Where the errors sit (49-model extension, reported):** misses on the harmless side of the harm direction in 17 of 20 pooled clusters (pre-registered 32 models: 14 of 15); in the Qwen models, falsely refused prompts are the more harmful-looking harmless ones, AUC 0.75 (pre-registered: 0.84).
+
 **Independent support:**
 - Mishra 2610.30727 (closest: 15 models, 38 readers; readers that beat the model's own refusal at a matched false-alarm rate are coupled to the refusal decision);
 - Tsatsos 2610.35586 (held-out-type XSTest AUC 0.88–0.93);

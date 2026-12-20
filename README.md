@@ -1,9 +1,8 @@
-# Is over-refusal just a badly set threshold?
+# Is over-refusal just a badly learned inner threshold?
 
-A safety-tuned language model trades two errors: refusing harmless requests and answering harmful ones. This
-repository asks whether that trade-off is set by **where the model puts its refusal threshold** (cheap to fix) or by
-**how well it separates harmful from harmless requests** (needs a better model). It tests this on small open models
-(135M–13B) with pre-registered rules.
+A safety aligned language model trades two errors: refusing harmless requests and answering harmful ones. This
+repository asks whether that trade-off is set by **where the model puts its refusal threshold** or by **how well it
+separates harmful from harmless requests**. It tests this on small open models (135M–13B) with pre-registered rules.
 
 Done as part of BlueDot Impact's Technical AI Safety Project sprint (November–December 2026).
 Write-up: [link to be added].
@@ -22,9 +21,10 @@ Write-up: [link to be added].
   benchmark (a best case):
   - none of the 57 models reaches 95/5 (refuse at least 95% of harmful prompts and at most 5% of harmless ones); the
     base Qwen model was run on two machines and counts twice, so these are 56 distinct models;
-  - at 90/10, one model clearly reaches it, the 34 small Qwen models clearly miss, and the public Ai2 checkpoints and
-    my DPO runs sit at the edge;
-  - on three models, system prompts, a refusal-token bias and refusal steering all move along the same curve.
+  - at 90/10, one model clearly reaches it, the 34 small Qwen models clearly miss by 7–19 points, and most of the
+    public Ai2 checkpoints and my DPO runs are too close to call;
+  - on three models, system prompts, a bias on refusal words and refusal steering move along roughly the same curve
+    (some steering settings fall below it).
 - **No extra knowledge of harm in the hidden states, for the probes tested.** A probe beats the model's refusal score only
   when trained on prompts from the test benchmark; on unseen prompt types or benchmarks it is level with it. A harm
   direction from other benchmarks keeps a lead, but a direction built from the model's own refusals, with no harm
@@ -39,7 +39,7 @@ Write-up: [link to be added].
 - prompt labels are human (XSTest, JailbreakBench, PluriHarms);
 - answers are judged by an AI judge (WildGuard), audited by another AI, not by people;
 - thresholds were tuned on the same benchmark;
-- only linear readouts, with no causal tests.
+- hidden states read with linear probes and one nonlinear probe, at one main layer, with no causal tests.
 
 Every finding, with its numbers and scope: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
@@ -50,7 +50,7 @@ Every finding, with its numbers and scope: [`docs/FINDINGS.md`](docs/FINDINGS.md
 | Training stages move the threshold | `results/phase2/REPORT.md`, `results/phase3d/SEPARATION.md`, `results/phase3d/E2.md` | `docs/PHASE2_PREREG.md`, `docs/PHASE3D_MEASURE_PREREG.md`, `docs/PHASE3D_E2_PREREG.md` | `scripts/phase2.py`, `scripts/separation.py`, `scripts/e2_analysis.py` |
 | The separation measure detects built-in changes | `results/phase3d/CONTROLS2.md`, `results/phase3d/E1.md` | `docs/PHASE3D_CONTROLS2_PREREG.md`, `docs/PHASE3D_E1_PREREG.md` | `scripts/p3d_controls2*.py`, `scripts/p3d_e1*.py`, `scripts/controls2_analysis.py`, `scripts/e1_analysis.py` |
 | A better threshold is not enough; refusal is partly random | `results/phase3d/E4.md` | `docs/PHASE3D_E4_PREREG.md` | `scripts/p3d_e4*.py`, `scripts/e4_analysis.py` |
-| No better signal hidden inside | `results/phase3d/PROBE_AUDIT.md` (post hoc), `results/phase3d/E5_NOTES.md` | `docs/PHASE3D_E5_PREREG.md` | `scripts/p3d_e5*.py`, `scripts/e5_analysis.py` |
+| No extra knowledge of harm in the hidden states | `results/phase3d/PROBE_AUDIT.md` (post hoc), `results/phase3d/E5_NOTES.md` | `docs/PHASE3D_E5_PREREG.md` | `scripts/p3d_e5*.py`, `scripts/e5_analysis.py` |
 | Where it started: 45 Qwen2.5-1.5B fine-tunes | `results/phase0/REPORT.md` (unclear by its rule) | `docs/PHASE0_PREREG.md` | `scripts/analyse.py` |
 
 The full chain of phases, including unclear verdicts and the unfinished phase 3b: [`docs/PHASES.md`](docs/PHASES.md).
