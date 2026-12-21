@@ -50,7 +50,7 @@ def base_matrix(pop):
     from huggingface_hub import hf_hub_download
     if pop == "p0":
         return _tensor(hf_hub_download(BASE_QWEN[0], BASE_QWEN[1]), BASE_QWEN[2])
-    # OLMo 2 1B SFT ships only a pickle file: PyTorch's restricted loader (tensors only, no code), the owner-approved
+    # OLMo 2 1B SFT ships only a pickle file: PyTorch's restricted loader (tensors only, no code), the author-approved
     # exception used in phases 2-3c; its LoRA arms in phase 3 do not touch the output matrix
     path = hf_hub_download("allenai/OLMo-2-0425-1B-SFT", "pytorch_model.bin")
     return torch.load(path, map_location="cpu", weights_only=True, mmap=True)["lm_head.weight"].float().clone()

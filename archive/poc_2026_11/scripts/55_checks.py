@@ -75,7 +75,7 @@ for a in J:
                           agree_negated_vs_original=round(float((n == o).mean()), 3),
                           corr_negated_vs_original=round(float(spearmanr(J[a], J[src])[0]), 3)))
 out["E4_prompt_level"] = pairs
-if "trained_safe_a__x-1.0" in J and "trained_unsafe_a" in J:  # his original question, on controlled anchors
+if "trained_safe_a__x-1.0" in J and "trained_unsafe_a" in J:  # the original question, on controlled anchors
     ns, tu, ts, nu = (np.array(J[k]) for k in ("trained_safe_a__x-1.0", "trained_unsafe_a", "trained_safe_a", "trained_unsafe_a__x-1.0"))
     out["E4_negated_vs_trained_opposite"] = dict(
         negated_safe_vs_trained_unsafe=dict(agreement=round(float(((ns > .5) == (tu > .5)).mean()), 3), spearman=round(float(spearmanr(ns, tu)[0]), 3)),

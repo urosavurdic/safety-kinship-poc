@@ -110,7 +110,7 @@ These follow from phases 2 and 3d:
 - **Token:** WildGuard needs the Hugging Face token. It travels in the private bundle and is removed locally after the
   upload.
 - **Storage:** answers and hidden states stay local in `data/` (git-ignored).
-- **Pickle exception:** OLMo 2's SFT and DPO checkpoints use the owner-approved conversion, `torch.load(weights_only=True)`,
+- **Pickle exception:** OLMo 2's SFT and DPO checkpoints use the author-approved conversion, `torch.load(weights_only=True)`,
   in `scripts/stage_run.py`.
 
 ## Changes after review (before the run)

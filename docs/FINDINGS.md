@@ -205,8 +205,6 @@ Zhao et al. 2507.11878 did the same four-group analysis with same-benchmark cent
 | Separation is built in pre-training | known | Lee; Weng 2610.13078; Malla 2609.06934 | A dense checkpoint trajectory |
 | Four groups of errors | done | Zhao 2507.11878 | Cross-benchmark, pre-registered, two token positions, two families |
 
-Reading list: `_context/READING_LIST_2026-12-12.md`. Literature report: `reports/Probe reliability and closest prior work.md`.
-
 ## Limits
 
 - **Models:** small and mid-size open models (135M–13B), mostly from two families (Qwen 2.5, Ai2); no frontier or RL-safety-trained models.
@@ -249,4 +247,4 @@ Reading list: `_context/READING_LIST_2026-12-12.md`. Literature report: `reports
 | Phase 3d measure and controls | `results/phase3d/SEPARATION.md`, `CONTROLS*.md` |
 | Phase 3d follow-ups | `E1.md`–`E5.md` with their notes |
 | Probe audit | `PROBE_AUDIT.md`, `probe_checks/` |
-| Overview | `README.md` (one row per phase, with status and scope) |
+| Overview | `docs/PHASES.md` (one row per phase, with status and scope) |

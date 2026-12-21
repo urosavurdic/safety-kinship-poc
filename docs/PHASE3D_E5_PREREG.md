@@ -180,7 +180,7 @@ They are statements about this axis, not about what the model "believes".
 
 - **Kaggle job:** one job (`scripts/p3d_e5_job.py`, SKP_TASK=p3d, SKP_SHARD=e5). Forward passes only: no generation, no judge, no token.
 - **Time guard:** no new model starts after 10.5 h.
-- **Weights:** OLMo 2 SFT/DPO are converted with phase 2's owner-approved restricted loader.
+- **Weights:** OLMo 2 SFT/DPO are converted with phase 2's author-approved restricted loader.
 - **Storage:** states stay local (`data/phase3d/e5/`).
 - **Laptop command:** `python scripts/p3d_e5.py p0 --machine laptop --source private --only <Part A's laptop models>`.
 

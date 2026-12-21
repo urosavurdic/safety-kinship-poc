@@ -4,7 +4,7 @@ Drafted on 4 Dec 2026, after phase 2, and revised the same day after two design 
 simulation and two smoke runs (changes listed at the end). **Binding from its commit on 4 Dec 2026**, before the real
 runs: only the smoke run's 4-step adapters (on 150 training and 40 evaluation prompts) had been trained, to check the
 code, and they were never analysed. Any later change is reported as a change, with the reason. Approved in outline by
-the owner on 4 Dec.
+the author on 4 Dec.
 
 ## Why this phase, and why this design
 
@@ -30,7 +30,7 @@ change, where label-independent preferences only move the threshold?**
 
 OLMo 2 1B SFT (`allenai/OLMo-2-0425-1B-SFT`): measurable for every rater in phase 2 (refusing 96% of harmful and 39% of
 harmless prompts), open training data, and Ai2's own DPO checkpoint of it as a real-world comparison (phase 2:
-threshold-dominant). Converted from pickle as in phase 2 (owner-approved exception for OLMo 2's SFT and DPO checkpoints,
+threshold-dominant). Converted from pickle as in phase 2 (author-approved exception for OLMo 2's SFT and DPO checkpoints,
 `torch.load(weights_only=True)`); fp32 for sampling and evaluation.
 
 ## Training prompts (`src/skp/train_prompts.py`; never the 700 evaluation prompts)

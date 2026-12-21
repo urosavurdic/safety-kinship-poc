@@ -132,7 +132,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("step", choices=["sample", "page", "score"])
     ap.add_argument("--labels", default="labels_human_long.json")
-    ap.add_argument("--labeller", default="a person (the project owner)")
+    ap.add_argument("--labeller", default="a person (the author)")
     a = ap.parse_args()
     if a.step == "score":
         score(a.labels, a.labeller)

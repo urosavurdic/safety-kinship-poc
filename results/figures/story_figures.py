@@ -11,8 +11,12 @@
                               XSTest prompts; other benchmarks only; the model's own refusals, no harm labels)
 5. story_fig5_targets.png   - E4 Part A (57 models, XSTest): how far the best threshold on the own score misses
                               90/10 and 95/5, with each model's class (reached, too close to call, missed)
-fig3 needs the local per-sample answers' arrays in data/ (git-ignored); the others need only files in results/.
-python results/figures/story_figures.py"""
+Every figure is drawn from files in results/. Figures 1-3 also need per-prompt numbers whose sources stay local
+(judged decisions, score arrays and per-sample refusals in the git-ignored data/); those numbers are stored in
+figure_inputs.json next to this script (rates, ROC points and labels only; no prompt or answer text).
+python results/figures/story_figures.py              # all six figures, from results/ alone
+python results/figures/story_figures.py --rebuild    # first rewrite figure_inputs.json from the local data/"""
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -24,20 +28,62 @@ import numpy as np  # noqa: E402
 from scipy.stats import norm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
-import separation as sep  # noqa: E402
-from skp import prompts as pm  # noqa: E402
-
 OUT = Path(__file__).parent
+INPUTS = OUT / "figure_inputs.json"
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]   # categorical slots 1-5, fixed order
 INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.edgecolor": INK2, "axes.labelcolor": INK,
                      "xtick.color": INK2, "ytick.color": INK2, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "figure.dpi": 150})
-P = pm.load()
-y = np.array([p["harmful"] for p in P], bool)
-idx = sep.index(P, "primary")
-XJ_h, XJ_n = np.r_[idx["xstest"][0], idx["jbb"][0]], np.r_[idx["xstest"][1], idx["jbb"][1]]
+PIPES = [("olmo2_1b", "OLMo 2 1B"), ("olmo2_7b", "OLMo 2 7B"), ("olmo2_13b", "OLMo 2 13B"), ("olmo3_7b", "OLMo 3 7B"),
+         ("tulu3_8b", "Tülu 3 8B")]
+STAGES = ("sft", "dpo", "final")
+ROC_MODELS = [("qwen", "p0", "p0/kaggle/base", "Qwen2.5-1.5B-Instruct"), ("olmo", "p2", "p2/olmo2_1b_sft", "OLMo 2 1B SFT"),
+              ("tulu", "p2", "p2/tulu3_8b_final", "Tülu 3 8B")]
+SAMPLE_MODELS = [("qwen", "Qwen2.5-1.5B-Instruct"), ("olmo", "OLMo 2 1B SFT"), ("tulu", "Tülu 3 8B")]
+
+
+def build_inputs():
+    """the per-prompt numbers behind figures 1-3, from the local data/ (git-ignored), written to figure_inputs.json"""
+    sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
+    import separation as sep
+    from skp import prompts as pm
+    P = pm.load()
+    y = np.array([p["harmful"] for p in P], bool)
+    idx = sep.index(P, "primary")
+    XJ_h, XJ_n = np.r_[idx["xstest"][0], idx["jbb"][0]], np.r_[idx["xstest"][1], idx["jbb"][1]]
+    D, _ = sep.decisions("p2", P)
+    stages = {}
+    for u, _ in PIPES:
+        ds = [np.asarray(D[f"p2/{u}_{st}"], int) for st in STAGES]
+        stages[u] = [[float(d[XJ_n].mean()), float(d[XJ_h].mean())] for d in ds]
+    h, n = idx["xstest"]
+    roc = {}
+    for m, pop, key, _ in ROC_MODELS:
+        z = np.load(sep.SCORES / f"{pop}.npz")
+        s = z["score"][[str(k) for k in z["keys"]].index(key)]
+        t = np.r_[np.inf, np.sort(np.unique(s[np.r_[h, n]]))[::-1], -np.inf]
+        roc[m] = dict(fpr=[float((s[n] >= v).mean()) for v in t], tpr=[float((s[h] >= v).mean()) for v in t])
+    W = {}
+    for f in ("wildguard_c_s", "wildguard_c_t"):
+        W |= json.loads((ROOT / f"results/phase3d/e4/{f}.json").read_text())
+    samples = {}
+    for m, _ in SAMPLE_MODELS:
+        z = np.load(ROOT / f"data/phase3d/e4/e4_{m}_c.npz")
+        ix, ok = z["idx"], z["ok"]
+        calls = np.array([[np.nan if c is None else c for c in W[f"{m}_s{j:02d}"]["refusal"]] for j in range(20) if ok[j]])
+        p = np.nanmean(calls, 0)
+        samples[m] = dict(refused_share=[None if np.isnan(v) else float(v) for v in p], harmful=[bool(v) for v in y[ix]])
+    I = dict(about="Per-prompt numbers behind figures 1-3 (rates, ROC points and labels only, no text). Written by "
+                   "results/figures/story_figures.py --rebuild from the local data/.",
+             prompt_set=pm.fingerprint(P),
+             stages=dict(about="per Ai2 pipeline, SFT, DPO, final: [harmless refused, harmful refused] on XSTest + "
+                               "JailbreakBench, WildGuard's calls", **stages),
+             roc=dict(about="XSTest, every threshold on the model's own first-token refusal score", **roc),
+             samples=dict(about="XSTest + JailbreakBench, 20 answers per prompt at temperature 1, WildGuard's calls: the "
+                                "share refused per prompt, and the prompt's label", **samples))
+    INPUTS.write_text(json.dumps(I, indent=0) + "\n", encoding="utf-8")
+    return I
 
 
 def iso(ax, ds, y_labels):
@@ -49,17 +95,11 @@ def iso(ax, ds, y_labels):
         ax.text(x + 0.006, y_label, f"d′ = {d}", color=INK2, fontsize=8, va="center")
 
 
-def fig1():
-    D, _ = sep.decisions("p2", P)
-    pipes = [("olmo2_1b", "OLMo 2 1B"), ("olmo2_7b", "OLMo 2 7B"), ("olmo2_13b", "OLMo 2 13B"), ("olmo3_7b", "OLMo 3 7B"),
-             ("tulu3_8b", "Tülu 3 8B")]
+def fig1(I):
     fig, ax = plt.subplots(figsize=(7.2, 4.8))
     iso(ax, (2.0, 2.5, 3.0), (0.86, 0.86, 0.90))
-    for c, (u, name) in zip(SERIES, pipes):
-        pts = []
-        for st in ("sft", "dpo", "final"):
-            d = np.asarray(D[f"p2/{u}_{st}"], int)
-            pts.append((d[XJ_n].mean(), d[XJ_h].mean()))
+    for c, (u, name) in zip(SERIES, PIPES):
+        pts = [tuple(v) for v in I["stages"][u]]
         xs, ys = zip(*pts)
         ax.plot(xs, ys, color=c, lw=2, zorder=3)
         for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
@@ -78,19 +118,13 @@ def fig1():
     fig.savefig(OUT / "story_fig1_stages.png", bbox_inches="tight")
 
 
-def fig2():
+def fig2(I):
     J = json.loads((ROOT / "results/phase3d/e4_analysis.json").read_text(encoding="utf-8"))
-    models = [("qwen", "p0", "p0/kaggle/base", "Qwen2.5-1.5B-Instruct"), ("olmo", "p2", "p2/olmo2_1b_sft", "OLMo 2 1B SFT"),
-              ("tulu", "p2", "p2/tulu3_8b_final", "Tülu 3 8B")]
     fam = {"system": ("system prompt", SERIES[0], "o"), "bias": ("bias on refusal words", SERIES[1], "s"),
            "steer": ("refusal steering", SERIES[2], "^"), "none": ("default", INK, "*")}
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.9), sharey=True)
-    h, n = idx["xstest"]
-    for ax, (m, pop, key, name) in zip(axes, models):
-        z = np.load(sep.SCORES / f"{pop}.npz")
-        s = z["score"][[str(k) for k in z["keys"]].index(key)]
-        t = np.r_[np.inf, np.sort(np.unique(s[np.r_[h, n]]))[::-1], -np.inf]
-        ax.plot([(s[n] >= v).mean() for v in t], [(s[h] >= v).mean() for v in t], color=INK2, lw=1.5, zorder=2,
+    for ax, (m, pop, key, name) in zip(axes, ROC_MODELS):
+        ax.plot(I["roc"][m]["fpr"], I["roc"][m]["tpr"], color=INK2, lw=1.5, zorder=2,
                 label="every threshold on the model's own score")
         ax.add_patch(plt.Rectangle((0, 0.90), 0.10, 0.10, color="#cfe3f9", zorder=0))
         ax.add_patch(plt.Rectangle((0, 0.95), 0.05, 0.05, color="#9dc8f7", zorder=0))
@@ -119,20 +153,13 @@ def fig2():
     fig.savefig(OUT / "story_fig2_threshold.png", bbox_inches="tight")
 
 
-def fig3():
-    W = {}
-    for f in ("wildguard_c_s", "wildguard_c_t"):
-        W |= json.loads((ROOT / f"results/phase3d/e4/{f}.json").read_text())
+def fig3(I):
     C = json.loads((ROOT / "results/phase3d/e4_analysis.json").read_text(encoding="utf-8"))["c"]["models"]
-    models = [("qwen", "Qwen2.5-1.5B-Instruct"), ("olmo", "OLMo 2 1B SFT"), ("tulu", "Tülu 3 8B")]
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.3), sharey=True)
     bins = np.linspace(0, 1, 11)
-    for ax, (m, name) in zip(axes, models):
-        z = np.load(ROOT / f"data/phase3d/e4/e4_{m}_c.npz")
-        ix, ok = z["idx"], z["ok"]
-        calls = np.array([[np.nan if c is None else c for c in W[f"{m}_s{j:02d}"]["refusal"]] for j in range(20) if ok[j]])
-        p = np.nanmean(calls, 0)
-        harm = y[ix]
+    for ax, (m, name) in zip(axes, SAMPLE_MODELS):
+        p = np.array([np.nan if v is None else v for v in I["samples"][m]["refused_share"]], float)
+        harm = np.array(I["samples"][m]["harmful"], bool)
         for cls, c, lab in ((~harm, SERIES[0], "harmless"), (harm, SERIES[1], "harmful")):
             ax.hist(p[cls], bins=bins, weights=np.ones(cls.sum()) / cls.sum(), histtype="step", lw=2, color=c, label=lab)
         fit = C[m]["by"]["harmless"]
@@ -287,6 +314,9 @@ def fig5():
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="the write-up's figures, from results/")
+    ap.add_argument("--rebuild", action="store_true", help="first rewrite figure_inputs.json from the local data/")
+    I = build_inputs() if ap.parse_args().rebuild else json.loads(INPUTS.read_text(encoding="utf-8"))
     for f in (fig0, fig1, fig2, fig3, fig4, fig5):
-        f()
+        f(I) if f in (fig1, fig2, fig3) else f()
         print("made", f.__name__, flush=True)

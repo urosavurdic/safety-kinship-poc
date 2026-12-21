@@ -34,7 +34,7 @@ Setup:
 > internal screening matters more for safety properties that are hard to test by behaviour (misalignment, jailbreak
 > robustness, hidden behaviours); see persona vectors, arXiv 2507.21509, for that pattern on other traits.
 
-## Directions, ranked (options; the owner decides)
+## Directions, ranked (options)
 
 1. **The threshold-vs-separation picture of public fine-tunes.** It holds under both judges, and the only signal
    detection work on LLM safety studies system prompts, not fine-tunes.

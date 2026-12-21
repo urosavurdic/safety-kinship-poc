@@ -1,7 +1,7 @@
 # Phase 3c pre-registration: where does the separation come from?
 
 **Status: BINDING, committed before any phase-3c data** (only a 40-prompt smoke run on two checkpoints, and one blind interval-width
-check, below). It becomes binding when committed, before the full run. The owner moved phase 3c ahead of phase 3b's
+check, below). It becomes binding when committed, before the full run. The author moved phase 3c ahead of phase 3b's
 last recipes on 5 Dec 2026; the two do not depend on each other (3c measures public checkpoints only).
 
 ## Why
@@ -41,7 +41,7 @@ byte for byte, but it is a re-run, so its later checkpoints differ from the main
 - **Released base (1):** `main`, the average of the stage-2 ingredients.
 - **Post-training (4):** SFT, DPO, RLVR1 and the final Instruct model, stored in bf16 and measured in fp32 (as in phase
   2). SFT and DPO are pickle only and are converted as in phases 2 and 3 (PyTorch's restricted loader; the
-  owner-approved exception).
+  author-approved exception).
 
 Phases 3 and 3b lost or nearly lost measurements to checkpoints too sparse where change was fast; the dense early
 re-run and the refinement rounds put checkpoints where the curve moves.
@@ -125,7 +125,7 @@ computed before the run.
 
 ## Compute and safety
 
-Forward passes only, on one cloud GPU: Colab (one T4, the owner's own account) or Kaggle (T4 x2), the same job script
+Forward passes only, on one cloud GPU: Colab (one T4, the author's own account) or Kaggle (T4 x2), the same job script
 (`scripts/p3c_job.py`). About 53 checkpoints, each downloaded (6 GB), measured in both formats and deleted: about 2
 GPU-hours on one T4. No generation, no training, no gated model, no token. Hidden states stay local
 (`data/phase3c/`, about 1.5 GB); run files (numbers and provenance only) are committed. On Colab the smoke run goes

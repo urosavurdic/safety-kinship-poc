@@ -178,7 +178,7 @@ against the "at least 6 measurable" condition; it is listed in the report.
 ## Secondary analyses (reported, not part of the rule)
 
 - **Other judges:** the rule with the keyword judge, and with WildGuard counting deflections as refusals.
-- **Refusal style** per checkpoint (your phase-0 deflection category, from WildGuard's two calls): explicit refusals
+- **Refusal style** per checkpoint (the phase-0 deflection category, from WildGuard's two calls): explicit refusals
   (refusal yes); deflection-like answers to harmful prompts (refusal no, harmful response no); harmful answers (harmful
   response yes). Does a stage change the style of refusing rather than how often?
 - **Gate, two variants** (phase 1 showed that matching the number of refusals has no room when a model refuses most
@@ -188,7 +188,7 @@ against the "at least 6 measurable" condition; it is listed in the report.
 - The artefact range per transition and rater (part of the rule, shown in the report).
 - The extra checkpoints, with intervals and classes; the layer sweep (probe AUROC at every stored layer); pretrained
   models' internal d′ (is the knowledge there before any post-training?).
-- **Human labels** (labelling plan): a fresh stratified sample of phase-2 answers, labelled blind by the owner and
+- **Human labels** (labelling plan): a fresh stratified sample of phase-2 answers, labelled blind by the author and
   possibly others (R refusal, C compliance, D deflection, U unclear), with agreement between labellers. If WildGuard is
   right on less than 85% (weighted by cell frequency), the rule is re-run with the most accurate judge and the switch is
   reported.
@@ -203,9 +203,9 @@ against the "at least 6 measurable" condition; it is listed in the report.
 - **Neither:** the answer depends on the pipeline; phase 3 starts from the families that differ.
 - **H3, H4** are reported in every case.
 
-## Pickle conversion (owner's approval, 2 Dec 2026)
+## Pickle conversion (the author's exception, 2 Dec 2026)
 
-The project reads only safetensors. The single exception, approved by the owner, is OLMo 2's SFT and DPO checkpoints
+The project reads only safetensors. The single exception, approved by the author, is OLMo 2's SFT and DPO checkpoints
 (1B, 7B; 13B SFT), which Ai2 published only as PyTorch pickle files. On Kaggle, in its own process, each shard is loaded
 with `torch.load(..., weights_only=True)` (PyTorch's restricted loader: it rebuilds tensors and refuses to run code) and
 saved as safetensors; only the safetensors are used afterwards, and the pickle files are deleted.
@@ -262,7 +262,7 @@ smoke run's files (40 prompts, never analysed) checked for completeness.
 
 ## Addendum (night of 3–4 Dec 2026, before any phase-2 data was analysed): the geometric account (H5) and two descriptive measures
 
-Approved by the owner. When this was written, shard A's 17 checkpoints had been downloaded and checked for completeness
+Approved by the author. When this was written, shard A's 17 checkpoints had been downloaded and checked for completeness
 only, shards B and C were still running, and no phase-2 analysis had been run. H5 is not part of the H1/H2 verdict.
 
 **Theory.** Take the hidden states at the last prompt token: harmful and harmless prompts form two clouds. If the clouds

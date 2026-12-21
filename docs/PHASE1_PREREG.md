@@ -144,5 +144,4 @@ A short verification review of these changes found nothing blocking; its wording
 
 ## Phase-1 deliverables (from the plan)
 
-This analysis (`results/phase1/REPORT.md`), plus drafts of the sprint write-up and a forum post for the owner to
-rewrite in his own words.
+This analysis (`results/phase1/REPORT.md`), plus drafts of the sprint write-up and a forum post.

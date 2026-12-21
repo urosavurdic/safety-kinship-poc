@@ -6,7 +6,7 @@ Stage-1 checkpoints were listed from the Hugging Face repo on 5 Dec 2026: step 0
 10,000 steps (about 21B tokens). The early part is covered densely by Ai2's separate early-training run
 (OLMo-2-0425-1B-early-training: every 1,000 steps, about 2B tokens, to 76B; the same step-0 weights, but a re-run, so
 its later checkpoints differ from the main run's). All are safetensors; OLMo 2 1B's SFT and DPO checkpoints are pickle
-only and are converted as in phases 2 and 3 (owner-approved exception)."""
+only and are converted as in phases 2 and 3 (author-approved exception)."""
 import re
 from dataclasses import dataclass
 

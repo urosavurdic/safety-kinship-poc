@@ -3,7 +3,7 @@ final-layer states, so the laptop does not have to download 20-40 GB of output m
 
 Input (one private dataset): states_final.npz (alias -> (700, hidden) final-layer states after the final norm at the
 last prompt token) and checkpoints.json (alias -> repo, revision, convert). For each checkpoint only the weight shard
-holding the output matrix is downloaded, read, and deleted; pickle shards (OLMo 2 SFT/DPO, the owner-approved
+holding the output matrix is downloaded, read, and deleted; pickle shards (OLMo 2 SFT/DPO, the author-approved
 exception) are read with PyTorch's restricted loader (tensors only, no code).
 Output: p2_topk.npz (alias -> top-64 token ids and log-probabilities per prompt) and p2_topk.json (resolved commits,
 output-matrix key, timing).

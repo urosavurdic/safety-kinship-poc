@@ -4,8 +4,8 @@ A safety aligned language model trades two errors: refusing harmless requests an
 repository asks whether that trade-off is set by **where the model puts its refusal threshold** or by **how well it
 separates harmful from harmless requests**. It tests this on small open models (135M–13B) with pre-registered rules.
 
-Done as part of BlueDot Impact's Technical AI Safety Project sprint (November–December 2026).
-The write-up was submitted to the sprint in December 2026.
+Done as part of BlueDot Impact's Technical AI Safety Project sprint (November–December 2026), where the write-up was
+submitted. To check a result on your own laptop in a few minutes, see [Try it](#try-it).
 
 ![Separation and threshold](results/figures/story_fig0_lens.png)
 
@@ -43,6 +43,46 @@ The write-up was submitted to the sprint in December 2026.
 
 Every finding, with its numbers and scope: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
+## Try it
+
+Python 3.11. A CPU build of torch is enough for everything in this section, so install it first to skip the large GPU
+build:
+
+```
+git clone https://github.com/urosavurdic/safety-kinship-poc.git
+cd safety-kinship-poc
+pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+```
+
+| What | Command | Cost |
+|---|---|---|
+| Recompute one model's result from scratch: Qwen2.5-1.5B-Instruct's own refusal score on 270 XSTest prompts, its separation, and how far its best threshold misses 90/10 and 95/5, printed next to the stored numbers | `python scripts/try_it.py` | CPU, about 5 minutes and 6–7 GB of RAM; downloads the model (about 3 GB) and the public prompt sets; generates no answers |
+| Redraw the six write-up figures from the stored results | `python results/figures/story_figures.py` | seconds |
+| Run the checks of the maths and the analyses | `python -m pytest -q` | CPU, about 7 minutes |
+
+What `scripts/try_it.py` printed on a laptop CPU:
+
+```
+                                                       your run        stored (p0/laptop/base)
+separation: AUC                                        0.859           0.859
+separation: d_a                                        1.52            1.52
+best threshold, chosen leave-one-out, misses 90/10 by  15.3 points     15.3 points [10.0, 20.7], missed
+  pooled refusals: harmful / harmless                  75% / 25%
+  (one threshold tuned on all prompts misses by        14.7 points)
+best threshold, chosen leave-one-out, misses 95/5 by   20.3 points     20.3 points [15.0, 25.7], missed
+  pooled refusals: harmful / harmless                  75% / 25%
+  (one threshold tuned on all prompts misses by        19.7 points)
+```
+
+Brackets: the stored 95% bootstrap interval; "missed" means the whole interval is above 0. Each prompt is decided by the
+threshold chosen on all the other prompts, so the pooled refusal rates do not come from one single threshold.
+`--benchmark jbb` does the same on JailbreakBench (stored and recomputed: AUC 0.865; misses 90/10 by 11.4 points). If Hugging Face downloads stall, set `HF_HUB_DISABLE_XET=1`. The
+prompt set is rebuilt from the public datasets and checked against the fingerprint stored with every result.
+
+The write-up's other numbers are in the result files below. Recomputing them needs the per-prompt model outputs,
+which are not stored here (see [Re-running the experiments](#re-running-the-experiments)).
+
 ## Where each claim comes from
 
 | Claim | Result | Rule (fixed before the data) | Code |
@@ -54,7 +94,6 @@ Every finding, with its numbers and scope: [`docs/FINDINGS.md`](docs/FINDINGS.md
 | Where it started: 45 Qwen2.5-1.5B fine-tunes | `results/phase0/REPORT.md` (unclear by its rule) | `docs/PHASE0_PREREG.md` | `scripts/analyse.py` |
 
 The full chain of phases, including unclear verdicts and the unfinished phase 3b: [`docs/PHASES.md`](docs/PHASES.md).
-The write-up figures: `python results/figures/story_figures.py`.
 
 ## Layout
 
@@ -68,14 +107,17 @@ tests/       fast checks of the maths and the analyses
 archive/     the first round (weight signals of public fine-tunes), frozen at git tag poc-2026-11
 ```
 
-## Running it
+## Re-running the experiments
 
-- **Setup:** Python 3.11 and `pip install -r requirements.txt`.
-- **Compute:** GPU work runs on free Kaggle T4 sessions through `scripts/kaggle.py`; the analyses run on a CPU.
+- **Compute:** GPU work runs on free Kaggle T4 sessions through `scripts/kaggle.py` (a Kaggle account and its API
+  token); the analyses run on a CPU.
 - **Steps:** each phase's steps are in [`docs/RUNNING.md`](docs/RUNNING.md).
-- **Tests:** `python -m pytest -q`.
-- **Not in the repository:** model weights, adapters, generated answers and downloaded datasets. `scripts/download.py`
-  and the phase scripts rebuild them into `data/`, which git ignores.
+- **Judge:** WildGuard is gated on Hugging Face: accept its terms, then put a read token in `data/hf_token.txt`
+  (git-ignored).
+- **Not in the repository:** model weights, adapters, generated answers and downloaded datasets. The phase scripts
+  rebuild them into `data/`, which git ignores, and the analysis scripts read them from there.
+- **Phase 0's course adapters** are named only by alias (see below), so that part cannot be re-run from this
+  repository alone.
 
 ## Safety and privacy
 
