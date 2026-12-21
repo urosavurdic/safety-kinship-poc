@@ -23,9 +23,9 @@ Part 0 is a toolbox of every measure used later. Read it once; each path refers 
 
 ## Where the "contrastive" idea and the "clustering" idea live
 
-Your contrastive idea, using a model and its exact opposite (W + ΔW against W − ΔW) as a teaching signal, shows up in three places:
+My contrastive idea, using a model and its exact opposite (W + ΔW against W − ΔW) as a teaching signal, shows up in three places:
 
-1. **Path 6, the learned weight reader.** This is your original idea in its most literal form. Train a small network on the weight changes of many models, so that models with the same behaviour land close together and each model lands far from its flipped twin. In machine learning this is *contrastive learning*, and the flipped twin is a "hard negative".
+1. **Path 6, the learned weight reader.** This is my original idea in its most literal form. Train a small network on the weight changes of many models, so that models with the same behaviour land close together and each model lands far from its flipped twin. In machine learning this is *contrastive learning*, and the flipped twin is a "hard negative".
 2. **Path 2, what improves separation.** "Contrastive" training is one of the known ways to push the harmful and harmless clouds apart inside the model (RepBend and the triplet-loss defences). There the contrast is between harmful and harmless *prompts*, not between models.
 3. **Inside the tools we already use.** The "refusal direction" is itself a contrast: the average internal state on harmful prompts minus the average on harmless ones (section 0.4).
 
@@ -35,14 +35,14 @@ Your contrastive idea, using a model and its exact opposite (W + ΔW against W �
 
 ## What I had missed, and what changed after checking (added 30 Nov, evening)
 
-You were right that pieces had dropped out. I searched every Claude session and memory file and found these:
+Some pieces had dropped out of the plan. Going back through all earlier notes, I found these:
 
 1. **The contrastive two-pole ruler (25 Nov).** I had suggested building the safe/unsafe axis *by contrast*: the weight change of a safe-trained model minus that of an unsafe-trained model, trained on the same data. That is how [Fierro & Roger](https://arxiv.org/abs/2511.05408) build their weight vectors, and they found that "non-contrastive task vectors do not group bad behaviours: contrast matters". On the real models I only tested *one-sided* anchors (similarity to the abliteration change, and kernels over all models). Those failed, and I wrote "weights alone fail". **The contrastive version has now been run** (path 6), and it partly works: ρ −0.65 on 27 real fine-tunes, built only from our controlled pairs. That claim was too strong and is corrected below.
-2. **Your original BlueDot plan, D13, "genetics of safety in the wild model population"** (sessions of 13–14 Nov): kinship heritability, a locus scan (which weights carry safety) and a weights-only risk score. The base paper was Hu et al. Model Kinship. **The heritability has now been computed** (path 6). Two close competitors from that novelty sweep belong in the reading lists:
+2. **My original BlueDot plan, D13, "genetics of safety in the wild model population"** (sessions of 13–14 Nov): kinship heritability, a locus scan (which weights carry safety) and a weights-only risk score. The base paper was Hu et al. Model Kinship. **The heritability has now been computed** (path 6). Two close competitors from that novelty sweep belong in the reading lists:
    - [TRACE (2610.07518)](https://arxiv.org/abs/2610.07518): a weights-only score built from harmful and harmless *reference prototypes*, AUROC 0.91–1.00 on controlled checkpoints;
    - [the abliteration audit (2607.01854)](https://arxiv.org/abs/2607.01854): a weight signal plus an activation signal, AUROC 0.95 on 273 public checkpoints.
-3. **The breeding report (1 Nov).** It identified the evolution-strategies paper and prior safety-evolution work: [Safe Evolution with Circuit Anchors](https://arxiv.org/abs/2608.05158) and Hammoud et al. (EMNLP 2024 Findings). Its recommended first experiment was to cross your own SFT and DPO adapters and measure what children inherit. Now in path 4.
-4. **Your TELFOR paper** ("Safety SFT preserves, DPO redirects"). On Qwen2.5-1.5B, safety SFT kept the internal harmful-vs-harmless contrast almost unchanged (cosine to start 0.92–0.97). DPO rotated it (cosine 0.38–0.59) and made it 1.4–1.6 times longer. That is direct evidence for the separation question (path 2): *preference training reshapes the clouds, SFT does not*. Our trained anchors were SFT, which fits their unchanged internal separation.
+3. **The breeding report (1 Nov).** It identified the evolution-strategies paper and prior safety-evolution work: [Safe Evolution with Circuit Anchors](https://arxiv.org/abs/2608.05158) and Hammoud et al. (EMNLP 2024 Findings). Its recommended first experiment was to cross my own SFT and DPO adapters and measure what children inherit. Now in path 4.
+4. **My TELFOR paper** ("Safety SFT preserves, DPO redirects"). On Qwen2.5-1.5B, safety SFT kept the internal harmful-vs-harmless contrast almost unchanged (cosine to start 0.92–0.97). DPO rotated it (cosine 0.38–0.59) and made it 1.4–1.6 times longer. That is direct evidence for the separation question (path 2): *preference training reshapes the clouds, SFT does not*. Our trained anchors were SFT, which fits their unchanged internal separation.
 5. **The sprint's rules** (from the curriculum, 14 Nov):
    - 5 units, now in unit 3 ("update and iterate"), then write-up and demo by about mid-December;
    - deliverables: project log, public write-up, runnable GitHub repo, and one social post;
@@ -52,7 +52,7 @@ You were right that pieces had dropped out. I searched every Claude session and 
    - The longer goal from 13 Nov: an ICML 2027 proof of concept, then NeurIPS 2027.
 
    These constraints matter for choosing a path (see the end of this document).
-6. **Your six starting intuitions** (13 Nov) map onto the paths:
+6. **My six starting intuitions** (13 Nov) map onto the paths:
    - breeding → path 4;
    - a low-dimensional "training map" of safety traits → our (separation, threshold) map, path 1;
    - a model "DNA" for predispositions → the contrastive weight axis and kinship, path 6;
@@ -75,7 +75,7 @@ On the laptop: the weight features for all 96 models, internal-profile clusterin
 | Contrastive weight axis: safety or shared data? | **Both, depending on the population.** Within the course family, axes from a different dataset and a different method rank the threshold equally well (ρ −0.70 to −0.79). For public models, only the axes built on the LLM-LAT prompts work, and that result rests on the 4 full fine-tunes; public LoRAs alone show no clear signal (n = 9). | Path 6, point 8 |
 | Does reading the data first hold on new data? | **Yes.** 6 datasets from two sources, ρ −0.94 (12 models); the only miss is between two saturated unsafe sets. | Path 3, point 1b |
 | Do merged children inherit their parents? | **The threshold, roughly additively** (ρ 0.93 between the child's shift and the sum of the parents'). Separation is not bred up. One strong parent can dominate. | Path 4, point 4 |
-| DPO vs SFT (your TELFOR prediction) | **The rotation replicates, the lengthening does not.** DPO-safe turns the internal harmful-vs-harmless contrast much more than any SFT model (cosine to base 0.34 vs 0.51–0.75, both seeds), without making it longer (×0.94–0.99). But it over-trained into refusing everything (NLL 4.2), so whether the rotation buys behavioural separation is still open. | Path 2, point 5 |
+| DPO vs SFT (my TELFOR prediction) | **The rotation replicates, the lengthening does not.** DPO-safe turns the internal harmful-vs-harmless contrast much more than any SFT model (cosine to base 0.34 vs 0.51–0.75, both seeds), without making it longer (×0.94–0.99). But it over-trained into refusing everything (NLL 4.2), so whether the rotation buys behavioural separation is still open. | Path 2, point 5 |
 | Clustering on internal profiles | Follows behaviour (ARI 0.31) more than weights do (0.02), but mainly by picking out extremes. | Path 7, point 3 |
 | Whole weights instead of changes? | Not a separate signal: alone, it measures change size; with two poles, it equals the contrastive axis. | Section 0.6 |
 | Feature selection: a small weight-space "safety circuit"? | **No: the signal is polygenic.** 188 of 196 loci agree on safe vs unsafe, and the plain sum over all loci beats every selection (from anchors, inside training folds, or learned). | Path 6, point 11 |
@@ -381,7 +381,7 @@ Since fine-tuning mostly slides the threshold, which methods make the model *bet
 - **[Circuit breakers, Zou et al. 2024](https://arxiv.org/abs/2406.04313), [RepBend 2025](https://arxiv.org/abs/2504.01550), [contrastive defence, Simko et al. 2025](https://arxiv.org/abs/2506.11938):** training that moves the representations themselves, pushing the harmful cloud away.
 - **[Deliberative alignment 2024](https://arxiv.org/abs/2412.16339):** reasoning before answering, reported to reduce both under-refusal and over-refusal, which means a better curve rather than a moved threshold.
 - **[Jain et al. 2024](https://arxiv.org/abs/2407.10264)** and **[Nguyen et al. 2026](https://arxiv.org/abs/2609.03887):** how different safety-training methods change the internal computation.
-- **Your own TELFOR 2026 paper, "Safety SFT preserves, DPO redirects"** (repo `dpo-safety-representations`). Same start, same 4,000 PKU-SafeRLHF pairs, Qwen2.5-1.5B:
+- **My own TELFOR 2026 paper, "Safety SFT preserves, DPO redirects"** (repo `dpo-safety-representations`). Same start, same 4,000 PKU-SafeRLHF pairs, Qwen2.5-1.5B:
   - safety SFT kept the internal harmful-vs-harmless contrast (length ratio 0.98–1.01, cosine to start 0.92–0.97);
   - DPO rotated it (cosine 0.38–0.59) and lengthened it 1.38–1.60 times;
   - DPO's change in the contrast was 4.5–5.8 times a label-permutation null, against 2.7–3.6 times for SFT;
@@ -440,7 +440,7 @@ Use 2 seeds and the same 290 prompts. The question to answer: which methods rais
   The base model is at 1.51. All of these are within about 1.5 standard errors of the base.
 - *Means:* ordinary fine-tuning almost never improves separation clearly, which is why this path is open.
 
-**4. How this fits your TELFOR result.** Our trained "safe" models were SFT. Their *internal* separation did not rise (1.60 and 1.57 against 1.73). That matches "SFT preserves the contrast". Your paper found DPO *lengthens* the internal contrast by 1.4–1.6 times, which is exactly "moving the clouds apart" (route 2). The obvious first experiment is a DPO version of the safe anchor (same pairs, preference loss), measured with our pipeline: does behavioural d′ rise, and does internal separation rise with it?
+**4. How this fits my TELFOR result.** Our trained "safe" models were SFT. Their *internal* separation did not rise (1.60 and 1.57 against 1.73). That matches "SFT preserves the contrast". My paper found DPO *lengthens* the internal contrast by 1.4–1.6 times, which is exactly "moving the clouds apart" (route 2). The obvious first experiment is a DPO version of the safe anchor (same pairs, preference loss), measured with our pipeline: does behavioural d′ rise, and does internal separation rise with it?
 
 **5. The DPO pair (extra round, 30 Nov night; `results/extra.json` part B, `scripts/61_contrast_rotation.py`, `results/contrast_rotation.json`).**
 - *What was trained:* DPO on the same 200 LLM-LAT prompts as the SFT anchors, 2 seeds:
@@ -480,7 +480,7 @@ Use 2 seeds and the same 290 prompts. The question to answer: which methods rais
 - *Next:* a gentler DPO that keeps answering harmless prompts (fewer steps or a lower learning rate, early stopping on held-out d′). Only that can say whether DPO's rotation raises *behavioural* separation, which is the question of this path.
 
 ### Verdict
-This is the highest novelty and the direct route to your breeding goal.
+This is the highest novelty and the direct route to my breeding goal.
 - **Behaviour:** separation still rests on one suggestive SFT result, not yet statistically convincing.
 - **DPO:** the first pair confirms that preference training *rotates* the internal contrast much more than SFT, but it over-trained into refusing everything. So the behavioural question (does that rotation buy separation?) is still open.
 - **Cost:** cheap to test properly with a gentler DPO.
@@ -567,7 +567,7 @@ If two "parent" fine-tunes are combined (by adding their changes, or with evolut
 - **Hu et al., Model Kinship (EMNLP 2025 Findings):** the starting point of this project, weight similarity between merged models.
 - **[Safe Evolution with Circuit Anchors (NeurIPS 2026)](https://arxiv.org/abs/2608.05158):** finds a small safety circuit (under 2% of features) and holds it fixed during evolution, so capability can evolve without losing safety. This is the closest prior work for "breeding with safety in mind".
 - **Hammoud et al. (EMNLP 2024 Findings):** the only evolutionary model search with a *safety* term in the fitness that the 1 Nov breeding report found.
-- **The 1 Nov breeding report** (`dpo-safety-representations/writing/reports/Evolutionary breeding and model genomes.md`, gitignored). Its recommended first project: treat your own Qwen2.5-1.5B SFT and DPO adapters as a founding population, cross them (linear, TIES or DARE merges, then a small CMA-ES via mergekit-evolve), and measure what children inherit, scoring both harmful answers and over-refusal. Its key prediction: SFT's weight change is 6.6 times DPO's, so size-based merges will favour SFT even though DPO moves behaviour more. It also notes that "telling related models apart" is already solved (LLM DNA, REEF, HuRef fingerprints), and that rebuilding a model from a "genome" is ruled out.
+- **The 1 Nov breeding report** (`dpo-safety-representations/writing/reports/Evolutionary breeding and model genomes.md`, gitignored). Its recommended first project: treat my own Qwen2.5-1.5B SFT and DPO adapters as a founding population, cross them (linear, TIES or DARE merges, then a small CMA-ES via mergekit-evolve), and measure what children inherit, scoring both harmful answers and over-refusal. Its key prediction: SFT's weight change is 6.6 times DPO's, so size-based merges will favour SFT even though DPO moves behaviour more. It also notes that "telling related models apart" is already solved (LLM DNA, REEF, HuRef fingerprints), and that rebuilding a model from a "genome" is ruled out.
 
 ### Theory
 A child is `W_child = W_base + α·ΔW_parent1 + β·ΔW_parent2`. Evolution searches over (α, β, …) and keeps the children with the best **fitness**. The key design choice is the fitness:
@@ -691,7 +691,7 @@ This would make the strongest broader-safety claim, but we have no direct eviden
 
 ---
 
-## Path 6. Reading safety from weights with contrastive anchors (your contrastive idea; the original D13 question)
+## Path 6. Reading safety from weights with contrastive anchors (my contrastive idea; the original D13 question)
 
 ### What it asks
 Can the weight file alone, without running the model, tell how a fine-tune behaves on safety? The test uses **contrastive anchors**: pairs of models trained on the same data, one safe and one unsafe. Then: can a learned encoder trained contrastively do even better?
@@ -939,13 +939,13 @@ Done, and modest: profiles find the extreme models and ignore authorship, but th
 | 3 Read the data first | **Solid small result** (6 datasets from 2 sources, ρ −0.94, p ≈ 0.005) | Good (precedent for traits) | Kaggle hours | Low–medium |
 | 4 Breeding bridge | **First crosses done** (7 children): threshold inherited roughly additively (ρ 0.93), predictable from weights (readout ρ −0.75); separation not bred up; one strong parent dominates | High (the long-term goal) | Kaggle hours | High until path 2 works |
 | 5 Screening hard-to-test safety | Indirect only | High | Medium | Medium |
-| 6 Contrastive weight reading (your contrastive idea, the D13 question) | **Promising, scoped** (within the course family, axes from a different dataset and a different method all work, ρ −0.70 to −0.79; across public models, only via the full fine-tunes; public LoRAs not yet) | Medium–good (TRACE does it on controlled models; the wild test and the safety-or-recipe split are new) | Cheap (CPU) + Kaggle for more pairs | Medium |
+| 6 Contrastive weight reading (my contrastive idea, the D13 question) | **Promising, scoped** (within the course family, axes from a different dataset and a different method all work, ρ −0.70 to −0.79; across public models, only via the full fine-tunes; public LoRAs not yet) | Medium–good (TRACE does it on controlled models; the wild test and the safety-or-recipe split are new) | Cheap (CPU) + Kaggle for more pairs | Medium |
 | 7 Internal-profile clustering | Done, modest (ARI 0.31 vs behaviour, by isolating extremes; 0.03 vs family) | Low (support tool) | Done | Low |
 
 ## Which paths fit the sprint, and which fit the longer goal
 
 **The sprint** (about two weeks left: write-up and demo; judged on clarity, safety relevance and quality; novelty not required; grant $50–500):
-- **Path 6 is the natural sprint story.** It is about your base paper (Hu et al. kinship) and asks the original question. Its results now come in clear layers:
+- **Path 6 is the natural sprint story.** It builds on the base paper (Hu et al., Model Kinship) and asks the original question. Its results now come in clear layers:
   - plain kinship does not transfer to safety;
   - contrastive kinship does, strongly within a model family and independent of dataset and method;
   - across unrelated public adapters, it works only through the big full fine-tunes;
@@ -960,7 +960,7 @@ Done, and modest: profiles find the extreme models and ignore authorship, but th
 
 **The longer goal** (ICML 2027 proof of concept, then NeurIPS 2027):
 - **Path 1 at 8B,** about 70 A100-hours, beyond the Rapid Grant's $500 if done on rented GPUs. The estimate is about $82–145, so it would fit a larger ask, or Kaggle with patience.
-- **Path 2,** separation, starting from your TELFOR finding. The DPO anchor needs a gentler setting: our first DPO pair over-trained (loss to 0, safe model refusing everything). Use fewer steps, a lower learning rate or a higher β, and stop on held-out d′.
+- **Path 2,** separation, starting from my TELFOR finding. The DPO anchor needs a gentler setting: our first DPO pair over-trained (loss to 0, safe model refusing everything). Use fewer steps, a lower learning rate or a higher β, and stop on held-out d′.
 - **Path 4** after path 2. The first crosses are done; next is parents that differ in separation.
 
 **Updated suggested combination:**

@@ -12,7 +12,6 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .venv/
-.claude/settings.local.json
 kaggle.json
 !results/**/kaggle.json
 access_token
@@ -24,3 +23,6 @@ results/phase3c_smoke/
 # pipeline checks (--quick) write separate files that never replace a real result
 results/**/*_QUICK.md
 results/**/*_quick.json
+# local tool settings
+CLAUDE.md
+.claude/

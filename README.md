@@ -5,7 +5,7 @@ repository asks whether that trade-off is set by **where the model puts its refu
 separates harmful from harmless requests**. It tests this on small open models (135M–13B) with pre-registered rules.
 
 Done as part of BlueDot Impact's Technical AI Safety Project sprint (November–December 2026).
-Write-up: [link to be added].
+The write-up was submitted to the sprint in December 2026.
 
 ![Separation and threshold](results/figures/story_fig0_lens.png)
 
